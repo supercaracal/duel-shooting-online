@@ -1,6 +1,6 @@
-import type { Command, Pilot } from '../game/command.ts';
+import { type Command, type Pilot, isFire } from '../game/command.ts';
 import { FIELD_HEIGHT, FIELD_WIDTH } from '../game/field.ts';
-import type { ShipColor } from '../game/ship.ts';
+import type { Ship, ShipColor } from '../game/ship.ts';
 
 type Row = readonly [left: Command, center: Command, right: Command];
 interface Controls {
@@ -62,25 +62,37 @@ export function commandForPosition(color: ShipColor, x: number, y: number): Comm
   return (y < FIELD_HEIGHT / 2 ? upper : lower)[Math.floor(x / (FIELD_WIDTH / 3))] ?? null;
 }
 
-/** Keyboard, mouse and touch. Only the last command before each tick takes effect. */
+/**
+ * Keyboard, mouse and touch. Only the last command before each tick takes effect.
+ * Holding a fire command repeats it as fast as the ship can fire, until another command is given.
+ */
 export class PlayerInput implements Pilot {
-  readonly #color: ShipColor;
+  readonly #ship: Ship;
   readonly #field: HTMLElement;
   readonly #listeners = new AbortController();
   #command: Command | null = null;
+  /** The source is a key name or a pointer ID. */
+  #held: { command: Command; source: string | number } | null = null;
 
-  constructor(color: ShipColor, field: HTMLElement) {
-    this.#color = color;
+  constructor(ship: Ship, field: HTMLElement) {
+    this.#ship = ship;
     this.#field = field;
     const { signal } = this.#listeners;
     document.addEventListener('keydown', (event) => this.#onKeyDown(event), { signal });
     field.addEventListener('pointerdown', (event) => this.#onPointerDown(event), { signal });
+    document.addEventListener('keyup', ({ key }) => this.#release(key.toLowerCase()), { signal });
+    for (const type of ['pointerup', 'pointercancel'] as const) {
+      document.addEventListener(type, ({ pointerId }) => this.#release(pointerId), { signal });
+    }
+    // No keyup arrives once the window has lost the focus.
+    window.addEventListener('blur', () => (this.#held = null), { signal });
   }
 
   nextCommand(): Command | null {
     const command = this.#command;
     this.#command = null;
-    return command;
+    if (command) return command;
+    return this.#held && this.#ship.reload === 0 ? this.#held.command : null;
   }
 
   stop(): void {
@@ -91,7 +103,13 @@ export class PlayerInput implements Pilot {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     // Typing a chat message must not move the ship.
     if (event.target instanceof HTMLInputElement) return;
-    this.#accept(event, commandForKey(this.#color, event.key));
+    const command = commandForKey(this.#ship.color, event.key);
+    if (event.repeat && command && isFire(command)) {
+      // Held keys are repeated here instead, at the same rate for everyone.
+      event.preventDefault();
+      return;
+    }
+    this.#accept(event, command, event.key.toLowerCase());
   }
 
   #onPointerDown(event: PointerEvent): void {
@@ -99,12 +117,17 @@ export class PlayerInput implements Pilot {
     const scale = width / FIELD_WIDTH;
     const x = (event.clientX - left) / scale;
     const y = (event.clientY - top) / scale;
-    this.#accept(event, commandForPosition(this.#color, x, y));
+    this.#accept(event, commandForPosition(this.#ship.color, x, y), event.pointerId);
   }
 
-  #accept(event: Event, command: Command | null): void {
+  #accept(event: Event, command: Command | null, source: string | number): void {
     if (!command) return;
     this.#command = command;
+    this.#held = isFire(command) ? { command, source } : null;
     event.preventDefault();
+  }
+
+  #release(source: string | number): void {
+    if (this.#held?.source === source) this.#held = null;
   }
 }

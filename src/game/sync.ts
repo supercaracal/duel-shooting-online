@@ -16,6 +16,8 @@ export interface FunnelState {
 export interface ShipState {
   hitPoint: number;
   left: number;
+  /** Sent because commands can arrive closer together than they were given. */
+  reload: number;
   white?: { megaCannonCooldown: number };
   red?: {
     barrier: { isActive: boolean; height: number; cooldown: number };
@@ -35,9 +37,9 @@ export interface Match {
 }
 
 export function captureState(ship: Ship): ShipState {
-  const { hitPoint, left } = ship;
+  const { hitPoint, left, reload } = ship;
   if (ship instanceof WhiteShip) {
-    return { hitPoint, left, white: { megaCannonCooldown: ship.megaCannonCooldown } };
+    return { hitPoint, left, reload, white: { megaCannonCooldown: ship.megaCannonCooldown } };
   }
   if (ship instanceof RedShip) {
     const { isActive, height, cooldown } = ship.barrier;
@@ -47,9 +49,9 @@ export function captureState(ship: Ship): ShipState {
       centerLeft,
       theta,
     }));
-    return { hitPoint, left, red: { barrier: { isActive, height, cooldown }, funnels } };
+    return { hitPoint, left, reload, red: { barrier: { isActive, height, cooldown }, funnels } };
   }
-  return { hitPoint, left };
+  return { hitPoint, left, reload };
 }
 
 /**
@@ -58,6 +60,7 @@ export function captureState(ship: Ship): ShipState {
  */
 export function applyState(enemy: Ship, { command, state }: ShipAction): void {
   enemy.hitPoint = state.hitPoint;
+  enemy.reload = state.reload;
   // Correcting the position in the middle of a move would make the ship jitter.
   if (!isStep(command)) enemy.left = FIELD_WIDTH - SHIP_WIDTH - state.left;
   if (enemy instanceof WhiteShip && state.white) {

@@ -1,6 +1,6 @@
 import { Barrier } from './barrier.ts';
 import { BezierBullet, type Bullet, HomingBullet, LinearBullet, type Target } from './bullet.ts';
-import { type Command, type DodgeCommand, isStep } from './command.ts';
+import { type Command, type DodgeCommand, isFire, isStep } from './command.ts';
 import { FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
 import { CircleFunnel, DefenceFunnel, SliderFunnel } from './funnel.ts';
 
@@ -31,10 +31,14 @@ export abstract class Ship implements Target {
   static readonly MAX_HIT_POINT = 100;
 
   abstract readonly color: ShipColor;
+  /** Ticks between shots, so that nobody gains from tapping faster or from a faster key repeat. */
+  abstract readonly fireInterval: number;
   readonly isEnemy: boolean;
   readonly top: number;
   left: number;
   hitPoint = Ship.MAX_HIT_POINT;
+  /** Ticks until the ship can fire again. */
+  reload = 0;
   bullets: Bullet[] = [];
   #direction: -1 | 0 | 1 = 0;
   readonly #listener: ShipEventListener;
@@ -51,6 +55,10 @@ export abstract class Ship implements Target {
     if (isStep(command)) {
       this.#direction = this.directionOf(command === 'stepRight');
     } else {
+      if (isFire(command)) {
+        if (this.reload > 0) return;
+        this.reload = this.fireInterval;
+      }
       this.act(command, target);
     }
   }
@@ -66,6 +74,7 @@ export abstract class Ship implements Target {
   }
 
   moveWeapons(target: Target): void {
+    if (this.reload > 0) this.reload -= 1;
     this.bullets = this.bullets.filter((bullet) => bullet.move(target));
   }
 
@@ -118,6 +127,7 @@ export class WhiteShip extends Ship {
   static readonly MEGA_CANNON_DURATION = 29;
 
   readonly color = 'white';
+  readonly fireInterval = 8;
   funnels: SliderFunnel[] = [];
   megaCannonCooldown = 0;
   #megaCannonRemaining = 0;
@@ -172,6 +182,7 @@ export class RedShip extends Ship {
   static readonly MAX_FUNNELS = 2;
 
   readonly color = 'red';
+  readonly fireInterval = 12;
   readonly barrier = new Barrier();
   readonly defences: readonly DefenceFunnel[];
   funnels: CircleFunnel[] = [];
@@ -267,6 +278,7 @@ export class RedShip extends Ship {
 /** Dark Emperor */
 export class NavyShip extends Ship {
   readonly color = 'navy';
+  readonly fireInterval = 8;
 
   protected act(command: Command, target: Target): void {
     if (command === 'attack') {

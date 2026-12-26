@@ -5,15 +5,7 @@ import { FIELD_WIDTH } from './field.ts';
 import { OnlineDuel } from './online-duel.ts';
 import { RedShip, SHIP_WIDTH, type ShipColor, createShip } from './ship.ts';
 import type { ShipAction } from './sync.ts';
-
-/** A small seeded generator, so that a failure can be reproduced. */
-function createRandom(seed: number): () => number {
-  let state = seed;
-  return () => {
-    state = (state * 48271) % 2147483647;
-    return state / 2147483647;
-  };
-}
+import { createRandom } from './testing.ts';
 
 /** One player's copy of the duel, with the messages it has sent. */
 function createSide(color: ShipColor, enemyColor: ShipColor, nextCommand: () => Command | null) {
@@ -69,6 +61,7 @@ describe('OnlineDuel', () => {
       state: {
         hitPoint: 7,
         left: 100,
+        reload: 0,
         red: { barrier: { isActive: false, height: 20, cooldown: 0 }, funnels: [] },
       },
     });
@@ -86,6 +79,7 @@ describe('OnlineDuel', () => {
     const state = {
       hitPoint: 100,
       left: pilot.left,
+      reload: 0,
       red: { barrier: { isActive: false, height: 20, cooldown: 0 }, funnels: [{ ...own }] },
     };
     duel.receive({ command: 'wait', state });
@@ -112,9 +106,19 @@ describe('OnlineDuel', () => {
     expect(b.enemy.left).toBe(mirror(210));
   });
 
+  it('shows every shot even when the commands arrive closer together', () => {
+    const { duel, enemy } = createSide('red', 'navy', () => null);
+    const state = { hitPoint: 100, left: 300, reload: 0 };
+    duel.receive({ command: 'attack', state });
+    duel.receive({ command: 'attack', state });
+    // The opponent's own ship was not ready for this one.
+    duel.receive({ command: 'attack', state: { ...state, reload: 5 } });
+    expect(enemy.bullets).toHaveLength(6);
+  });
+
   it('does not correct the position during a move', () => {
     const { duel, enemy } = createSide('red', 'navy', () => null);
-    duel.receive({ command: 'stepLeft', state: { hitPoint: 100, left: 300 } });
+    duel.receive({ command: 'stepLeft', state: { hitPoint: 100, left: 300, reload: 0 } });
     expect(enemy.left).toBe(0);
   });
 });

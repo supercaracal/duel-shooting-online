@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BezierBullet, HomingBullet, LinearBullet } from './bullet.ts';
-import { NavyShip, RedShip, type ShipEvent, WhiteShip } from './ship.ts';
+import { NavyShip, RedShip, type ShipEvent, WhiteShip, createShip } from './ship.ts';
 
 const collect = () => {
   const events: ShipEvent['type'][] = [];
@@ -57,10 +57,36 @@ describe('taking bullets', () => {
   });
 });
 
+describe('fire interval', () => {
+  it.each(['white', 'red', 'navy'] as const)('limits the %s ship', (color) => {
+    const { events, listener } = collect();
+    const ship = createShip(color, false, listener);
+    const target = new WhiteShip(true);
+    const ticks = ship.fireInterval * 3;
+    repeat(ticks, () => {
+      ship.execute('attack', target);
+      ship.execute('attack', target);
+      ship.moveWeapons(target);
+    });
+    expect(events.filter((type) => type === 'attack')).toHaveLength(3);
+  });
+
+  it('is shared by all fire commands but not by the mega cannon', () => {
+    const { events, listener } = collect();
+    const ship = new WhiteShip(false, listener);
+    const target = new NavyShip(true);
+    for (const command of ['attack', 'funnel', 'megaCannon'] as const) ship.execute(command, target);
+    expect(events).toEqual(['attack', 'megaCannon']);
+  });
+});
+
 describe('WhiteShip', () => {
   it('limits the number of funnels', () => {
     const ship = new WhiteShip(false);
-    repeat(9, () => ship.execute('funnel', new RedShip(true)));
+    repeat(9, () => {
+      ship.reload = 0;
+      ship.execute('funnel', new RedShip(true));
+    });
     expect(ship.funnels).toHaveLength(5);
   });
 
@@ -95,9 +121,13 @@ describe('RedShip', () => {
   it('attacks with the funnels once both are out', () => {
     const ship = new RedShip(false);
     const target = new WhiteShip(true);
-    repeat(2, () => ship.execute('funnel', target));
+    const useFunnel = () => {
+      ship.reload = 0;
+      ship.execute('funnel', target);
+    };
+    repeat(2, useFunnel);
     expect(ship.bullets).toHaveLength(0);
-    ship.execute('funnel', target);
+    useFunnel();
     expect(ship.funnels).toHaveLength(2);
     expect(ship.bullets).toHaveLength(2);
   });

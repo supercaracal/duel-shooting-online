@@ -45,6 +45,8 @@ Every push to `master` deploys the demo and offline modes to GitHub Pages.
 
 ## Ships
 
+Hold an attack key, or keep pressing the field, to fire repeatedly. A ship stops moving when it attacks.
+
 ### White Demon
 
 ![White Demon](assets/images/white-demon.gif)
