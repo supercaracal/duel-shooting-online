@@ -1,12 +1,302 @@
 body {
   margin: 0;
-  overflow: hidden;
+  overflow-x: clip;
   background-color: #eeeeee;
+  scrollbar-gutter: stable;
 }
 
+main {
+  display: flex;
+  align-items: flex-start;
+}
+
+#field-area {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The coordinates inside are always 720x480. The whole field is scaled by script. */
 #field {
   position: relative;
-  overflow: hidden;
-  background-color: #333333;
+  /* Keeps the order of layers inside, so that nothing covers the rest of the page. */
+  isolation: isolate;
+  width: 720px;
+  height: 480px;
   transform-origin: 0 0;
+  touch-action: none;
+  user-select: none;
+}
+
+#field h1 {
+  position: absolute;
+  top: 228px;
+  left: 8px;
+  width: 720px;
+  margin: 0;
+  text-align: center;
+  font-size: 20px;
+  color: #777777;
+}
+
+#field div {
+  position: absolute;
+}
+
+#field :is(.ship, .bullet, .funnel) > div {
+  position: static;
+}
+
+.background {
+  z-index: 0;
+  box-sizing: border-box;
+  width: 720px;
+  height: 480px;
+  background-color: #333333;
+  border: solid #aaaaaa;
+  border-width: 0 1px 1px 0;
+  opacity: 0.8;
+}
+
+.ship {
+  z-index: 10;
+  width: 90px;
+  height: 60px;
+}
+
+.ship.white {
+  --color: #ffffff;
+}
+
+.ship.red,
+.ship.afterimage {
+  --color: #ff5555;
+}
+
+.ship.navy {
+  --color: #0f0f3f;
+  color: #ffffff;
+}
+
+.ship.player {
+  --glow: 0 0 10px var(--color);
+}
+
+.ship.enemy {
+  --glow: 0 0 30px var(--color);
+}
+
+.ship.afterimage {
+  opacity: 0.2;
+}
+
+.ship > div {
+  height: 30px;
+  background-color: var(--color);
+  border-radius: 6px;
+  box-shadow: var(--glow);
+}
+
+.ship .body {
+  width: 90px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.ship .nose {
+  width: 30px;
+  margin-left: 30px;
+}
+
+.bullet {
+  z-index: 6;
+  width: 30px;
+  height: 30px;
+}
+
+.bullet.linear {
+  --color: #55ff55;
+}
+
+.bullet.homing {
+  --color: #ff55ff;
+}
+
+.bullet.bezier {
+  --color: #ffff33;
+}
+
+.bullet .core {
+  width: 20px;
+  height: 20px;
+  margin: 5px;
+  background-color: var(--color);
+  border-radius: 20px;
+  box-shadow: 0 0 10px var(--color);
+}
+
+.funnel {
+  --color: #ff9900;
+
+  z-index: 4;
+  width: 30px;
+  height: 30px;
+}
+
+.funnel.slider {
+  --color: #9999ff;
+}
+
+.funnel > div {
+  background-color: var(--color);
+  box-shadow: 0 0 10px var(--color);
+}
+
+.funnel .barrel {
+  width: 6px;
+  height: 20px;
+  margin-left: 12px;
+  border-radius: 2px;
+}
+
+.funnel .base {
+  width: 20px;
+  height: 10px;
+  margin: 0 5px;
+  border-radius: 20px;
+}
+
+.gauge {
+  z-index: 11;
+  height: 6px;
+  background-color: var(--color);
+  border-radius: 1px;
+  box-shadow: 0 0 1px var(--color);
+}
+
+.gauge.white {
+  --color: #ff0099;
+}
+
+.gauge.red {
+  --color: #99ff00;
+}
+
+.barrier {
+  z-index: 11;
+  width: 100px;
+  border-radius: 10px;
+  box-shadow: 0 0 10px #ffffff;
+  opacity: 0.5;
+}
+
+.time {
+  z-index: 20;
+  top: 2px;
+  left: 610px;
+  width: 100px;
+  height: 30px;
+  text-align: right;
+  font-size: 20px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.opening {
+  z-index: 100;
+  width: 720px;
+  height: 480px;
+  background-color: #111111;
+}
+
+.opening.fading {
+  animation: fade-in 0.35s linear reverse forwards;
+}
+
+.title,
+.message {
+  top: 50%;
+  left: 50%;
+  white-space: nowrap;
+  translate: -50% -50%;
+}
+
+.title {
+  font-size: 36px;
+  color: #ffffff;
+  animation: fade-in 1.3s linear;
+}
+
+.message {
+  z-index: 101;
+  margin-top: 100px;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.message.win {
+  color: #9999ff;
+}
+
+.message.lose {
+  color: #ff9999;
+}
+
+.fork-me {
+  position: absolute;
+  z-index: 102;
+  top: 4px;
+  left: 8px;
+  font-size: 14px;
+  color: #ffffff;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+#manual {
+  width: 279px;
+  font-size: 12px;
+}
+
+#manual h2 {
+  margin-bottom: 0;
+  font-size: 14px;
+  font-style: italic;
+}
+
+#manual th {
+  background-color: #dddddd;
+}
+
+#manual th,
+#manual td {
+  padding: 3px;
+  border: solid 1px #cccccc;
+}
+
+#manual .right {
+  text-align: right;
+}
+
+#manual .center {
+  text-align: center;
+}
+
+@media (width < 1000px) {
+  main {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  #field-area {
+    flex: none;
+  }
+
+  #manual {
+    margin: 0 auto;
+  }
 }
