@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { createShip } from '../game/ship.ts';
+import { RedShip, createShip } from '../game/ship.ts';
 import { PlayerInput, commandForKey, commandForPosition } from './input.ts';
 
 describe('commandForKey', () => {
@@ -72,6 +72,18 @@ describe('PlayerInput', () => {
     press({ key: 'ArrowLeft' });
     expect(input.nextCommand()).toBe('stepLeft');
     expect(input.nextCommand()).toBeNull();
+  });
+
+  it('repeats a held dodge only when the ship can dodge again', () => {
+    const ship = new RedShip(false);
+    input = new PlayerInput(ship, field);
+    press({ key: 'n' });
+    expect(input.nextCommand()).toBe('avoid');
+    ship.dodgeCooldown = 3;
+    expect(press({ key: 'n', repeat: true })).toBe(false);
+    expect(input.nextCommand()).toBeNull();
+    ship.dodgeCooldown = 0;
+    expect(input.nextCommand()).toBe('avoid');
   });
 
   it.each([

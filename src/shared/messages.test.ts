@@ -24,15 +24,35 @@ describe('parseAction', () => {
     ['too many hit points', { command: 'attack', state: { ...state, hitPoint: 101 } }, 'navy'],
     ['no reload', { command: 'attack', state: { hitPoint: 100, left: 0 } }, 'navy'],
     ['no cooldown', { command: 'attack', state }, 'white'],
-    ['no barrier', { command: 'attack', state: { ...state, red: { funnels: [] } } }, 'red'],
+    [
+      'no barrier',
+      { command: 'attack', state: { ...state, red: { funnels: [], dodgeCooldown: 0 } } },
+      'red',
+    ],
     [
       'too many funnels',
-      { command: 'attack', state: { ...state, red: { barrier, funnels: Array(3).fill(funnel) } } },
+      {
+        command: 'attack',
+        state: { ...state, red: { barrier, funnels: Array(3).fill(funnel), dodgeCooldown: 0 } },
+      },
       'red',
     ],
     [
       'a broken funnel',
-      { command: 'attack', state: { ...state, red: { barrier, funnels: [null] } } },
+      {
+        command: 'attack',
+        state: { ...state, red: { barrier, funnels: [null], dodgeCooldown: 0 } },
+      },
+      'red',
+    ],
+    [
+      'no dodge cooldown',
+      { command: 'attack', state: { ...state, red: { barrier, funnels: [] } } },
+      'red',
+    ],
+    [
+      'too long a dodge cooldown',
+      { command: 'attack', state: { ...state, red: { barrier, funnels: [], dodgeCooldown: 31 } } },
       'red',
     ],
   ] as const)('rejects %s', (_, data, color) => {

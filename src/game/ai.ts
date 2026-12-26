@@ -103,6 +103,7 @@ export class RedAI extends AI<RedShip> {
 
   /** Dodging only helps when it goes the same way as the step. */
   #canAvoid(step: Command): boolean {
+    if (!this.ship.isReady('avoid')) return false;
     return (this.ship.chooseDodge(this.enemy) === 'avoidLeft') === (step === 'stepLeft');
   }
 }
