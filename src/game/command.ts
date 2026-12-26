@@ -37,6 +37,11 @@ export function isFire(command: Command): command is FireCommand {
   return command.startsWith('attack') || command === 'funnel';
 }
 
+/** Commands that share the dodge interval of Red Comet. */
+export function isDodge(command: Command): command is 'avoid' | DodgeCommand {
+  return command.startsWith('avoid');
+}
+
 export function isStep(command: Command): command is StepCommand {
   return command === 'stepLeft' || command === 'stepRight';
 }

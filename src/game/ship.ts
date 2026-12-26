@@ -1,6 +1,6 @@
 import { Barrier } from './barrier.ts';
 import { BezierBullet, type Bullet, HomingBullet, LinearBullet, type Target } from './bullet.ts';
-import { type Command, type DodgeCommand, isFire, isStep } from './command.ts';
+import { type Command, type DodgeCommand, isDodge, isFire, isStep } from './command.ts';
 import { AREA_COUNT, AREA_WIDTH, FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
 import { CircleFunnel, DefenceFunnel, SliderFunnel } from './funnel.ts';
 
@@ -55,12 +55,15 @@ export abstract class Ship implements Target {
     if (isStep(command)) {
       this.#direction = this.directionOf(command === 'stepRight');
     } else {
-      if (isFire(command)) {
-        if (this.reload > 0) return;
-        this.reload = this.fireInterval;
-      }
+      if (!this.isReady(command)) return;
+      if (isFire(command)) this.reload = this.fireInterval;
       this.act(command, target);
     }
+  }
+
+  /** False while the fire interval, or the dodge interval of Red Comet, has not passed yet. */
+  isReady(command: Command): boolean {
+    return !isFire(command) || this.reload === 0;
   }
 
   /** A ship keeps moving after a step command until it is halted. */
@@ -180,19 +183,28 @@ export class WhiteShip extends Ship {
 /** Red Comet */
 export class RedShip extends Ship {
   static readonly MAX_FUNNELS = 2;
+  /** Ticks between dodges. Separate from the fire interval, so that shooting never blocks it. */
+  static readonly DODGE_INTERVAL = 6;
 
   readonly color = 'red';
   readonly fireInterval = 12;
   readonly barrier = new Barrier();
   readonly defences: readonly DefenceFunnel[];
   funnels: CircleFunnel[] = [];
+  /** Ticks until the ship can dodge again. */
+  dodgeCooldown = 0;
 
   constructor(isEnemy: boolean, listener?: ShipEventListener) {
     super(isEnemy, listener);
     this.defences = [new DefenceFunnel('left', isEnemy), new DefenceFunnel('right', isEnemy)];
   }
 
+  override isReady(command: Command): boolean {
+    return isDodge(command) ? this.dodgeCooldown === 0 : super.isReady(command);
+  }
+
   override moveWeapons(target: Target): void {
+    if (this.dodgeCooldown > 0) this.dodgeCooldown -= 1;
     for (const funnel of this.funnels) funnel.move();
     this.barrier.tick();
     for (const defence of this.defences) defence.move(this.barrier);
@@ -255,6 +267,7 @@ export class RedShip extends Ship {
     const toLeft = fromLeft + this.directionOf(command === 'avoidRight') * SHIP_WIDTH;
     if (!isWithinField(toLeft)) return;
     this.left = toLeft;
+    this.dodgeCooldown = RedShip.DODGE_INTERVAL;
     this.emit({ type: 'avoid', fromLeft, toLeft });
   }
 

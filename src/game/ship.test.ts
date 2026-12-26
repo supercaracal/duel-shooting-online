@@ -181,6 +181,23 @@ describe('RedShip', () => {
     expect(enemy.left).toBe(210);
   });
 
+  it('needs an interval between dodges, but can shoot in the meantime', () => {
+    const { events, listener } = collect();
+    const ship = new RedShip(false, listener);
+    const target = new WhiteShip(true);
+    ship.execute('avoidLeft', target);
+    for (const command of ['avoid', 'avoidLeft', 'avoidRight', 'attack'] as const) {
+      ship.execute(command, target);
+    }
+    expect(events).toEqual(['avoid', 'attack']);
+    repeat(RedShip.DODGE_INTERVAL - 1, () => ship.moveWeapons(target));
+    ship.execute('avoid', target);
+    expect(events).toEqual(['avoid', 'attack']);
+    ship.moveWeapons(target);
+    ship.execute('avoid', target);
+    expect(events).toEqual(['avoid', 'attack', 'avoid']);
+  });
+
   it('never dodges out of the field', () => {
     const ship = new RedShip(false);
     const target = new WhiteShip(true);

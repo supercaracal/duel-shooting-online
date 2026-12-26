@@ -58,18 +58,20 @@ function parseFunnel(data: unknown): FunnelState | null {
 
 function parseRed(data: unknown): NonNullable<ShipState['red']> | null {
   if (!isObject(data) || !isObject(data.barrier) || !Array.isArray(data.funnels)) return null;
+  const { dodgeCooldown } = data;
   const { isActive, height, cooldown } = data.barrier;
   if (
     typeof isActive !== 'boolean' ||
     !isBetween(height, 0, Barrier.FULL_HEIGHT) ||
     !isBetween(cooldown, 0, Barrier.COOLDOWN) ||
+    !isBetween(dodgeCooldown, 0, RedShip.DODGE_INTERVAL) ||
     data.funnels.length > RedShip.MAX_FUNNELS
   ) {
     return null;
   }
   const funnels = data.funnels.map(parseFunnel).filter((funnel) => funnel !== null);
   if (funnels.length !== data.funnels.length) return null;
-  return { barrier: { isActive, height, cooldown }, funnels };
+  return { barrier: { isActive, height, cooldown }, funnels, dodgeCooldown };
 }
 
 /** Returns null unless the action is complete and valid for a ship of the given color. */
