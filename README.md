@@ -8,63 +8,46 @@ This is a shooting game. You can play on your browser.
 
 ## Playground
 
-* [Demo Mode](http://supercaracal.github.io/duel-shooting-online/)
-* [Online Mode](http://duel-shooting-online.azurewebsites.net/)
-* Offline Mode
+* [Demo Mode](https://supercaracal.github.io/duel-shooting-online/)
+* [Offline Mode](https://supercaracal.github.io/duel-shooting-online/offline.html)
+* Online Mode is not hosted at the moment, but you can play it on your machine.
 
 ## Development
 
 ```
 $ git clone https://github.com/supercaracal/duel-shooting-online.git
-```
-
-```
+$ cd duel-shooting-online
 $ npm install
 ```
 
 ```
+# Play all modes, including the online mode
+$ npm run build
 $ npm start
-# Default play mode is online.
-# Get access to http://localhost:8080 via 1st browser
-# Get access to http://localhost:8080 via 2nd browser
-
-# You can play as another mode.
-$ npm run-script offline
-$ npm run-script demo
+# Demo mode:    http://localhost:8080/
+# Offline mode: http://localhost:8080/offline.html
+# Online mode:  http://localhost:8080/online.html (open it in two windows)
 ```
 
 ```
-# Rebuild the minified JavaScript of the legacy version.
-$ npm run legacy:build
+# Development servers, which reload on changes
+$ npm run dev        # All pages: http://localhost:5173/
+$ npm run dev:server # Game server, which only the online mode needs
 ```
 
-### Modernized version (work in progress)
-
-The code under `src/` is replacing `frontend/` and `backend/` step by step.
-
 ```
-$ npm run dev        # Development server
-# Demo mode: http://localhost:5173/
-# Offline mode: http://localhost:5173/offline.html
-
-$ npm run dev:server # Game server, which the online mode needs in addition to the above
-# Online mode: http://localhost:5173/online.html (open it in two windows)
-
-# Or serve the built client and the game together
-$ npm run build && npm run server
-# Online mode: http://localhost:8080/online.html
-
 $ npm run lint
 $ npm run typecheck
 $ npm test
-$ npm run build
 ```
+
+Every push to `master` deploys the demo and offline modes to GitHub Pages.
 
 ## Ships
 
 ### White Demon
 
-![White Demon](https://github.com/supercaracal/duelshooting_online/raw/master/assets/images/white-demon.gif)
+![White Demon](assets/images/white-demon.gif)
 
 | Action     | Keyboard     | Mouse or Touch    |
 |------------|--------------|-------------------|
@@ -77,7 +60,7 @@ $ npm run build
 
 ### Red Comet
 
-![Red Comet](https://github.com/supercaracal/duelshooting_online/raw/master/assets/images/red-comet.gif)
+![Red Comet](assets/images/red-comet.gif)
 
 | Action     | Keyboard     | Mouse or Touch    |
 |------------|--------------|-------------------|
@@ -90,7 +73,7 @@ $ npm run build
 
 ### Dark Emperor
 
-![Dark Emperor](https://github.com/supercaracal/duelshooting_online/raw/master/assets/images/dark-emperor.gif)
+![Dark Emperor](assets/images/dark-emperor.gif)
 
 | Action      | Keyboard     | Mouse or Touch    |
 |-------------|--------------|-------------------|
