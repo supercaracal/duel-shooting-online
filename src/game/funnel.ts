@@ -24,9 +24,9 @@ export class SliderFunnel {
 }
 
 /**
- * Red Comet's funnel: circles counterclockwise around the place where it was released.
+ * Red Comet's funnel: circles counterclockwise around the point where it was released.
  * Both ships' funnels turn the same way, because the opponent sees the field rotated by
- * 180 degrees, which keeps the direction.
+ * 180 degrees, which preserves the direction of rotation.
  */
 export class CircleFunnel {
   static readonly RADIUS = 70;

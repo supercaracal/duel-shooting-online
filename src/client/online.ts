@@ -13,7 +13,7 @@ import { loadSounds } from './sound.ts';
 import { createMessage, createOpening } from './sprites.ts';
 
 const ENGAGED_MSEC = 7000;
-/** Browsers run timers of hidden tabs at least once a minute. */
+/** Browsers still run timers in hidden tabs at least once a minute. */
 const MAX_GAP_MSEC = 90_000;
 const BACKGROUND_INTERVAL_MSEC = 1000;
 
@@ -71,7 +71,7 @@ function startDuel(match: Match): void {
     render,
     MAX_GAP_MSEC,
   );
-  // The opponent does not wait, so the duel goes on while this tab is hidden.
+  // The opponent does not wait, so the duel continues while this tab is hidden.
   const timer = setInterval(() => loop.catchUp(), BACKGROUND_INTERVAL_MSEC);
   socket.on('action', (action) => {
     loop.catchUp();
@@ -84,7 +84,7 @@ function startDuel(match: Match): void {
     clearInterval(timer);
     input.stop();
     chat.close();
-    // Tells the server about a loss, and keeps the winner from being matched again.
+    // Reports a loss to the server, and keeps the winner from being matched again.
     socket.disconnect();
     render();
     message.remove();
@@ -93,9 +93,9 @@ function startDuel(match: Match): void {
   };
 }
 
-socket.on('connect', () => showMessage('Please wait for player matching.', '#99ff99'));
+socket.on('connect', () => showMessage('Waiting for an opponent.', '#99ff99'));
 socket.on('disconnect', () => {
-  // While waiting, the client reconnects by itself and gets back in the queue.
+  // While waiting, the client reconnects automatically and rejoins the queue.
   if (endDuel) endDuel('disconnected');
   else if (socket.active) showMessage('Connecting to the server.', '#99ff99');
 });

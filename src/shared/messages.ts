@@ -5,7 +5,7 @@ import { CircleFunnel } from '../game/funnel.ts';
 import { RedShip, SHIP_WIDTH, Ship, type ShipColor, WhiteShip } from '../game/ship.ts';
 import type { FunnelState, Match, ShipAction, ShipState } from '../game/sync.ts';
 
-/** There is no message for a loss: the loser disconnects, whatever the reason is. */
+/** There is no message for a loss: the loser simply disconnects. */
 export interface ServerToClientEvents {
   duelists: (count: number) => void;
   ready: (match: Match) => void;
@@ -69,7 +69,7 @@ function parseRed(data: unknown): NonNullable<ShipState['red']> | null {
   return { barrier: { isActive, height, cooldown }, funnels };
 }
 
-/** Returns null unless the action is complete and possible for a ship of the color. */
+/** Returns null unless the action is complete and valid for a ship of the given color. */
 export function parseAction(data: unknown, color: ShipColor): ShipAction | null {
   if (!isObject(data) || !isObject(data.state)) return null;
   const { command, state } = data;

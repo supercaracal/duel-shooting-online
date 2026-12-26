@@ -189,7 +189,7 @@ export interface Opening {
   hide(): void;
 }
 
-/** A curtain with the title, which fades in. */
+/** A curtain on which the title fades in. */
 export function createOpening(): Opening {
   const title = createDiv({ ...CENTERED, fontSize: '36px', color: '#ffffff' }, 'Duel Shooting');
   title.animate({ opacity: [0, 1] }, 1300);
@@ -213,7 +213,7 @@ export function createOpening(): Opening {
   };
 }
 
-/** A line below the center of the field, which is visible even over the opening. */
+/** A line of text below the center of the field, visible even over the opening. */
 export function createMessage(text: string, color: string): HTMLElement {
   return createDiv(
     {
@@ -249,7 +249,7 @@ export function createForkMe(): HTMLElement {
   return link;
 }
 
-/** Holds chat messages over everything else and cuts them off at the edges of the field. */
+/** Holds chat messages above everything else and clips them at the edges of the field. */
 export function createChatLayer(): HTMLElement {
   return createDiv({
     position: 'absolute',
@@ -260,7 +260,7 @@ export function createChatLayer(): HTMLElement {
   });
 }
 
-/** The text comes from other players, so it must never be handled as HTML. */
+/** The text comes from other players, so it must never be treated as HTML. */
 export function createChatMessage(text: string): HTMLElement {
   return createDiv(
     {

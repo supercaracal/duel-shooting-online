@@ -41,7 +41,7 @@ export class Duel {
     this.#isDemo = isDemo;
   }
 
-  /** Null while the duel is going on. It is a loss when both ships go down at once. */
+  /** Null while the duel is in progress. It is a loss if both ships go down at once. */
   get outcome(): Outcome | null {
     if (this.ship.hitPoint === 0) return 'lose';
     if (this.enemy.hitPoint === 0) return 'win';
@@ -57,8 +57,8 @@ export class Duel {
     const shipCommand = ship.nextCommand();
     const enemyCommand = enemy.nextCommand();
     if (this.#isDemo) {
-      // The demo has always asked twice per tick: the first answer can only halt the ship
-      // and the second one is executed. This gives the demo its faster pace.
+      // The demo has always asked each pilot twice per tick: the first answer can only halt
+      // the ship and the second one is executed. This gives the demo its faster pace.
       giveCommand(this.ship, this.enemy, ship.nextCommand(), shipCommand);
       giveCommand(this.enemy, this.ship, enemy.nextCommand(), enemyCommand);
     } else {

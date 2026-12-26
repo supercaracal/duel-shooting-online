@@ -2,7 +2,7 @@ import { FIELD_HEIGHT, FIELD_WIDTH } from '../game/field.ts';
 import { TICK_MSEC } from './loop.ts';
 import { createChatLayer, createChatMessage, place } from './sprites.ts';
 
-/** Lets a message fly over the field from right to left. */
+/** Makes a message fly across the field from right to left. */
 function fly(layer: HTMLElement, text: string): void {
   const element = createChatMessage(text);
   layer.append(element);
@@ -39,7 +39,7 @@ export function openChat(
     const text = input.value.trim();
     if (text) send(text);
     input.value = '';
-    // Gives the keyboard back to the ship.
+    // Returns keyboard control to the ship.
     input.blur();
   });
   return {

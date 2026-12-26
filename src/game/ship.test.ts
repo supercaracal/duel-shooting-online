@@ -12,7 +12,7 @@ const repeat = (times: number, action: () => void) => {
 };
 
 describe('moving', () => {
-  it('keeps going after a step until halted, and stays in the field', () => {
+  it('keeps going after a step until halted, and stays within the field', () => {
     const ship = new WhiteShip(false);
     ship.execute('stepLeft', new RedShip(true));
     repeat(2, () => ship.move());
@@ -40,7 +40,7 @@ describe('taking bullets', () => {
     { name: 'before the wing', top: 60, left: 70, used: false, hitPoint: 100 },
     { name: 'wing', top: 39, left: 70, used: true, hitPoint: 99 },
     { name: 'beside the ship', top: 20, left: 90, used: false, hitPoint: 100 },
-    { name: 'out of the field', top: 9, left: 200, used: true, hitPoint: 100 },
+    { name: 'outside the field', top: 9, left: 200, used: true, hitPoint: 100 },
   ])('$name', ({ top, left, used, hitPoint }) => {
     const enemy = new WhiteShip(true);
     expect(enemy.receive(new LinearBullet(top, left, false), -10)).toBe(used);
@@ -102,14 +102,14 @@ describe('RedShip', () => {
     expect(ship.bullets).toHaveLength(2);
   });
 
-  it('avoids towards the center', () => {
+  it('dodges towards the center', () => {
     const ship = new RedShip(false);
     ship.execute('avoid', new WhiteShip(true));
     expect(ship.left).toBe(540);
   });
 });
 
-it('ignores commands of other ships', () => {
+it('ignores commands for other ships', () => {
   const ship = new NavyShip(false);
   ship.execute('megaCannon', new WhiteShip(true));
   expect(ship.bullets).toHaveLength(0);

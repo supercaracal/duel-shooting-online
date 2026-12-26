@@ -52,13 +52,13 @@ describe('OnlineDuel', () => {
         Math.abs(a.enemy.hitPoint - b.ship.hitPoint),
       );
     }
-    // The hit areas have never been symmetric to the pixel, so hits can differ until the next sync.
+    // The hit areas have never been perfectly symmetric, so hits can differ until the next sync.
     expect(drift).toBeLessThanOrEqual(3);
     expect(a.ship.hitPoint).toBeLessThan(100);
     expect(b.ship.hitPoint).toBeLessThan(100);
   });
 
-  it('goes on when only the enemy looks defeated', () => {
+  it('continues when only the enemy looks defeated', () => {
     const { duel, enemy } = createSide('white', 'red', () => null);
     enemy.hitPoint = 0;
     duel.tick();
@@ -92,7 +92,7 @@ describe('OnlineDuel', () => {
       const [seen] = (enemy as RedShip).funnels;
       own.move();
       seen?.move();
-      // The angle rests for one tick between 0 and 360, so one of the two can be a step ahead.
+      // Going from 0 to 360 degrees takes an extra tick, so either funnel can be one step ahead.
       expect(seen?.top).toBeCloseTo(480 - 30 - own.top, -1);
       expect(seen?.left).toBeCloseTo(720 - 30 - own.left, -1);
     }

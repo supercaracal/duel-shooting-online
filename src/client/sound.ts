@@ -24,7 +24,7 @@ export function loadSounds(): (name: SoundName) => void {
   return (name) => {
     const audio = sounds[name];
     audio.currentTime = 0;
-    // Browsers reject this until the user touches the page. The game goes on silently.
+    // Browsers block sound until the user interacts with the page. Until then, the game is silent.
     audio.play().catch(() => undefined);
   };
 }

@@ -29,7 +29,7 @@ function randomDarkColor(): string {
   return `rgb(${part()} ${part()} ${part()})`;
 }
 
-/** Keeps one element per object, for things that come and go during a duel. */
+/** Keeps one element for each object that comes and goes during a duel. */
 class ElementPool<T extends { top: number; left: number }> {
   readonly #field: HTMLElement;
   readonly #create: (item: T) => HTMLElement;
@@ -132,7 +132,7 @@ class ShipView {
   }
 }
 
-/** Draws a duel with plain elements inside the field, in field coordinates. */
+/** Draws a duel with plain DOM elements inside the field, in field coordinates. */
 export class FieldView {
   readonly #field: HTMLElement;
   readonly #ships: readonly ShipView[];

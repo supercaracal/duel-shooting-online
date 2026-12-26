@@ -46,7 +46,7 @@ abstract class AI<T extends Ship> implements Pilot {
     return 'attack';
   }
 
-  /** The area with the least bullets nearby. The closest to the enemy wins a tie. */
+  /** The area with the fewest bullets nearby. Ties go to the one closest to the enemy. */
   #safestArea(): number {
     const risks = new Array<number>(AREA_COUNT).fill(0);
     for (const { top, left } of this.enemy.bullets) {
@@ -98,7 +98,7 @@ export class RedAI extends AI<RedShip> {
     return recommended;
   }
 
-  /** Avoiding jumps towards the center, so it is only useful when moving that way. */
+  /** Dodging always jumps towards the center, so it only helps when moving that way. */
   #canAvoid(step: Command): boolean {
     const isGoingLeft = (step === 'stepLeft') !== this.ship.isEnemy;
     const isOnRightHalf = areaOf(this.ship) > 3;
@@ -108,7 +108,7 @@ export class RedAI extends AI<RedShip> {
 
 type Aims = readonly (readonly [AimedAttack, AimedAttack, AimedAttack])[];
 
-/** Aimed attacks to choose from, by the area where the enemy is. */
+/** Aimed attacks to choose from, indexed by the area the enemy is in. */
 const LOWER_NAVY_AIMS: Aims = [
   ['attack3', 'attack4', 'attack5'],
   ['attack4', 'attack5', 'attack6'],

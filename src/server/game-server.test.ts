@@ -44,7 +44,7 @@ const redWait = {
   },
 };
 
-it('pairs two players and passes on actions to the opponent only', async () => {
+it('pairs two players and relays actions to the opponent only', async () => {
   const [a, b, waiting] = [await connect(), await connect(), await connect()];
   await expect.poll(() => a.all('ready')).toHaveLength(1);
   await expect.poll(() => b.all('ready')).toEqual([{ ship: 'red', enemy: expect.any(String) }]);
@@ -58,7 +58,7 @@ it('pairs two players and passes on actions to the opponent only', async () => {
   expect(waiting.all('action')).toEqual([]);
 });
 
-it('tells the opponent about the win when a player leaves', async () => {
+it('tells the opponent that they won when a player leaves', async () => {
   const [a, b] = [await connect(), await connect()];
   a.client.disconnect();
   await expect.poll(() => b.all('win')).toHaveLength(1);
@@ -76,7 +76,7 @@ it('does not pair a player who has left while waiting', async () => {
   await expect.poll(() => b.all('ready')).toHaveLength(1);
 });
 
-it('survives actions before the match and broken messages', async () => {
+it('survives malformed messages and actions sent before the match', async () => {
   const a = await connect();
   a.client.emit('action', wait);
   a.client.emit('action', null);
@@ -85,7 +85,7 @@ it('survives actions before the match and broken messages', async () => {
   await expect.poll(() => a.all('chat')).toEqual(['still here']);
 });
 
-it('sends chat to everyone but limits how often', async () => {
+it('sends chat to everyone but limits the rate', async () => {
   const [a, b] = [await connect(), await connect()];
   a.client.emit('chat', '<b>first</b>');
   a.client.emit('chat', 'too soon');

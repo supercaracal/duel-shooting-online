@@ -9,7 +9,7 @@ export const SHIP_HEIGHT = 60;
 
 export type ShipColor = 'white' | 'red' | 'navy';
 
-/** Things that happened in the logic and that the view may show or play. */
+/** Things that happen in the game logic, for the view to show or play. */
 export type ShipEvent =
   | { type: 'hit' | 'lose' | 'attack' | 'megaCannon' | 'funnelGo' | 'funnelAttack' | 'barrier' }
   | { type: 'avoid'; fromLeft: number; toLeft: number };
@@ -18,7 +18,7 @@ export type ShipEventListener = (ship: Ship, event: ShipEvent) => void;
 
 /**
  * The enemy ship is at the top facing down and starts from the left edge.
- * Its left and right are reversed, because commands are from the pilot's point of view.
+ * Its left and right are reversed, because commands are given from the pilot's point of view.
  */
 export abstract class Ship implements Target {
   static readonly MAX_HIT_POINT = 100;
@@ -39,7 +39,7 @@ export abstract class Ship implements Target {
     this.#listener = listener;
   }
 
-  /** Commands that the ship does not support are ignored. */
+  /** Ignores commands that the ship does not support. */
   execute(command: Command, target: Target): void {
     if (isStep(command)) {
       this.#direction = (command === 'stepRight') === this.isEnemy ? -1 : 1;
@@ -66,7 +66,7 @@ export abstract class Ship implements Target {
     const nextTop = bullet.top + verticalStep;
     const offset = bullet.left - this.left;
     if (offset > -25 && offset < SHIP_WIDTH) {
-      // The nose in the middle sticks out further than the wings.
+      // The nose in the middle sticks out farther than the wings.
       const reach = offset > 5 && offset < 60 ? 60 : 30;
       const isHit = bullet.isFalling ? nextTop > FIELD_HEIGHT - 30 - reach : nextTop < reach;
       if (isHit) {

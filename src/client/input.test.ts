@@ -58,7 +58,7 @@ describe('PlayerInput', () => {
     expect(input.nextCommand()).toBe('stepRight');
   });
 
-  it('ignores everything after it stopped', () => {
+  it('ignores all input once stopped', () => {
     input = new PlayerInput('white', field);
     input.stop();
     press({ key: 'ArrowUp' });

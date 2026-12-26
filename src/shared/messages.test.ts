@@ -44,7 +44,7 @@ describe('parseAction', () => {
   });
 });
 
-it('trims and cuts chat messages', () => {
+it('trims and truncates chat messages', () => {
   expect(parseChat('  hi ')).toBe('hi');
   expect(parseChat('a'.repeat(1000))).toHaveLength(MAX_CHAT_LENGTH);
   expect(parseChat('   ')).toBeNull();

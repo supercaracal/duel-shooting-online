@@ -5,7 +5,7 @@ import type { ShipColor } from '../game/ship.ts';
 type Row = readonly [left: Command, center: Command, right: Command];
 interface Controls {
   keys: Readonly<Record<string, Command>>;
-  /** Commands of the upper and lower half of the field, each divided into three. */
+  /** Commands for the upper and lower halves of the field, each divided into three. */
   areas: { upper: Row; lower: Row };
 }
 
@@ -62,7 +62,7 @@ export function commandForPosition(color: ShipColor, x: number, y: number): Comm
   return (y < FIELD_HEIGHT / 2 ? upper : lower)[Math.floor(x / (FIELD_WIDTH / 3))] ?? null;
 }
 
-/** Keyboard, mouse and touch. Only the last command before each tick counts. */
+/** Keyboard, mouse and touch. Only the last command before each tick takes effect. */
 export class PlayerInput implements Pilot {
   readonly #color: ShipColor;
   readonly #field: HTMLElement;

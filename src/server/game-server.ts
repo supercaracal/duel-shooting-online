@@ -12,10 +12,10 @@ export type GameServer = Server<ClientToServerEvents, ServerToClientEvents>;
 
 /** Far larger than any valid message. */
 const MAX_MESSAGE_BYTES = 10_000;
-/** Chat goes to everyone, so one player must not be able to flood it. */
+/** Chat goes to everyone, so no single player may flood it. */
 const CHAT_INTERVAL_MSEC = 500;
 
-/** Pairs players and passes on what they do. The game itself runs in the browsers. */
+/** Pairs players and relays their actions. The game itself runs in the browsers. */
 export function startGameServer(httpServer: HttpServer): GameServer {
   const io: GameServer = new Server(httpServer, { maxHttpBufferSize: MAX_MESSAGE_BYTES });
   const matchmaker = new Matchmaker(Math.random);
