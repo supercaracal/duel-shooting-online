@@ -44,6 +44,9 @@ The code under `src/` is replacing `frontend/` and `backend/` step by step.
 
 ```
 $ npm run dev        # Development server
+# Demo mode: http://localhost:5173/
+# Offline mode: http://localhost:5173/offline.html
+
 $ npm run lint
 $ npm run typecheck
 $ npm test
