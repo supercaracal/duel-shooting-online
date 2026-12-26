@@ -32,7 +32,7 @@ export function runLoop(tick: () => void, render: () => void, maxGapMsec?: numbe
   let previous = performance.now();
   let isRunning = true;
   const advance = (now: number): void => {
-    // The time of a frame can be earlier than the last catch-up.
+    // A frame's timestamp can be earlier than the last catch-up.
     if (now <= previous) return;
     const ticks = counter.advance(now - previous);
     previous = now;

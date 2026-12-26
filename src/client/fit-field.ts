@@ -1,14 +1,14 @@
 import { FIELD_HEIGHT, FIELD_WIDTH, fitScale } from '../game/field.ts';
 
-/** Keeps the field as large as its area and the window allow, with the footer still visible. */
+/** Keeps the field as large as its area and the window allow while leaving room for the footer. */
 export function fitField(field: HTMLElement, footer?: HTMLElement): void {
   const area = field.parentElement;
   if (!area) throw new Error('The field needs a parent element');
   Object.assign(field.style, {
     position: 'relative',
-    // Keeps the order of layers inside, so that nothing covers the rest of the page.
+    // Confines the layers to the field, so that nothing covers the rest of the page.
     isolation: 'isolate',
-    // The coordinates inside never change. The whole field is scaled instead.
+    // The coordinates inside the field never change. The whole field is scaled instead.
     width: `${FIELD_WIDTH}px`,
     height: `${FIELD_HEIGHT}px`,
     transformOrigin: '0 0',

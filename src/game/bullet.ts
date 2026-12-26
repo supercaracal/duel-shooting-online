@@ -31,7 +31,7 @@ export class LinearBullet extends Bullet {
   }
 }
 
-/** Follows the target slowly, then goes straight and faster past the middle of the field. */
+/** Follows the target slowly, then flies straight and faster once past the middle of the field. */
 export class HomingBullet extends Bullet {
   move(target: Target): boolean {
     const step = this.isFalling ? 5 : -5;

@@ -12,7 +12,7 @@ export interface FunnelState {
   theta: number;
 }
 
-/** What the opponent cannot work out reliably, in the coordinates of the pilot of the ship. */
+/** What the opponent cannot reliably work out, in the coordinates of the ship's pilot. */
 export interface ShipState {
   hitPoint: number;
   left: number;
@@ -23,7 +23,7 @@ export interface ShipState {
   };
 }
 
-/** A command together with the state of the ship right before it. */
+/** A command and the state of the ship right before it. */
 export interface ShipAction {
   command: Command;
   state: ShipState;

@@ -1,4 +1,4 @@
-/** Game logic always runs in this coordinate space, whatever the display size is. */
+/** Game logic always runs in this coordinate space, regardless of the display size. */
 export const FIELD_WIDTH = 720;
 export const FIELD_HEIGHT = 480;
 

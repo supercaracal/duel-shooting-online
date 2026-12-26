@@ -17,6 +17,6 @@ updates:
     # typescript-eslint does not support newer versions yet.
     - dependency-name: "typescript"
       versions: [">=6.1.0"]
-    # Follows the version of Node.js, which is updated by hand.
+    # Must match the version of Node.js, which is updated by hand.
     - dependency-name: "@types/node"
       update-types: ["version-update:semver-major"]

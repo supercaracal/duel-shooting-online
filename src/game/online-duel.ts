@@ -4,9 +4,9 @@ import type { Ship } from './ship.ts';
 import { type ShipAction, applyState, captureState } from './sync.ts';
 
 /**
- * A duel whose enemy ship is controlled over the network. Both players run their own copy
- * and each one decides the state of their own ship only. That is why the enemy ship going
- * down here means nothing: the opponent reports the loss.
+ * A duel whose enemy ship is controlled over the network. Each player runs their own
+ * copy, which is authoritative only for their own ship. The enemy ship going down here
+ * therefore means nothing: it is up to the opponent to report the loss.
  */
 export class OnlineDuel {
   readonly ship: Ship;

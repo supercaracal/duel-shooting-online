@@ -4,13 +4,13 @@
 
 ## What's this?
 
-This is a shooting game. You can play on your browser.
+This is a shooting game you can play in your browser.
 
 ## Playground
 
 * [Demo Mode](https://supercaracal.github.io/duel-shooting-online/)
 * [Offline Mode](https://supercaracal.github.io/duel-shooting-online/offline.html)
-* Online Mode is not hosted at the moment, but you can play it on your machine.
+* Online Mode is not hosted at the moment, but you can play it locally.
 
 ## Development
 
@@ -30,9 +30,9 @@ $ npm start
 ```
 
 ```
-# Development servers, which reload on changes
+# Development servers (reload on changes)
 $ npm run dev        # All pages: http://localhost:5173/
-$ npm run dev:server # Game server, which only the online mode needs
+$ npm run dev:server # Game server (only needed for the online mode)
 ```
 
 ```
@@ -49,42 +49,42 @@ Every push to `master` deploys the demo and offline modes to GitHub Pages.
 
 ![White Demon](assets/images/white-demon.gif)
 
-| Action     | Keyboard     | Mouse or Touch    |
-|------------|--------------|-------------------|
-| Move Right | Cursor Right | Lower part right  |
-| Move Left  | Cursor Left  | Lower part left   |
-| Wait       | Cursor Down  | Lower part center |
-| Attack1    | Cursor Up    | Upper part center |
-| Attack2    | F            | Upper part left   |
-| Attack3    | M            | Upper part right  |
+| Action     | Keyboard    | Mouse or Touch |
+|------------|-------------|----------------|
+| Move Right | Right Arrow | Lower right    |
+| Move Left  | Left Arrow  | Lower left     |
+| Wait       | Down Arrow  | Lower center   |
+| Attack 1   | Up Arrow    | Upper center   |
+| Attack 2   | F           | Upper left     |
+| Attack 3   | M           | Upper right    |
 
 ### Red Comet
 
 ![Red Comet](assets/images/red-comet.gif)
 
-| Action     | Keyboard     | Mouse or Touch    |
-|------------|--------------|-------------------|
-| Move Right | Cursor Right | Lower part right  |
-| Move Left  | Cursor Left  | Lower part left   |
-| Avoid      | N            | Lower part center |
-| Attack1    | Cursor Up    | Upper part center |
-| Attack2    | F            | Upper part left   |
-| Barrier    | I            | Upper part right  |
+| Action     | Keyboard    | Mouse or Touch |
+|------------|-------------|----------------|
+| Move Right | Right Arrow | Lower right    |
+| Move Left  | Left Arrow  | Lower left     |
+| Dodge      | N           | Lower center   |
+| Attack 1   | Up Arrow    | Upper center   |
+| Attack 2   | F           | Upper left     |
+| Barrier    | I           | Upper right    |
 
 ### Dark Emperor
 
 ![Dark Emperor](assets/images/dark-emperor.gif)
 
-| Action      | Keyboard     | Mouse or Touch    |
-|-------------|--------------|-------------------|
-| Move Right  | Cursor Right | Right area        |
-| Move Left   | Cursor Left  | Left area         |
-| Attack Main | Cursor Up    | Middle area       |
-| Attack Sub1 | A            | unsupported       |
-| Attack Sub2 | S            | unsupported       |
-| Attack Sub3 | D            | unsupported       |
-| Attack Sub4 | F            | unsupported       |
-| Attack Sub5 | Z            | unsupported       |
-| Attack Sub6 | X            | unsupported       |
-| Attack Sub7 | C            | unsupported       |
-| Attack Sub8 | V            | unsupported       |
+| Action       | Keyboard    | Mouse or Touch |
+|--------------|-------------|----------------|
+| Move Right   | Right Arrow | Right area     |
+| Move Left    | Left Arrow  | Left area      |
+| Main Attack  | Up Arrow    | Middle area    |
+| Sub Attack 1 | A           | Not available  |
+| Sub Attack 2 | S           | Not available  |
+| Sub Attack 3 | D           | Not available  |
+| Sub Attack 4 | F           | Not available  |
+| Sub Attack 5 | Z           | Not available  |
+| Sub Attack 6 | X           | Not available  |
+| Sub Attack 7 | C           | Not available  |
+| Sub Attack 8 | V           | Not available  |

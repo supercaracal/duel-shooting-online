@@ -1,7 +1,7 @@
 import type { Bullet } from './bullet.ts';
 import { FIELD_HEIGHT } from './field.ts';
 
-/** Red Comet's I-Field. It gets thinner with every hit and needs a cooldown once broken. */
+/** Red Comet's I-Field. It gets thinner with every hit and has to cool down once broken. */
 export class Barrier {
   static readonly COOLDOWN = 250;
   static readonly FULL_HEIGHT = 20;

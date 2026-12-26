@@ -7,7 +7,7 @@ export interface Duelist {
   readonly color: ShipColor;
 }
 
-/** Pairs players in the order they come. At most one player is waiting at any time. */
+/** Pairs players in order of arrival. At most one player is waiting at any time. */
 export class Matchmaker {
   readonly #random: Random;
   readonly #duelists = new Map<string, Duelist>();
@@ -38,7 +38,7 @@ export class Matchmaker {
     return this.#duelists.get(id) ?? null;
   }
 
-  /** Ends the duel of the player. Returns the opponent who is left behind, if any. */
+  /** Ends the duel of the player. Returns the ID of the remaining opponent, if any. */
   leave(id: string): string | null {
     if (this.#waitingId === id) this.#waitingId = null;
     const duelist = this.find(id);
