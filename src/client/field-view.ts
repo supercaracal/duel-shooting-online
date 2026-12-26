@@ -1,43 +1,29 @@
 import { Barrier } from '../game/barrier.ts';
-import { BezierBullet, type Bullet, HomingBullet } from '../game/bullet.ts';
+import type { Bullet } from '../game/bullet.ts';
 import type { Outcome } from '../game/duel.ts';
 import { type CircleFunnel, SliderFunnel } from '../game/funnel.ts';
 import { NavyShip, RedShip, type Ship, WhiteShip } from '../game/ship.ts';
+import {
+  type ShipElement,
+  createAfterimage,
+  createBackground,
+  createBarrier,
+  createBullet,
+  createForkMe,
+  createFunnel,
+  createGauge,
+  createOpening,
+  createOutcome,
+  createShip,
+  createTime,
+  place,
+} from './sprites.ts';
 
 const AFTERIMAGE_MSEC = 300;
 const GAUGE_WIDTH = 20;
 const NAVY_GLOWS = ['#ff0000', '#ff6600', '#ffff00', '#00ff00', '#00ffff', '#0000ff', '#990099'];
 /** Each glow of the navy ship grows from 21px to 51px, one pixel per tick. */
 const NAVY_GLOW_TICKS = 31;
-
-function createDiv(className: string, ...children: HTMLElement[]): HTMLElement {
-  const element = document.createElement('div');
-  element.className = className;
-  element.append(...children);
-  return element;
-}
-
-function place(element: HTMLElement, top: number, left: number): void {
-  element.style.top = `${top}px`;
-  element.style.left = `${left}px`;
-}
-
-function createFunnel(kind: string, isEnemy: boolean): HTMLElement {
-  const parts = [createDiv('barrel'), createDiv('base')];
-  return createDiv(`funnel ${kind}`, ...(isEnemy ? parts.reverse() : parts));
-}
-
-function createShipElement(ship: Ship): { root: HTMLElement; body: HTMLElement } {
-  const body = createDiv('body');
-  const parts = [createDiv('nose'), body];
-  const side = ship.isEnemy ? 'enemy' : 'player';
-  const root = createDiv(
-    `ship ${ship.color} ${side}`,
-    ...(ship.isEnemy ? parts.reverse() : parts),
-  );
-  body.textContent = String(ship.hitPoint);
-  return { root, body };
-}
 
 function randomDarkColor(): string {
   const part = () => Math.floor(Math.random() * 100);
@@ -74,34 +60,23 @@ class ElementPool<T extends { top: number; left: number }> {
 
 class ShipView {
   readonly #ship: Ship;
-  readonly #root: HTMLElement;
-  readonly #body: HTMLElement;
+  readonly #element: ShipElement;
   readonly #bullets: ElementPool<Bullet>;
   readonly #funnels: ElementPool<SliderFunnel | CircleFunnel>;
-  readonly #gauge = createDiv('gauge');
-  readonly #barrier = createDiv('barrier');
+  readonly #gauge: HTMLElement;
+  readonly #barrier = createBarrier();
   readonly #defences: HTMLElement[] = [];
 
   constructor(field: HTMLElement, ship: Ship) {
     this.#ship = ship;
-    ({ root: this.#root, body: this.#body } = createShipElement(ship));
-    field.append(this.#root);
-    this.#bullets = new ElementPool(field, (bullet) => {
-      const kind =
-        bullet instanceof HomingBullet
-          ? 'homing'
-          : bullet instanceof BezierBullet
-            ? 'bezier'
-            : 'linear';
-      return createDiv(`bullet ${kind}`, createDiv('core'));
-    });
+    this.#element = createShip(ship);
+    field.append(this.#element.root);
+    this.#bullets = new ElementPool(field, createBullet);
     this.#funnels = new ElementPool(field, (funnel) =>
       createFunnel(funnel instanceof SliderFunnel ? 'slider' : 'circle', ship.isEnemy),
     );
-    if (!(ship instanceof NavyShip)) {
-      this.#gauge.classList.add(ship.color);
-      field.append(this.#gauge);
-    }
+    this.#gauge = createGauge(ship instanceof RedShip ? '#99ff00' : '#ff0099');
+    if (!(ship instanceof NavyShip)) field.append(this.#gauge);
     if (ship instanceof RedShip) {
       this.#defences = ship.defences.map(() => createFunnel('defence', ship.isEnemy));
       field.append(this.#barrier, ...this.#defences);
@@ -111,8 +86,8 @@ class ShipView {
 
   render(ticks: number): void {
     const ship = this.#ship;
-    place(this.#root, ship.top, ship.left);
-    this.#body.textContent = String(ship.hitPoint);
+    place(this.#element.root, ship.top, ship.left);
+    this.#element.setHitPoint(ship.hitPoint);
     this.#bullets.render(ship.bullets);
     if (ship instanceof WhiteShip) {
       this.#funnels.render(ship.funnels);
@@ -127,7 +102,6 @@ class ShipView {
     }
   }
 
-  /** Shows how much of the cooldown is left. */
   #renderGauge(ratio: number): void {
     const { top, left, isEnemy } = this.#ship;
     place(this.#gauge, top + (isEnemy ? 42 : 12), left + 35);
@@ -155,7 +129,7 @@ class ShipView {
   #renderNavyGlow(ticks: number): void {
     const size = 21 + (ticks % NAVY_GLOW_TICKS);
     const color = NAVY_GLOWS[Math.floor(ticks / NAVY_GLOW_TICKS) % NAVY_GLOWS.length];
-    this.#root.style.setProperty('--glow', `0 0 ${size}px ${color}`);
+    if (color) this.#element.setGlow(size, color);
   }
 }
 
@@ -163,22 +137,17 @@ class ShipView {
 export class FieldView {
   readonly #field: HTMLElement;
   readonly #ships: readonly ShipView[];
-  readonly #time = createDiv('time');
-  readonly #opening = createDiv('opening', createDiv('title'));
+  readonly #time = createTime();
+  readonly #opening = createOpening();
 
   constructor(field: HTMLElement, ship: Ship, enemy: Ship) {
     this.#field = field;
-    field.append(createDiv('background'), this.#time, this.#opening);
+    field.append(createBackground(), this.#time, this.#opening.root);
     this.#ships = [new ShipView(field, ship), new ShipView(field, enemy)];
-    this.#time.textContent = '0';
-    const title = this.#opening.firstElementChild;
-    if (title) title.textContent = 'Duel Shooting';
   }
 
   hideOpening(): void {
-    this.#opening.replaceChildren();
-    this.#opening.classList.add('fading');
-    this.#opening.addEventListener('animationend', () => this.#opening.remove());
+    this.#opening.hide();
   }
 
   render(ticks: number, seconds: number): void {
@@ -190,26 +159,15 @@ export class FieldView {
   showAfterimages(ship: Ship, fromLeft: number, toLeft: number): void {
     const step = (toLeft - fromLeft) / 3;
     for (const left of [fromLeft, fromLeft + step, fromLeft + step * 2]) {
-      const { root } = createShipElement(ship);
-      root.classList.add('afterimage');
-      place(root, ship.top, left);
-      this.#field.append(root);
-      setTimeout(() => root.remove(), AFTERIMAGE_MSEC);
+      const element = createAfterimage(ship);
+      place(element, ship.top, left);
+      this.#field.append(element);
+      setTimeout(() => element.remove(), AFTERIMAGE_MSEC);
     }
   }
 
   showOutcome(outcome: Outcome): void {
-    const message = createDiv(`message ${outcome}`);
-    message.textContent = outcome === 'win' ? 'You win.' : 'You lose.';
-    this.#field.append(message);
-    if (outcome === 'win') this.#showForkMe();
-  }
-
-  #showForkMe(): void {
-    const link = document.createElement('a');
-    link.className = 'fork-me';
-    link.href = 'https://github.com/supercaracal/duel-shooting-online';
-    link.textContent = 'Fork me on GitHub';
-    this.#field.append(link);
+    this.#field.append(createOutcome(outcome));
+    if (outcome === 'win') this.#field.append(createForkMe());
   }
 }

@@ -4,6 +4,17 @@ import { FIELD_HEIGHT, FIELD_WIDTH, fitScale } from '../game/field.ts';
 export function fitField(field: HTMLElement): void {
   const area = field.parentElement;
   if (!area) throw new Error('The field needs a parent element');
+  Object.assign(field.style, {
+    position: 'relative',
+    // Keeps the order of layers inside, so that nothing covers the rest of the page.
+    isolation: 'isolate',
+    // The coordinates inside never change. The whole field is scaled instead.
+    width: `${FIELD_WIDTH}px`,
+    height: `${FIELD_HEIGHT}px`,
+    transformOrigin: '0 0',
+    touchAction: 'none',
+    userSelect: 'none',
+  });
   const fit = (): void => {
     const scale = fitScale(area.clientWidth, window.innerHeight);
     const left = (area.clientWidth - FIELD_WIDTH * scale) / 2;
