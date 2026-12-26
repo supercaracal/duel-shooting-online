@@ -89,7 +89,7 @@ describe('OnlineDuel', () => {
       seen?.move();
       // Going from 0 to 360 degrees takes an extra tick, so either funnel can be one step ahead.
       expect(seen?.top).toBeCloseTo(480 - 30 - own.top, -1);
-      expect(seen?.left).toBeCloseTo(720 - 30 - own.left, -1);
+      expect(seen?.left).toBeCloseTo(FIELD_WIDTH - 30 - own.left, -1);
     }
   });
 

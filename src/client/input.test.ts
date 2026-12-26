@@ -22,7 +22,7 @@ describe('commandForPosition', () => {
     ['white', 360, 470, 'wait'],
     ['red', 700, 10, 'barrier'],
     ['navy', 700, 10, 'stepRight'],
-    ['navy', 721, 10, null],
+    ['navy', 777, 10, null],
     ['navy', 10, -1, null],
   ] as const)('%s at (%i, %i) is %s', (color, x, y, command) => {
     expect(commandForPosition(color, x, y)).toBe(command);
@@ -32,7 +32,7 @@ describe('commandForPosition', () => {
 describe('PlayerInput', () => {
   const field = document.createElement('div');
   // Displayed at half size, 100px from the left.
-  field.getBoundingClientRect = () => new DOMRect(100, 0, 360, 240);
+  field.getBoundingClientRect = () => new DOMRect(100, 0, 388, 240);
   let input: PlayerInput;
   afterEach(() => input.stop());
 
