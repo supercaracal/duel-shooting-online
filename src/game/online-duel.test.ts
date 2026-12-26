@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest';
+import { type Command, COMMANDS } from './command.ts';
+import { FIELD_WIDTH } from './field.ts';
+import { OnlineDuel } from './online-duel.ts';
+import { RedShip, SHIP_WIDTH, type ShipColor, createShip } from './ship.ts';
+import type { ShipAction } from './sync.ts';
+
+/** A small seeded generator, so that a failure can be reproduced. */
+function createRandom(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (state * 48271) % 2147483647;
+    return state / 2147483647;
+  };
+}
+
+/** One player's copy of the duel, with the messages it has sent. */
+function createSide(color: ShipColor, enemyColor: ShipColor, nextCommand: () => Command | null) {
+  const sent: ShipAction[] = [];
+  const ships = { ship: createShip(color, false), enemy: createShip(enemyColor, true) };
+  const duel = new OnlineDuel(ships, { nextCommand }, (action) => {
+    sent.push(structuredClone(action));
+  });
+  return { ...ships, duel, sent };
+}
+
+const mirror = (left: number) => FIELD_WIDTH - SHIP_WIDTH - left;
+
+describe('OnlineDuel', () => {
+  it.each([
+    ['white', 1],
+    ['white', 2],
+    ['navy', 3],
+    ['navy', 4],
+  ] as const)('shows both players the same duel (%s vs red, seed %i)', (color, seed) => {
+    const random = createRandom(seed);
+    const nextCommand = () =>
+      random() < 0.3 ? (COMMANDS[Math.floor(random() * COMMANDS.length)] ?? null) : null;
+    const a = createSide(color, 'red', nextCommand);
+    const b = createSide('red', color, nextCommand);
+    let drift = 0;
+    for (let i = 0; i < 3000 && !a.duel.isLost && !b.duel.isLost; i += 1) {
+      a.duel.tick();
+      b.duel.tick();
+      for (const action of a.sent.splice(0)) b.duel.receive(action);
+      for (const action of b.sent.splice(0)) a.duel.receive(action);
+      expect(b.enemy.left).toBe(mirror(a.ship.left));
+      expect(a.enemy.left).toBe(mirror(b.ship.left));
+      drift = Math.max(
+        drift,
+        Math.abs(b.enemy.hitPoint - a.ship.hitPoint),
+        Math.abs(a.enemy.hitPoint - b.ship.hitPoint),
+      );
+    }
+    // The hit areas have never been symmetric to the pixel, so hits can differ until the next sync.
+    expect(drift).toBeLessThanOrEqual(3);
+    expect(a.ship.hitPoint).toBeLessThan(100);
+    expect(b.ship.hitPoint).toBeLessThan(100);
+  });
+
+  it('goes on when only the enemy looks defeated', () => {
+    const { duel, enemy } = createSide('white', 'red', () => null);
+    enemy.hitPoint = 0;
+    duel.tick();
+    expect(duel.isLost).toBe(false);
+    duel.receive({
+      command: 'attack',
+      state: {
+        hitPoint: 7,
+        left: 100,
+        red: { barrier: { isActive: false, height: 20, cooldown: 0 }, funnels: [] },
+      },
+    });
+    expect(enemy.hitPoint).toBe(7);
+    expect(enemy.left).toBe(mirror(100));
+    expect(enemy.bullets).toHaveLength(1);
+  });
+
+  it('rotates the funnels of the enemy by 180 degrees', () => {
+    const { duel, enemy } = createSide('white', 'red', () => null);
+    const pilot = new RedShip(false);
+    pilot.execute('funnel', enemy);
+    const [own] = pilot.funnels;
+    if (!own) throw new Error('No funnel');
+    const state = {
+      hitPoint: 100,
+      left: pilot.left,
+      red: { barrier: { isActive: false, height: 20, cooldown: 0 }, funnels: [{ ...own }] },
+    };
+    duel.receive({ command: 'wait', state });
+    for (let i = 0; i < 20; i += 1) {
+      const [seen] = (enemy as RedShip).funnels;
+      own.move();
+      seen?.move();
+      // The angle rests for one tick between 0 and 360, so one of the two can be a step ahead.
+      expect(seen?.top).toBeCloseTo(480 - 30 - own.top, -1);
+      expect(seen?.left).toBeCloseTo(720 - 30 - own.left, -1);
+    }
+  });
+
+  it('does not correct the position during a move', () => {
+    const { duel, enemy } = createSide('red', 'navy', () => null);
+    duel.receive({ command: 'stepLeft', state: { hitPoint: 100, left: 300 } });
+    expect(enemy.left).toBe(0);
+  });
+});

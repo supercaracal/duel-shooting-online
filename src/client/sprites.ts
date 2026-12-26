@@ -213,8 +213,8 @@ export function createOpening(): Opening {
   };
 }
 
-export function createOutcome(outcome: Outcome): HTMLElement {
-  const isWin = outcome === 'win';
+/** A line below the center of the field, which is visible even over the opening. */
+export function createMessage(text: string, color: string): HTMLElement {
   return createDiv(
     {
       ...CENTERED,
@@ -222,10 +222,16 @@ export function createOutcome(outcome: Outcome): HTMLElement {
       marginTop: '100px',
       fontSize: '20px',
       fontWeight: '800',
-      color: isWin ? '#9999ff' : '#ff9999',
+      color,
     },
-    isWin ? 'You win.' : 'You lose.',
+    text,
   );
+}
+
+export function createOutcome(outcome: Outcome): HTMLElement {
+  return outcome === 'win'
+    ? createMessage('You win.', '#9999ff')
+    : createMessage('You lose.', '#ff9999');
 }
 
 export function createForkMe(): HTMLElement {
@@ -241,4 +247,30 @@ export function createForkMe(): HTMLElement {
     color: '#ffffff',
   });
   return link;
+}
+
+/** Holds chat messages over everything else and cuts them off at the edges of the field. */
+export function createChatLayer(): HTMLElement {
+  return createDiv({
+    position: 'absolute',
+    zIndex: '1000',
+    inset: '0',
+    overflow: 'hidden',
+    pointerEvents: 'none',
+  });
+}
+
+/** The text comes from other players, so it must never be handled as HTML. */
+export function createChatMessage(text: string): HTMLElement {
+  return createDiv(
+    {
+      position: 'absolute',
+      left: '0',
+      fontSize: px(8 + Math.floor(Math.random() * 100)),
+      fontWeight: 'bolder',
+      whiteSpace: 'nowrap',
+      color: `hsl(${Math.floor(Math.random() * 360)} 100% 75%)`,
+    },
+    text,
+  );
 }

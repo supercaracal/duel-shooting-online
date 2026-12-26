@@ -1,0 +1,80 @@
+import { type Command, isStep } from './command.ts';
+import { FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
+import { CircleFunnel } from './funnel.ts';
+import { RedShip, SHIP_HEIGHT, SHIP_WIDTH, type Ship, type ShipColor, WhiteShip } from './ship.ts';
+
+const FUNNEL_SIZE = 30;
+
+export interface FunnelState {
+  top: number;
+  left: number;
+  centerLeft: number;
+  theta: number;
+}
+
+/** What the opponent cannot work out reliably, in the coordinates of the pilot of the ship. */
+export interface ShipState {
+  hitPoint: number;
+  left: number;
+  white?: { megaCannonCooldown: number };
+  red?: {
+    barrier: { isActive: boolean; height: number; cooldown: number };
+    funnels: FunnelState[];
+  };
+}
+
+/** A command together with the state of the ship right before it. */
+export interface ShipAction {
+  command: Command;
+  state: ShipState;
+}
+
+export interface Match {
+  ship: ShipColor;
+  enemy: ShipColor;
+}
+
+export function captureState(ship: Ship): ShipState {
+  const { hitPoint, left } = ship;
+  if (ship instanceof WhiteShip) {
+    return { hitPoint, left, white: { megaCannonCooldown: ship.megaCannonCooldown } };
+  }
+  if (ship instanceof RedShip) {
+    const { isActive, height, cooldown } = ship.barrier;
+    const funnels = ship.funnels.map(({ top, left, centerLeft, theta }) => ({
+      top,
+      left,
+      centerLeft,
+      theta,
+    }));
+    return { hitPoint, left, red: { barrier: { isActive, height, cooldown }, funnels } };
+  }
+  return { hitPoint, left };
+}
+
+/**
+ * Corrects the enemy ship before it executes the command.
+ * Both pilots see their own ship at the bottom, so everything is rotated by 180 degrees.
+ */
+export function applyState(enemy: Ship, { command, state }: ShipAction): void {
+  enemy.hitPoint = state.hitPoint;
+  // Correcting the position in the middle of a move would make the ship jitter.
+  if (!isStep(command)) enemy.left = FIELD_WIDTH - SHIP_WIDTH - state.left;
+  if (enemy instanceof WhiteShip && state.white) {
+    enemy.megaCannonCooldown = state.white.megaCannonCooldown;
+  } else if (enemy instanceof RedShip && state.red) {
+    Object.assign(enemy.barrier, state.red.barrier);
+    enemy.funnels = state.red.funnels.map((funnel, index) =>
+      Object.assign(
+        // Reused, because the view keeps one element per funnel.
+        enemy.funnels[index] ?? new CircleFunnel(SHIP_HEIGHT, 0, true),
+        {
+          top: FIELD_HEIGHT - FUNNEL_SIZE - funnel.top,
+          left: FIELD_WIDTH - FUNNEL_SIZE - funnel.left,
+          centerLeft: FIELD_WIDTH - FUNNEL_SIZE - funnel.centerLeft,
+          theta: (funnel.theta + 180) % 360,
+        },
+      ),
+    );
+  }
+}

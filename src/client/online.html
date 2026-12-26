@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Duel Shooting. This is a multiplayer one to one fighting game." />
+    <title>Duel Shooting Online</title>
+    <link rel="icon" href="../../assets/images/favicon.ico" />
+    <link rel="apple-touch-icon" href="../../assets/images/apple-touch-icon-precomposed.gif" />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./online.ts"></script>
+  </head>
+  <body>
+    <main>
+      <div id="stage">
+        <div id="field-area">
+          <div id="field">
+            <h1>Duel Shooting Online</h1>
+          </div>
+        </div>
+        <form id="chat">
+          <output id="duelists">Duelists: -</output>
+          <input name="text" aria-label="Chat message" maxlength="100" autocomplete="off" />
+          <button>send</button>
+        </form>
+      </div>
+      <aside id="manual">
+        <p>This is a multiplayer one to one fighting game.</p>
+        <!-- manual -->
+      </aside>
+    </main>
+  </body>
+</html>

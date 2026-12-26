@@ -1,7 +1,7 @@
 import { FIELD_HEIGHT, FIELD_WIDTH, fitScale } from '../game/field.ts';
 
-/** Keeps the field as large as its area and the window allow. */
-export function fitField(field: HTMLElement): void {
+/** Keeps the field as large as its area and the window allow, with the footer still visible. */
+export function fitField(field: HTMLElement, footer?: HTMLElement): void {
   const area = field.parentElement;
   if (!area) throw new Error('The field needs a parent element');
   Object.assign(field.style, {
@@ -16,7 +16,7 @@ export function fitField(field: HTMLElement): void {
     userSelect: 'none',
   });
   const fit = (): void => {
-    const scale = fitScale(area.clientWidth, window.innerHeight);
+    const scale = fitScale(area.clientWidth, window.innerHeight - (footer?.offsetHeight ?? 0));
     const left = (area.clientWidth - FIELD_WIDTH * scale) / 2;
     field.style.transform = `translateX(${left}px) scale(${scale})`;
     area.style.height = `${FIELD_HEIGHT * scale}px`;

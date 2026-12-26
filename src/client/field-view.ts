@@ -12,7 +12,6 @@ import {
   createForkMe,
   createFunnel,
   createGauge,
-  createOpening,
   createOutcome,
   createShip,
   createTime,
@@ -138,16 +137,11 @@ export class FieldView {
   readonly #field: HTMLElement;
   readonly #ships: readonly ShipView[];
   readonly #time = createTime();
-  readonly #opening = createOpening();
 
   constructor(field: HTMLElement, ship: Ship, enemy: Ship) {
     this.#field = field;
-    field.append(createBackground(), this.#time, this.#opening.root);
+    field.append(createBackground(), this.#time);
     this.#ships = [new ShipView(field, ship), new ShipView(field, enemy)];
-  }
-
-  hideOpening(): void {
-    this.#opening.hide();
   }
 
   render(ticks: number, seconds: number): void {

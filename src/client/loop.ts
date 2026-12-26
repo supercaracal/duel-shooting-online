@@ -6,30 +6,49 @@ const MAX_GAP_MSEC = 250;
 
 /** Converts the time between frames into a number of ticks, carrying over the remainder. */
 export class TickCounter {
+  readonly #maxGapMsec: number;
   #rest = 0;
 
+  constructor(maxGapMsec = MAX_GAP_MSEC) {
+    this.#maxGapMsec = maxGapMsec;
+  }
+
   advance(elapsedMsec: number): number {
-    this.#rest += Math.min(elapsedMsec, MAX_GAP_MSEC);
+    this.#rest += Math.min(elapsedMsec, this.#maxGapMsec);
     const ticks = Math.floor(this.#rest / TICK_MSEC);
     this.#rest -= ticks * TICK_MSEC;
     return ticks;
   }
 }
 
-/** Returns a function that stops the loop. */
-export function runLoop(tick: () => void, render: () => void): () => void {
-  const counter = new TickCounter();
+export interface Loop {
+  /** Runs the ticks that are due, without waiting for the next frame. */
+  catchUp(): void;
+  stop(): void;
+}
+
+export function runLoop(tick: () => void, render: () => void, maxGapMsec?: number): Loop {
+  const counter = new TickCounter(maxGapMsec);
   let previous = performance.now();
   let isRunning = true;
-  const onFrame = (now: number): void => {
-    const ticks = counter.advance(Math.max(0, now - previous));
+  const advance = (now: number): void => {
+    // The time of a frame can be earlier than the last catch-up.
+    if (now <= previous) return;
+    const ticks = counter.advance(now - previous);
     previous = now;
-    for (let i = 0; i < ticks; i += 1) tick();
+    for (let i = 0; i < ticks && isRunning; i += 1) tick();
+  };
+  const onFrame = (now: number): void => {
+    if (!isRunning) return;
+    advance(now);
     render();
-    if (isRunning) requestAnimationFrame(onFrame);
+    requestAnimationFrame(onFrame);
   };
   requestAnimationFrame(onFrame);
-  return () => {
-    isRunning = false;
+  return {
+    catchUp: () => advance(performance.now()),
+    stop: () => {
+      isRunning = false;
+    },
   };
 }

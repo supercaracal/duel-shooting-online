@@ -1,14 +1,25 @@
 export type StepCommand = 'stepLeft' | 'stepRight';
 export type AimedAttack = `attack${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8}`;
-export type Command =
-  | StepCommand
-  | AimedAttack
-  | 'wait'
-  | 'attack'
-  | 'funnel'
-  | 'megaCannon'
-  | 'barrier'
-  | 'avoid';
+
+export const COMMANDS = [
+  'stepLeft',
+  'stepRight',
+  'wait',
+  'attack',
+  'attack1',
+  'attack2',
+  'attack3',
+  'attack4',
+  'attack5',
+  'attack6',
+  'attack7',
+  'attack8',
+  'funnel',
+  'megaCannon',
+  'barrier',
+  'avoid',
+] as const;
+export type Command = (typeof COMMANDS)[number];
 
 /** Anything that decides what a ship does next: a player or an AI. */
 export interface Pilot {
