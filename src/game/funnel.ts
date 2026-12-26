@@ -23,7 +23,11 @@ export class SliderFunnel {
   }
 }
 
-/** Red Comet's funnel: circles around the place where it was released. */
+/**
+ * Red Comet's funnel: circles counterclockwise around the place where it was released.
+ * Both ships' funnels turn the same way, because the opponent sees the field rotated by
+ * 180 degrees, which keeps the direction.
+ */
 export class CircleFunnel {
   static readonly RADIUS = 70;
   static readonly SPEED = 3;
@@ -34,7 +38,6 @@ export class CircleFunnel {
   /** Degrees. 0 is the top of the circle. */
   theta: number;
   readonly #centerTop: number;
-  readonly #isClockwise: boolean;
 
   constructor(top: number, left: number, isEnemy: boolean) {
     this.top = top;
@@ -42,15 +45,14 @@ export class CircleFunnel {
     this.centerLeft = left;
     this.theta = isEnemy ? 0 : 180;
     this.#centerTop = top + (isEnemy ? CircleFunnel.RADIUS : -CircleFunnel.RADIUS);
-    this.#isClockwise = isEnemy;
   }
 
   move(): void {
     const radian = (Math.PI / 180) * this.theta;
     this.top = this.#centerTop - Math.cos(radian) * CircleFunnel.RADIUS;
     this.left = this.centerLeft + Math.sin(radian) * CircleFunnel.RADIUS;
-    this.theta += this.#isClockwise ? CircleFunnel.SPEED : -CircleFunnel.SPEED;
-    if (this.theta < 0 || this.theta > 360) this.theta = this.#isClockwise ? 0 : 360;
+    this.theta -= CircleFunnel.SPEED;
+    if (this.theta < 0) this.theta = 360;
   }
 }
 

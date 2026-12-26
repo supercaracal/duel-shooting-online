@@ -45,8 +45,7 @@ function seeded(seed: number): Random {
 
 function startLegacy(mode: 'Demo' | 'Offline', ship: ShipColor, enemy: ShipColor, random: Random) {
   const { window } = new JSDOM('<!DOCTYPE html><body></body>', { runScripts: 'outside-only' });
-  // The typo made the enemy's funnels turn the wrong way. It is fixed on purpose.
-  window.eval(legacySource.replaceAll('isCloclwise', 'isClockwise'));
+  window.eval(legacySource);
   window.eval(`
     HTMLMediaElement.prototype.play = function () {};
     // Only for looks, but it uses random numbers.
