@@ -96,3 +96,23 @@ main {
     margin: 0 auto;
   }
 }
+
+#commentary {
+  width: 279px;
+  padding: 8px;
+  font-size: 14px;
+}
+
+#commentary section {
+  /* Keeps the lower one still while the length of the text changes. */
+  min-height: 160px;
+}
+
+#commentary h2 {
+  font-size: 16px;
+}
+
+#result {
+  font-size: 20px;
+  font-weight: 800;
+}

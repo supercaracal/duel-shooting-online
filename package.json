@@ -6,6 +6,7 @@
     "start": "node src/server/main.ts",
     "dev": "vite",
     "dev:server": "node --watch src/server/main.ts",
+    "arena": "node src/arena/main.ts",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
@@ -22,6 +23,7 @@
     "socket.io": "^4.8.4"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@eslint/js": "^10.0.1",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",

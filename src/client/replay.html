@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Duel Shooting Replay</title>
+    <link rel="icon" href="../../assets/images/favicon.ico" />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./replay.ts"></script>
+  </head>
+  <body>
+    <main>
+      <div id="field-area">
+        <div id="field">
+          <h1>Duel Shooting Replay</h1>
+        </div>
+      </div>
+      <aside id="commentary">
+        <select id="replays" aria-label="Replay"></select>
+        <select id="speed" aria-label="Speed">
+          <option value="1">1x</option>
+          <option value="0.5">0.5x</option>
+          <option value="0.25" selected>0.25x</option>
+          <option value="0.1">0.1x</option>
+          <option value="0">Pause</option>
+        </select>
+        <section id="enemy"></section>
+        <section id="ship"></section>
+        <p id="result"></p>
+      </aside>
+    </main>
+  </body>
+</html>

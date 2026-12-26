@@ -43,6 +43,21 @@ $ npm test
 
 Every push to `master` deploys the demo and offline modes to GitHub Pages.
 
+### LLM vs LLM
+
+```
+# Not needed for "bot". ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+$ ant auth login   # or set ANTHROPIC_API_KEY
+$ npm run arena -- claude-haiku-5-5 claude-sonnet-5-6 --colors white,red --seconds 60
+$ npm run dev  # Watch it: http://localhost:5173/replay.html
+```
+
+With `--claude-code`, the models are asked through `claude -p`, which uses the login and the usage
+limits of Claude Code instead of an API key.
+
+The game is paused while the models think, and the replay page can play it in slow motion. Every 0.2
+seconds of game time takes one request per model, so start with a short match to see what it costs.
+
 ## Ships
 
 Hold an attack key, or keep pressing the field, to fire repeatedly. A ship stops moving when it attacks.
