@@ -15,12 +15,12 @@ export function fitField(field: HTMLElement, footer?: HTMLElement): void {
     touchAction: 'none',
     userSelect: 'none',
   });
-  const fit = (): void => {
+  const resize = (): void => {
     const scale = fitScale(area.clientWidth, window.innerHeight - (footer?.offsetHeight ?? 0));
     const left = (area.clientWidth - FIELD_WIDTH * scale) / 2;
     field.style.transform = `translateX(${left}px) scale(${scale})`;
     area.style.height = `${FIELD_HEIGHT * scale}px`;
   };
-  window.addEventListener('resize', fit);
-  fit();
+  window.addEventListener('resize', resize);
+  resize();
 }
