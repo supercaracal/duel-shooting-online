@@ -1,0 +1,12 @@
+body {
+  margin: 0;
+  overflow: hidden;
+  background-color: #eeeeee;
+}
+
+#field {
+  position: relative;
+  overflow: hidden;
+  background-color: #333333;
+  transform-origin: 0 0;
+}

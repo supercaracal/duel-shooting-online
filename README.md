@@ -1,6 +1,6 @@
 # Duel Shooting Online
 
-[![Build Status](https://travis-ci.org/supercaracal/duel-shooting-online.svg?branch=master)](https://travis-ci.org/supercaracal/duel-shooting-online)
+[![CI](https://github.com/supercaracal/duel-shooting-online/actions/workflows/ci.yml/badge.svg)](https://github.com/supercaracal/duel-shooting-online/actions/workflows/ci.yml)
 
 ## What's this?
 
@@ -34,8 +34,20 @@ $ npm run-script demo
 ```
 
 ```
-# Minified JavaScript and CSS files.
-$ grunt watch
+# Rebuild the minified JavaScript of the legacy version.
+$ npm run legacy:build
+```
+
+### Modernized version (work in progress)
+
+The code under `src/` is replacing `frontend/` and `backend/` step by step.
+
+```
+$ npm run dev        # Development server
+$ npm run lint
+$ npm run typecheck
+$ npm test
+$ npm run build
 ```
 
 ## Ships
