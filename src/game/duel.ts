@@ -1,0 +1,66 @@
+import { type Command, type Pilot, isStep } from './command.ts';
+import { type Random, pick } from './random.ts';
+import type { Ship, ShipColor } from './ship.ts';
+
+export type Outcome = 'win' | 'lose';
+
+/** A duel seen from the lower ship. It advances only when tick is called. */
+export class Duel {
+  readonly ship: Ship;
+  readonly enemy: Ship;
+  readonly #pilots: { ship: Pilot; enemy: Pilot };
+  readonly #isDemo: boolean;
+
+  constructor(
+    ships: { ship: Ship; enemy: Ship },
+    pilots: { ship: Pilot; enemy: Pilot },
+    { isDemo = false } = {},
+  ) {
+    this.ship = ships.ship;
+    this.enemy = ships.enemy;
+    this.#pilots = pilots;
+    this.#isDemo = isDemo;
+  }
+
+  /** Null while the duel is going on. It is a loss when both ships go down at once. */
+  get outcome(): Outcome | null {
+    if (this.ship.hitPoint === 0) return 'lose';
+    if (this.enemy.hitPoint === 0) return 'win';
+    return null;
+  }
+
+  tick(): void {
+    if (this.outcome) return;
+    this.ship.move();
+    this.enemy.move();
+    this.ship.moveWeapons(this.enemy);
+    this.enemy.moveWeapons(this.ship);
+    if (this.outcome) return;
+
+    const { ship, enemy } = this.#pilots;
+    const shipCommand = ship.nextCommand();
+    const enemyCommand = enemy.nextCommand();
+    if (this.#isDemo) {
+      // The demo has always asked twice per tick: the first answer can only halt the ship
+      // and the second one is executed. This gives the demo its faster pace.
+      this.#command(this.ship, this.enemy, ship.nextCommand(), shipCommand);
+      this.#command(this.enemy, this.ship, enemy.nextCommand(), enemyCommand);
+    } else {
+      this.#command(this.ship, this.enemy, shipCommand);
+      this.#command(this.enemy, this.ship, enemyCommand);
+    }
+  }
+
+  #command(ship: Ship, target: Ship, command: Command | null, halting = command): void {
+    if (command) ship.execute(command, target);
+    if (halting && !isStep(halting)) ship.halt();
+  }
+}
+
+export function pickShipColors(random: Random): { ship: ShipColor; enemy: ShipColor } {
+  const colors = ['white', 'red', 'navy'] as const;
+  const ship = pick(random, colors);
+  let enemy = pick(random, colors);
+  while (enemy === ship) enemy = pick(random, colors);
+  return { ship, enemy };
+}

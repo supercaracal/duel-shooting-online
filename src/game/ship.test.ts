@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest';
+import { LinearBullet } from './bullet.ts';
+import { NavyShip, RedShip, type ShipEvent, WhiteShip } from './ship.ts';
+
+const collect = () => {
+  const events: ShipEvent['type'][] = [];
+  return { events, listener: (_: unknown, event: ShipEvent) => void events.push(event.type) };
+};
+
+const repeat = (times: number, action: () => void) => {
+  for (let i = 0; i < times; i += 1) action();
+};
+
+describe('moving', () => {
+  it('keeps going after a step until halted, and stays in the field', () => {
+    const ship = new WhiteShip(false);
+    ship.execute('stepLeft', new RedShip(true));
+    repeat(2, () => ship.move());
+    expect(ship.left).toBe(610);
+    repeat(100, () => ship.move());
+    expect(ship.left).toBe(0);
+    ship.execute('stepRight', new RedShip(true));
+    ship.halt();
+    ship.move();
+    expect(ship.left).toBe(0);
+  });
+
+  it('reverses left and right for the enemy', () => {
+    const enemy = new WhiteShip(true);
+    enemy.execute('stepLeft', new RedShip(false));
+    enemy.move();
+    expect(enemy.left).toBe(10);
+  });
+});
+
+describe('taking bullets', () => {
+  // The ship is at left 0 and faces down.
+  it.each([
+    { name: 'nose', top: 69, left: 30, used: true, hitPoint: 99 },
+    { name: 'before the wing', top: 60, left: 70, used: false, hitPoint: 100 },
+    { name: 'wing', top: 39, left: 70, used: true, hitPoint: 99 },
+    { name: 'beside the ship', top: 20, left: 90, used: false, hitPoint: 100 },
+    { name: 'out of the field', top: 9, left: 200, used: true, hitPoint: 100 },
+  ])('$name', ({ top, left, used, hitPoint }) => {
+    const enemy = new WhiteShip(true);
+    expect(enemy.receive(new LinearBullet(top, left, false), -10)).toBe(used);
+    expect(enemy.hitPoint).toBe(hitPoint);
+  });
+
+  it('never goes below zero and reports the defeat once', () => {
+    const { events, listener } = collect();
+    const enemy = new WhiteShip(true, listener);
+    repeat(105, () => enemy.receive(new LinearBullet(60, 30, false), -10));
+    expect(enemy.hitPoint).toBe(0);
+    expect(events.filter((type) => type === 'lose')).toHaveLength(1);
+    expect(events.filter((type) => type === 'hit')).toHaveLength(99);
+  });
+});
+
+describe('WhiteShip', () => {
+  it('limits the number of funnels', () => {
+    const ship = new WhiteShip(false);
+    repeat(9, () => ship.execute('funnel', new RedShip(true)));
+    expect(ship.funnels).toHaveLength(5);
+  });
+
+  it('needs a cooldown after the mega cannon', () => {
+    const { events, listener } = collect();
+    const ship = new WhiteShip(false, listener);
+    const target = new NavyShip(true);
+    ship.execute('megaCannon', target);
+    repeat(249, () => ship.moveWeapons(target));
+    ship.execute('megaCannon', target);
+    expect(events).toEqual(['megaCannon']);
+    ship.moveWeapons(target);
+    ship.execute('megaCannon', target);
+    expect(events).toEqual(['megaCannon', 'megaCannon']);
+  });
+});
+
+describe('RedShip', () => {
+  it('is protected until the barrier breaks, and cannot shoot behind it', () => {
+    const enemy = new RedShip(true);
+    const target = new WhiteShip(false);
+    enemy.execute('barrier', target);
+    enemy.execute('attack', target);
+    expect(enemy.bullets).toHaveLength(0);
+    repeat(10, () => enemy.receive(new LinearBullet(80, 30, false), -10));
+    expect(enemy.hitPoint).toBe(100);
+    expect(enemy.barrier).toMatchObject({ isActive: false, cooldown: 250 });
+    enemy.execute('barrier', target);
+    expect(enemy.barrier.isActive).toBe(false);
+  });
+
+  it('attacks with the funnels once both are out', () => {
+    const ship = new RedShip(false);
+    const target = new WhiteShip(true);
+    repeat(2, () => ship.execute('funnel', target));
+    expect(ship.bullets).toHaveLength(0);
+    ship.execute('funnel', target);
+    expect(ship.funnels).toHaveLength(2);
+    expect(ship.bullets).toHaveLength(2);
+  });
+
+  it('avoids towards the center', () => {
+    const ship = new RedShip(false);
+    ship.execute('avoid', new WhiteShip(true));
+    expect(ship.left).toBe(540);
+  });
+});
+
+it('ignores commands of other ships', () => {
+  const ship = new NavyShip(false);
+  ship.execute('megaCannon', new WhiteShip(true));
+  expect(ship.bullets).toHaveLength(0);
+});

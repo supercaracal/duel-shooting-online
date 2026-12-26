@@ -1,0 +1,264 @@
+import { Barrier } from './barrier.ts';
+import { BezierBullet, type Bullet, HomingBullet, LinearBullet, type Target } from './bullet.ts';
+import { type Command, isStep } from './command.ts';
+import { FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
+import { CircleFunnel, DefenceFunnel, SliderFunnel } from './funnel.ts';
+
+export const SHIP_WIDTH = 90;
+export const SHIP_HEIGHT = 60;
+
+export type ShipColor = 'white' | 'red' | 'navy';
+
+/** Things that happened in the logic and that the view may show or play. */
+export type ShipEvent =
+  | { type: 'hit' | 'lose' | 'attack' | 'megaCannon' | 'funnelGo' | 'funnelAttack' | 'barrier' }
+  | { type: 'avoid'; fromLeft: number; toLeft: number };
+
+export type ShipEventListener = (ship: Ship, event: ShipEvent) => void;
+
+/**
+ * The enemy ship is at the top facing down and starts from the left edge.
+ * Its left and right are reversed, because commands are from the pilot's point of view.
+ */
+export abstract class Ship implements Target {
+  static readonly MAX_HIT_POINT = 100;
+
+  abstract readonly color: ShipColor;
+  readonly isEnemy: boolean;
+  readonly top: number;
+  left: number;
+  hitPoint = Ship.MAX_HIT_POINT;
+  bullets: Bullet[] = [];
+  #direction: -1 | 0 | 1 = 0;
+  readonly #listener: ShipEventListener;
+
+  constructor(isEnemy: boolean, listener: ShipEventListener = () => undefined) {
+    this.isEnemy = isEnemy;
+    this.top = isEnemy ? 0 : FIELD_HEIGHT - SHIP_HEIGHT;
+    this.left = isEnemy ? 0 : FIELD_WIDTH - SHIP_WIDTH;
+    this.#listener = listener;
+  }
+
+  /** Commands that the ship does not support are ignored. */
+  execute(command: Command, target: Target): void {
+    if (isStep(command)) {
+      this.#direction = (command === 'stepRight') === this.isEnemy ? -1 : 1;
+    } else {
+      this.act(command, target);
+    }
+  }
+
+  /** A ship keeps moving after a step command until it is halted. */
+  halt(): void {
+    this.#direction = 0;
+  }
+
+  move(): void {
+    const next = this.left + 10 * this.#direction;
+    if (next >= 0 && next <= FIELD_WIDTH - SHIP_WIDTH) this.left = next;
+  }
+
+  moveWeapons(target: Target): void {
+    this.bullets = this.bullets.filter((bullet) => bullet.move(target));
+  }
+
+  receive(bullet: Bullet, verticalStep: number): boolean {
+    const nextTop = bullet.top + verticalStep;
+    const offset = bullet.left - this.left;
+    if (offset > -25 && offset < SHIP_WIDTH) {
+      // The nose in the middle sticks out further than the wings.
+      const reach = offset > 5 && offset < 60 ? 60 : 30;
+      const isHit = bullet.isFalling ? nextTop > FIELD_HEIGHT - 30 - reach : nextTop < reach;
+      if (isHit) {
+        this.#damage();
+        return true;
+      }
+    }
+    return nextTop < 0 || nextTop > FIELD_HEIGHT;
+  }
+
+  protected abstract act(command: Command, target: Target): void;
+
+  protected emit(event: ShipEvent): void {
+    this.#listener(this, event);
+  }
+
+  /** Top of a 30px object placed right in front of the ship. */
+  protected get muzzleTop(): number {
+    return this.isEnemy ? SHIP_HEIGHT : this.top - 30;
+  }
+
+  protected get muzzleLeft(): number {
+    return this.left + 30;
+  }
+
+  #damage(): void {
+    if (this.hitPoint < 1) return;
+    this.hitPoint -= 1;
+    this.emit({ type: this.hitPoint === 0 ? 'lose' : 'hit' });
+  }
+}
+
+/** White Demon */
+export class WhiteShip extends Ship {
+  static readonly MAX_FUNNELS = 5;
+  static readonly MEGA_CANNON_COOLDOWN = 250;
+  static readonly MEGA_CANNON_DURATION = 29;
+
+  readonly color = 'white';
+  funnels: SliderFunnel[] = [];
+  megaCannonCooldown = 0;
+  #megaCannonRemaining = 0;
+
+  override moveWeapons(target: Target): void {
+    if (this.megaCannonCooldown > 0) this.megaCannonCooldown -= 1;
+    if (this.#megaCannonRemaining > 0) {
+      if (this.#megaCannonRemaining % 3 === 0) {
+        for (const offset of [0, 30, 60]) this.#shoot(this.muzzleTop, this.left + offset);
+      }
+      this.#megaCannonRemaining -= 1;
+    }
+    super.moveWeapons(target);
+    // After the bullets, so that a bullet fired by a funnel starts moving in the next tick.
+    this.funnels = this.funnels.filter((funnel) => {
+      const state = funnel.move(this.left, target.left);
+      if (state === 'fired') {
+        this.#shoot(funnel.top + (this.isEnemy ? 30 : -30), funnel.left);
+        this.emit({ type: 'funnelAttack' });
+      }
+      return state !== 'returned';
+    });
+  }
+
+  protected act(command: Command): void {
+    switch (command) {
+      case 'attack':
+        this.#shoot(this.muzzleTop, this.muzzleLeft);
+        this.emit({ type: 'attack' });
+        break;
+      case 'funnel':
+        if (this.funnels.length >= WhiteShip.MAX_FUNNELS) return;
+        this.funnels.push(new SliderFunnel(this.muzzleTop, this.muzzleLeft));
+        this.emit({ type: 'funnelGo' });
+        break;
+      case 'megaCannon':
+        if (this.megaCannonCooldown > 0) return;
+        this.megaCannonCooldown = WhiteShip.MEGA_CANNON_COOLDOWN;
+        this.#megaCannonRemaining = WhiteShip.MEGA_CANNON_DURATION;
+        this.emit({ type: 'megaCannon' });
+        break;
+    }
+  }
+
+  #shoot(top: number, left: number): void {
+    this.bullets.push(new LinearBullet(top, left, this.isEnemy));
+  }
+}
+
+/** Red Comet */
+export class RedShip extends Ship {
+  static readonly MAX_FUNNELS = 2;
+
+  readonly color = 'red';
+  readonly barrier = new Barrier();
+  readonly defences: readonly DefenceFunnel[];
+  funnels: CircleFunnel[] = [];
+
+  constructor(isEnemy: boolean, listener?: ShipEventListener) {
+    super(isEnemy, listener);
+    this.defences = [new DefenceFunnel('left', isEnemy), new DefenceFunnel('right', isEnemy)];
+  }
+
+  override moveWeapons(target: Target): void {
+    for (const funnel of this.funnels) funnel.move();
+    this.barrier.tick();
+    for (const defence of this.defences) defence.move(this.barrier);
+    super.moveWeapons(target);
+  }
+
+  override receive(bullet: Bullet, verticalStep: number): boolean {
+    return (
+      this.barrier.receive(bullet, verticalStep, this.left) || super.receive(bullet, verticalStep)
+    );
+  }
+
+  protected act(command: Command): void {
+    switch (command) {
+      case 'attack':
+        if (this.barrier.isActive) return;
+        this.#shoot(this.muzzleTop, this.muzzleLeft);
+        this.emit({ type: 'attack' });
+        break;
+      case 'funnel':
+        this.#useFunnel();
+        break;
+      case 'barrier':
+        if (this.barrier.raise()) this.emit({ type: 'barrier' });
+        break;
+      case 'avoid':
+        this.#avoid();
+        break;
+    }
+  }
+
+  /** Releases a funnel, or attacks with all of them once they are out. */
+  #useFunnel(): void {
+    if (this.funnels.length < RedShip.MAX_FUNNELS) {
+      this.funnels.push(new CircleFunnel(this.muzzleTop, this.muzzleLeft, this.isEnemy));
+      this.emit({ type: 'funnelGo' });
+      return;
+    }
+    for (const { top, left } of this.funnels) this.#shoot(top + (this.isEnemy ? 30 : -30), left);
+    this.emit({ type: 'funnelAttack' });
+  }
+
+  /** Jumps by the width of the ship towards the center. */
+  #avoid(): void {
+    const fromLeft = this.left;
+    this.left += fromLeft + SHIP_WIDTH / 2 < FIELD_WIDTH / 2 ? SHIP_WIDTH : -SHIP_WIDTH;
+    this.emit({ type: 'avoid', fromLeft, toLeft: this.left });
+  }
+
+  #shoot(top: number, left: number): void {
+    this.bullets.push(new HomingBullet(top, left, this.isEnemy));
+  }
+}
+
+/** Dark Emperor */
+export class NavyShip extends Ship {
+  readonly color = 'navy';
+
+  protected act(command: Command, target: Target): void {
+    if (command === 'attack') {
+      for (const offset of [-60, 30, 120]) this.#shoot(target.left + offset);
+    } else if (command.startsWith('attack')) {
+      // attack1 to attack8 aim at the areas from left to right, seen from the pilot.
+      const area = Number(command.slice('attack'.length)) - 1;
+      this.#shoot(30 + 90 * (this.isEnemy ? 7 - area : area));
+    } else {
+      return;
+    }
+    this.emit({ type: 'attack' });
+  }
+
+  #shoot(targetLeft: number): void {
+    const start = { top: this.muzzleTop, left: this.muzzleLeft };
+    const end = { top: this.isEnemy ? FIELD_HEIGHT - 90 : SHIP_HEIGHT, left: targetLeft };
+    this.bullets.push(new BezierBullet(start, end, this.isEnemy));
+  }
+}
+
+export function createShip(
+  color: ShipColor,
+  isEnemy: boolean,
+  listener?: ShipEventListener,
+): WhiteShip | RedShip | NavyShip {
+  switch (color) {
+    case 'white':
+      return new WhiteShip(isEnemy, listener);
+    case 'red':
+      return new RedShip(isEnemy, listener);
+    case 'navy':
+      return new NavyShip(isEnemy, listener);
+  }
+}
