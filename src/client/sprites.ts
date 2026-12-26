@@ -26,10 +26,9 @@ export function createBackground(): HTMLElement {
     boxSizing: 'border-box',
     width: px(FIELD_WIDTH),
     height: px(FIELD_HEIGHT),
-    backgroundColor: '#333333',
-    borderRight: 'solid 1px #aaaaaa',
-    borderBottom: 'solid 1px #aaaaaa',
-    opacity: '0.8',
+    backgroundColor: '#585858',
+    borderRight: 'solid 1px #b8b8b8',
+    borderBottom: 'solid 1px #b8b8b8',
   });
 }
 
@@ -69,7 +68,7 @@ export function createShip({ color: shipColor, isEnemy, hitPoint }: Ship): ShipE
       zIndex: '10',
       width: px(SHIP_WIDTH),
       height: px(SHIP_HEIGHT),
-      color: shipColor === 'navy' ? '#ffffff' : '',
+      color: shipColor === 'navy' ? '#ffffff' : '#000000',
     },
     ...(isEnemy ? [body, nose] : [nose, body]),
   );
