@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { BezierBullet, HomingBullet, LinearBullet } from './bullet.ts';
-import { NavyShip, RedShip, type ShipEvent, WhiteShip, createShip } from './ship.ts';
+import { FIELD_WIDTH } from './field.ts';
+import { NavyShip, RedShip, SHIP_WIDTH, type ShipEvent, WhiteShip, createShip } from './ship.ts';
+
+const RIGHT_EDGE = FIELD_WIDTH - SHIP_WIDTH;
 
 const collect = () => {
   const events: ShipEvent['type'][] = [];
@@ -16,13 +19,16 @@ describe('moving', () => {
     const ship = new WhiteShip(false);
     ship.execute('stepLeft', new RedShip(true));
     repeat(2, () => ship.move());
-    expect(ship.left).toBe(610);
+    expect(ship.left).toBe(RIGHT_EDGE - 20);
     repeat(100, () => ship.move());
     expect(ship.left).toBe(0);
     ship.execute('stepRight', new RedShip(true));
+    repeat(100, () => ship.move());
+    expect(ship.left).toBe(RIGHT_EDGE);
+    ship.execute('stepLeft', new RedShip(true));
     ship.halt();
     ship.move();
-    expect(ship.left).toBe(0);
+    expect(ship.left).toBe(RIGHT_EDGE);
   });
 
   it('reverses left and right for the enemy', () => {
@@ -180,9 +186,9 @@ describe('RedShip', () => {
     const target = new WhiteShip(true);
     target.bullets = [new LinearBullet(300, 570, true)];
     ship.execute('avoidRight', target);
-    expect(ship.left).toBe(630);
+    expect(ship.left).toBe(RIGHT_EDGE);
     ship.execute('avoid', target);
-    expect(ship.left).toBe(540);
+    expect(ship.left).toBe(RIGHT_EDGE - SHIP_WIDTH);
   });
 });
 

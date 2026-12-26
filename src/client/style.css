@@ -27,7 +27,7 @@ main {
   z-index: 1;
   top: 228px;
   left: 8px;
-  width: 720px;
+  width: 776px;
   margin: 0;
   text-align: center;
   font-size: 20px;
@@ -87,7 +87,7 @@ main {
   text-align: center;
 }
 
-@media (width < 1080px) {
+@media (width < 1136px) {
   main {
     flex-direction: column;
     align-items: stretch;

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createAI } from './ai.ts';
 import type { Command } from './command.ts';
 import { Duel, type Outcome } from './duel.ts';
-import { type Ship, type ShipColor, createShip } from './ship.ts';
+import { FIELD_WIDTH } from './field.ts';
+import { SHIP_WIDTH, type Ship, type ShipColor, createShip } from './ship.ts';
 import { createRandom } from './testing.ts';
 
 const MAX_TICKS = 10_000;
@@ -40,7 +41,7 @@ describe.each([
   it('cannot stay safe just by moving back and forth', () => {
     const { lose } = play(color, enemyColor, ({ left }) => {
       if (left <= 0) return 'stepRight';
-      return left >= 630 ? 'stepLeft' : null;
+      return left >= FIELD_WIDTH - SHIP_WIDTH ? 'stepLeft' : null;
     });
     expect(lose).toBeGreaterThanOrEqual(DUELS * 0.6);
   });

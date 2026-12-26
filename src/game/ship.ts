@@ -1,7 +1,7 @@
 import { Barrier } from './barrier.ts';
 import { BezierBullet, type Bullet, HomingBullet, LinearBullet, type Target } from './bullet.ts';
 import { type Command, type DodgeCommand, isFire, isStep } from './command.ts';
-import { FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
+import { AREA_COUNT, AREA_WIDTH, FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
 import { CircleFunnel, DefenceFunnel, SliderFunnel } from './funnel.ts';
 
 export const SHIP_WIDTH = 90;
@@ -70,7 +70,7 @@ export abstract class Ship implements Target {
 
   move(): void {
     const next = this.left + 10 * this.#direction;
-    if (isWithinField(next)) this.left = next;
+    this.left = Math.min(Math.max(next, 0), FIELD_WIDTH - SHIP_WIDTH);
   }
 
   moveWeapons(target: Target): void {
@@ -286,7 +286,8 @@ export class NavyShip extends Ship {
     } else if (command.startsWith('attack')) {
       // attack1 to attack8 aim at the areas from left to right, seen from the pilot.
       const area = Number(command.slice('attack'.length)) - 1;
-      this.#shoot(30 + 90 * (this.isEnemy ? 7 - area : area));
+      const areaFromLeft = this.isEnemy ? AREA_COUNT - 1 - area : area;
+      this.#shoot((areaFromLeft + 0.5) * AREA_WIDTH - 15);
     } else {
       return;
     }
