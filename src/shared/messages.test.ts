@@ -52,7 +52,7 @@ describe('parseAction', () => {
     ],
     [
       'too long a dodge cooldown',
-      { command: 'attack', state: { ...state, red: { barrier, funnels: [], dodgeCooldown: 31 } } },
+      { command: 'attack', state: { ...state, red: { barrier, funnels: [], dodgeCooldown: 20 } } },
       'red',
     ],
   ] as const)('rejects %s', (_, data, color) => {
