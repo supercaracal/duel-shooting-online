@@ -10,6 +10,7 @@ main {
   align-items: flex-start;
 }
 
+#stage,
 #field-area {
   flex: 1;
   min-width: 0;
@@ -24,6 +25,24 @@ main {
   text-align: center;
   font-size: 20px;
   color: #777777;
+}
+
+#chat {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px;
+}
+
+#chat output {
+  font-size: 20px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+#chat input {
+  flex: 0 1 400px;
+  min-width: 0;
 }
 
 #manual {
@@ -61,6 +80,7 @@ main {
     align-items: stretch;
   }
 
+  #stage,
   #field-area {
     flex: none;
   }

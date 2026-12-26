@@ -1,0 +1,57 @@
+import type { Server as HttpServer } from 'node:http';
+import { Server } from 'socket.io';
+import {
+  type ClientToServerEvents,
+  type ServerToClientEvents,
+  parseAction,
+  parseChat,
+} from '../shared/messages.ts';
+import { Matchmaker } from './matchmaker.ts';
+
+export type GameServer = Server<ClientToServerEvents, ServerToClientEvents>;
+
+/** Far larger than any valid message. */
+const MAX_MESSAGE_BYTES = 10_000;
+/** Chat goes to everyone, so one player must not be able to flood it. */
+const CHAT_INTERVAL_MSEC = 500;
+
+/** Pairs players and passes on what they do. The game itself runs in the browsers. */
+export function startGameServer(httpServer: HttpServer): GameServer {
+  const io: GameServer = new Server(httpServer, { maxHttpBufferSize: MAX_MESSAGE_BYTES });
+  const matchmaker = new Matchmaker(Math.random);
+  const announceDuelists = () => io.emit('duelists', io.of('/').sockets.size);
+
+  io.on('connection', (socket) => {
+    let lastChatAt = -Infinity;
+
+    socket.on('action', (data) => {
+      const duelist = matchmaker.find(socket.id);
+      if (!duelist) return;
+      const action = parseAction(data, duelist.color);
+      if (action) io.to(duelist.foeId).emit('action', action);
+    });
+
+    socket.on('chat', (data) => {
+      const text = parseChat(data);
+      const now = performance.now();
+      if (!text || now - lastChatAt < CHAT_INTERVAL_MSEC) return;
+      lastChatAt = now;
+      io.emit('chat', text);
+    });
+
+    socket.on('disconnect', () => {
+      const winnerId = matchmaker.leave(socket.id);
+      if (winnerId) io.to(winnerId).emit('win');
+      announceDuelists();
+    });
+
+    announceDuelists();
+    const pair = matchmaker.join(socket.id);
+    if (!pair) return;
+    const [first, second] = pair;
+    io.to(first.id).emit('ready', { ship: first.color, enemy: second.color });
+    io.to(second.id).emit('ready', { ship: second.color, enemy: first.color });
+  });
+
+  return io;
+}

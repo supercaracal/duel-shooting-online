@@ -6,6 +6,7 @@ import { fitField } from './fit-field.ts';
 import { PlayerInput } from './input.ts';
 import { TICK_MSEC, runLoop } from './loop.ts';
 import { loadSounds } from './sound.ts';
+import { createOpening } from './sprites.ts';
 
 const OPENING_MSEC = 3000;
 
@@ -15,6 +16,8 @@ export function startLocalGame({ isDemo }: { isDemo: boolean }): void {
   if (!field) throw new Error('#field is missing');
   fitField(field);
 
+  const opening = createOpening();
+  field.append(opening.root);
   const playSound = loadSounds();
   const onShipEvent: ShipEventListener = (source, event) => {
     if (!source.isEnemy) playSound(event.type);
@@ -35,9 +38,9 @@ export function startLocalGame({ isDemo }: { isDemo: boolean }): void {
   const view = new FieldView(field, ship, enemy);
 
   setTimeout(() => {
-    view.hideOpening();
+    opening.hide();
     let ticks = 0;
-    const stop = runLoop(
+    const loop = runLoop(
       () => {
         if (duel.outcome) return;
         duel.tick();
@@ -48,7 +51,7 @@ export function startLocalGame({ isDemo }: { isDemo: boolean }): void {
         if (!duel.outcome) return;
         view.showOutcome(duel.outcome);
         input?.stop();
-        stop();
+        loop.stop();
       },
     );
   }, OPENING_MSEC);

@@ -47,6 +47,13 @@ $ npm run dev        # Development server
 # Demo mode: http://localhost:5173/
 # Offline mode: http://localhost:5173/offline.html
 
+$ npm run dev:server # Game server, which the online mode needs in addition to the above
+# Online mode: http://localhost:5173/online.html (open it in two windows)
+
+# Or serve the built client and the game together
+$ npm run build && npm run server
+# Online mode: http://localhost:8080/online.html
+
 $ npm run lint
 $ npm run typecheck
 $ npm test

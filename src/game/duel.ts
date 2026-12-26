@@ -4,6 +4,25 @@ import type { Ship, ShipColor } from './ship.ts';
 
 export type Outcome = 'win' | 'lose';
 
+/** Moves both ships and everything they fired by one tick. */
+export function moveShips(ship: Ship, enemy: Ship): void {
+  ship.move();
+  enemy.move();
+  ship.moveWeapons(enemy);
+  enemy.moveWeapons(ship);
+}
+
+/** Any command other than a step stops the ship. */
+export function giveCommand(
+  ship: Ship,
+  target: Ship,
+  command: Command | null,
+  halting = command,
+): void {
+  if (command) ship.execute(command, target);
+  if (halting && !isStep(halting)) ship.halt();
+}
+
 /** A duel seen from the lower ship. It advances only when tick is called. */
 export class Duel {
   readonly ship: Ship;
@@ -31,10 +50,7 @@ export class Duel {
 
   tick(): void {
     if (this.outcome) return;
-    this.ship.move();
-    this.enemy.move();
-    this.ship.moveWeapons(this.enemy);
-    this.enemy.moveWeapons(this.ship);
+    moveShips(this.ship, this.enemy);
     if (this.outcome) return;
 
     const { ship, enemy } = this.#pilots;
@@ -43,17 +59,12 @@ export class Duel {
     if (this.#isDemo) {
       // The demo has always asked twice per tick: the first answer can only halt the ship
       // and the second one is executed. This gives the demo its faster pace.
-      this.#command(this.ship, this.enemy, ship.nextCommand(), shipCommand);
-      this.#command(this.enemy, this.ship, enemy.nextCommand(), enemyCommand);
+      giveCommand(this.ship, this.enemy, ship.nextCommand(), shipCommand);
+      giveCommand(this.enemy, this.ship, enemy.nextCommand(), enemyCommand);
     } else {
-      this.#command(this.ship, this.enemy, shipCommand);
-      this.#command(this.enemy, this.ship, enemyCommand);
+      giveCommand(this.ship, this.enemy, shipCommand);
+      giveCommand(this.enemy, this.ship, enemyCommand);
     }
-  }
-
-  #command(ship: Ship, target: Ship, command: Command | null, halting = command): void {
-    if (command) ship.execute(command, target);
-    if (halting && !isStep(halting)) ship.halt();
   }
 }
 

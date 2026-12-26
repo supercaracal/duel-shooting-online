@@ -6,7 +6,7 @@ const Msg = require('./messenger');
 
 const app = express();
 const server = http.createServer(app).listen(process.env.PORT || 8080);
-const io = socketIo.listen(server);
+const io = socketIo(server);
 const rootDir = __dirname.replace('backend', '');
 
 const routing = new Routing(app, rootDir, process.env.PLAY_MODE || 'online');

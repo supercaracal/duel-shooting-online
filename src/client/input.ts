@@ -89,6 +89,8 @@ export class PlayerInput implements Pilot {
 
   #onKeyDown(event: KeyboardEvent): void {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    // Typing a chat message must not move the ship.
+    if (event.target instanceof HTMLInputElement) return;
     this.#accept(event, commandForKey(this.#color, event.key));
   }
 
