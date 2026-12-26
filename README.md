@@ -46,7 +46,7 @@ Every push to `master` deploys the demo and offline modes to GitHub Pages.
 ## Ships
 
 Hold an attack key, or keep pressing the field, to fire repeatedly. A ship stops moving when it attacks.
-Holding dodge repeats it too, about five times a second.
+Holding dodge repeats it too, about ten times a second.
 
 ### White Demon
 

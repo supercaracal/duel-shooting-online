@@ -184,7 +184,7 @@ export class WhiteShip extends Ship {
 export class RedShip extends Ship {
   static readonly MAX_FUNNELS = 2;
   /** Ticks between dodges. Separate from the fire interval, so that shooting never blocks it. */
-  static readonly DODGE_INTERVAL = 12;
+  static readonly DODGE_INTERVAL = 6;
 
   readonly color = 'red';
   readonly fireInterval = 12;
