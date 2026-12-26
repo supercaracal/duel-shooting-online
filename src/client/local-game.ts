@@ -26,7 +26,7 @@ export function startLocalGame({ isDemo }: { isDemo: boolean }): void {
   const colors = pickShipColors(Math.random);
   const ship = createShip(colors.ship, false, onShipEvent);
   const enemy = createShip(colors.enemy, true, onShipEvent);
-  const input = isDemo ? null : new PlayerInput(ship.color, field);
+  const input = isDemo ? null : new PlayerInput(ship, field);
   const duel = new Duel(
     { ship, enemy },
     {

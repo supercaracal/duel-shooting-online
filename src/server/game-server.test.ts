@@ -35,7 +35,7 @@ async function connect() {
   return { client, all };
 }
 
-const wait = { command: 'wait', state: { hitPoint: 50, left: 10 } };
+const wait = { command: 'wait', state: { hitPoint: 50, left: 10, reload: 0 } };
 const redWait = {
   command: 'wait',
   state: {

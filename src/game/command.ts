@@ -30,6 +30,13 @@ export interface Pilot {
   nextCommand(): Command | null;
 }
 
+export type FireCommand = 'attack' | AimedAttack | 'funnel';
+
+/** Commands that share the fire interval of the ship. The mega cannon has its own cooldown. */
+export function isFire(command: Command): command is FireCommand {
+  return command.startsWith('attack') || command === 'funnel';
+}
+
 export function isStep(command: Command): command is StepCommand {
   return command === 'stepLeft' || command === 'stepRight';
 }

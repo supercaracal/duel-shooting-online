@@ -20,6 +20,9 @@ export interface ClientToServerEvents {
   chat: (text: unknown) => void;
 }
 
+/** Longer than the fire interval of any ship. */
+const MAX_RELOAD = 60;
+
 export const MAX_CHAT_LENGTH = 100;
 
 export function parseChat(data: unknown): string | null {
@@ -73,11 +76,12 @@ function parseRed(data: unknown): NonNullable<ShipState['red']> | null {
 export function parseAction(data: unknown, color: ShipColor): ShipAction | null {
   if (!isObject(data) || !isObject(data.state)) return null;
   const { command, state } = data;
-  const { hitPoint, left } = state;
+  const { hitPoint, left, reload } = state;
   if (
     !isCommand(command) ||
     !isBetween(hitPoint, 1, Ship.MAX_HIT_POINT) ||
-    !isBetween(left, 0, FIELD_WIDTH - SHIP_WIDTH)
+    !isBetween(left, 0, FIELD_WIDTH - SHIP_WIDTH) ||
+    !isBetween(reload, 0, MAX_RELOAD)
   ) {
     return null;
   }
@@ -85,13 +89,13 @@ export function parseAction(data: unknown, color: ShipColor): ShipAction | null 
     case 'white': {
       const cooldown = isObject(state.white) ? state.white.megaCannonCooldown : null;
       if (!isBetween(cooldown, 0, WhiteShip.MEGA_CANNON_COOLDOWN)) return null;
-      return { command, state: { hitPoint, left, white: { megaCannonCooldown: cooldown } } };
+      return { command, state: { hitPoint, left, reload, white: { megaCannonCooldown: cooldown } } };
     }
     case 'red': {
       const red = parseRed(state.red);
-      return red && { command, state: { hitPoint, left, red } };
+      return red && { command, state: { hitPoint, left, reload, red } };
     }
     case 'navy':
-      return { command, state: { hitPoint, left } };
+      return { command, state: { hitPoint, left, reload } };
   }
 }

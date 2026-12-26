@@ -11,7 +11,7 @@ describe('parseAction', () => {
     expect(parseAction(action, color)).toEqual(action);
   });
 
-  const state = { hitPoint: 100, left: 0 };
+  const state = { hitPoint: 100, left: 0, reload: 0 };
   const barrier = { isActive: false, height: 20, cooldown: 0 };
   const funnel = { top: 100, left: 100, centerLeft: 100, theta: 0 };
   it.each([
@@ -22,6 +22,7 @@ describe('parseAction', () => {
     ['HTML', { command: 'attack', state: { ...state, hitPoint: '<b>1</b>' } }, 'navy'],
     ['NaN', { command: 'attack', state: { ...state, left: NaN } }, 'navy'],
     ['too many hit points', { command: 'attack', state: { ...state, hitPoint: 101 } }, 'navy'],
+    ['no reload', { command: 'attack', state: { hitPoint: 100, left: 0 } }, 'navy'],
     ['no cooldown', { command: 'attack', state }, 'white'],
     ['no barrier', { command: 'attack', state: { ...state, red: { funnels: [] } } }, 'red'],
     [

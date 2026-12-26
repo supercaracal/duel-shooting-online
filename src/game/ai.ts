@@ -1,4 +1,4 @@
-import type { AimedAttack, Command, Pilot } from './command.ts';
+import { type AimedAttack, type Command, type Pilot, isFire } from './command.ts';
 import { FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
 import { type Random, oneIn, pick, randomBelow } from './random.ts';
 import { type NavyShip, type RedShip, SHIP_WIDTH, type Ship, type WhiteShip } from './ship.ts';
@@ -8,6 +8,9 @@ const AREA_COUNT = FIELD_WIDTH / SHIP_WIDTH;
 
 const areaOf = (ship: Ship): number => Math.floor((ship.left + SHIP_WIDTH / 2) / SHIP_WIDTH);
 
+/** Without this, an AI under constant fire would dodge forever and never shoot. */
+const MAX_TICKS_WITHOUT_FIRE = 8;
+
 abstract class AI<T extends Ship> implements Pilot {
   protected readonly ship: T;
   protected readonly enemy: Ship;
@@ -15,6 +18,7 @@ abstract class AI<T extends Ship> implements Pilot {
   /** Upper bound of the random wait between commands, in ticks. */
   protected abstract readonly maxWait: number;
   #wait = 0;
+  #ticksWithoutFire = 0;
 
   constructor(ship: T, enemy: Ship, random: Random) {
     this.ship = ship;
@@ -23,12 +27,16 @@ abstract class AI<T extends Ship> implements Pilot {
   }
 
   nextCommand(): Command | null {
+    this.#ticksWithoutFire += 1;
     if (this.#wait > 0) {
       this.#wait -= 1;
       return null;
     }
     this.#wait = randomBelow(this.random, this.maxWait);
-    return this.decide(this.#recommend());
+    const isOverdue = this.#ticksWithoutFire > MAX_TICKS_WITHOUT_FIRE;
+    const command = this.decide(isOverdue ? 'attack' : this.#recommend());
+    if (isFire(command)) this.#ticksWithoutFire = 0;
+    return command;
   }
 
   protected abstract decide(recommended: Command): Command;
@@ -46,11 +54,12 @@ abstract class AI<T extends Ship> implements Pilot {
     return 'attack';
   }
 
-  /** The area with the fewest bullets nearby. Ties go to the one closest to the enemy. */
+  /** The area where the fewest bullets will land soon. Ties go to the one closest to the enemy. */
   #safestArea(): number {
     const risks = new Array<number>(AREA_COUNT).fill(0);
-    for (const { top, left } of this.enemy.bullets) {
-      const area = Math.min(Math.floor((left + 15) / SHIP_WIDTH), AREA_COUNT - 1);
+    for (const { top, left, landingLeft } of this.enemy.bullets) {
+      const center = (landingLeft ?? left) + 15;
+      const area = Math.min(Math.floor(center / SHIP_WIDTH), AREA_COUNT - 1);
       const risk = risks[area];
       if (risk === undefined) continue;
       risks[area] = risk + Math.floor(FIELD_HEIGHT - Math.abs(top - this.ship.top));
@@ -132,9 +141,13 @@ const UPPER_NAVY_AIMS: Aims = [
 
 export class NavyAI extends AI<NavyShip> {
   protected readonly maxWait = 3;
+  #lastEnemyLeft: number | null = null;
 
   protected decide(recommended: Command): Command {
-    if (recommended !== 'attack' || oneIn(this.random, 2)) return recommended;
+    const isEnemyStill = this.enemy.left === this.#lastEnemyLeft;
+    this.#lastEnemyLeft = this.enemy.left;
+    // The aimed attacks anticipate a move, so they miss an enemy that stands still.
+    if (recommended !== 'attack' || isEnemyStill || oneIn(this.random, 2)) return recommended;
     const aims = (this.ship.isEnemy ? UPPER_NAVY_AIMS : LOWER_NAVY_AIMS)[areaOf(this.enemy)];
     return aims ? pick(this.random, aims) : recommended;
   }

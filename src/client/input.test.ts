@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
+import { createShip } from '../game/ship.ts';
 import { PlayerInput, commandForKey, commandForPosition } from './input.ts';
 
 describe('commandForKey', () => {
@@ -39,27 +40,64 @@ describe('PlayerInput', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { cancelable: true, ...init }));
 
   it('returns the last command once', () => {
-    input = new PlayerInput('white', field);
-    press({ key: 'ArrowLeft' });
+    input = new PlayerInput(createShip('white', false), field);
     press({ key: 'ArrowUp' });
-    expect(input.nextCommand()).toBe('attack');
+    press({ key: 'ArrowLeft' });
+    expect(input.nextCommand()).toBe('stepLeft');
     expect(input.nextCommand()).toBeNull();
   });
 
   it('leaves browser shortcuts alone', () => {
-    input = new PlayerInput('white', field);
+    input = new PlayerInput(createShip('white', false), field);
     expect(press({ key: 'f', ctrlKey: true })).toBe(true);
     expect(input.nextCommand()).toBeNull();
   });
 
   it('converts pointer positions to field coordinates', () => {
-    input = new PlayerInput('white', field);
+    input = new PlayerInput(createShip('white', false), field);
     field.dispatchEvent(new MouseEvent('pointerdown', { clientX: 450, clientY: 230 }));
     expect(input.nextCommand()).toBe('stepRight');
   });
 
+  it('repeats a held fire command whenever the ship is ready, until another command', () => {
+    const ship = createShip('white', false);
+    input = new PlayerInput(ship, field);
+    press({ key: 'ArrowUp' });
+    expect(input.nextCommand()).toBe('attack');
+    ship.reload = 3;
+    expect(press({ key: 'ArrowUp', repeat: true })).toBe(false);
+    expect(input.nextCommand()).toBeNull();
+    ship.reload = 0;
+    expect(input.nextCommand()).toBe('attack');
+    press({ key: 'ArrowLeft' });
+    expect(input.nextCommand()).toBe('stepLeft');
+    expect(input.nextCommand()).toBeNull();
+  });
+
+  it.each([
+    ['the key is released', () => new KeyboardEvent('keyup', { key: 'F' }), document],
+    ['the window loses the focus', () => new Event('blur'), window],
+  ] as const)('stops repeating when %s', (_, createEvent, target) => {
+    input = new PlayerInput(createShip('white', false), field);
+    press({ key: 'f' });
+    input.nextCommand();
+    expect(input.nextCommand()).toBe('funnel');
+    target.dispatchEvent(createEvent());
+    expect(input.nextCommand()).toBeNull();
+  });
+
+  it('repeats while the pointer is down', () => {
+    input = new PlayerInput(createShip('white', false), field);
+    field.dispatchEvent(new PointerEvent('pointerdown', { clientX: 280, clientY: 10, pointerId: 1 }));
+    input.nextCommand();
+    document.dispatchEvent(new PointerEvent('pointerup', { pointerId: 2 }));
+    expect(input.nextCommand()).toBe('attack');
+    document.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 }));
+    expect(input.nextCommand()).toBeNull();
+  });
+
   it('ignores all input once stopped', () => {
-    input = new PlayerInput('white', field);
+    input = new PlayerInput(createShip('white', false), field);
     input.stop();
     press({ key: 'ArrowUp' });
     expect(input.nextCommand()).toBeNull();

@@ -52,7 +52,7 @@ function startDuel(match: Match): void {
   };
   const ship = createShip(match.ship, false, onShipEvent);
   const enemy = createShip(match.enemy, true, onShipEvent);
-  const input = new PlayerInput(ship.color, field);
+  const input = new PlayerInput(ship, field);
   const duel = new OnlineDuel({ ship, enemy }, input, (action) => socket.emit('action', action));
   const view = new FieldView(field, ship, enemy);
 
