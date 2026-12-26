@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
@@ -8,8 +9,17 @@ export default defineConfig({
   plugins: [
     {
       name: 'include-manual',
-      transformIndexHtml: (html) =>
-        html.replace('<!-- manual -->', () => readFileSync('src/client/manual.html', 'utf8')),
+      transformIndexHtml: {
+        // Runs before Vite resolves the URLs, so that the images in the manual are bundled too.
+        order: 'pre',
+        handler: (html, { server }) => {
+          const page = html.replace('<!-- manual -->', () =>
+            readFileSync('src/client/manual.html', 'utf8'),
+          );
+          // The browser cannot go above the root, so the development server needs another URL.
+          return server ? page.replaceAll('../../assets/', `/@fs${resolve('assets')}/`) : page;
+        },
+      },
     },
   ],
   server: {
