@@ -13,7 +13,7 @@ export default defineConfig({
     },
   ],
   server: {
-    // Sounds and images are shared with the legacy version.
+    // Sounds and images are outside of the root.
     fs: { allow: ['../..'] },
     // The online mode needs the game server: npm run dev:server
     proxy: { '/socket.io': { target: 'http://localhost:8080', ws: true } },
