@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LinearBullet } from './bullet.ts';
+import { BezierBullet, HomingBullet, LinearBullet } from './bullet.ts';
 import { NavyShip, RedShip, type ShipEvent, WhiteShip } from './ship.ts';
 
 const collect = () => {
@@ -102,9 +102,56 @@ describe('RedShip', () => {
     expect(ship.bullets).toHaveLength(2);
   });
 
-  it('dodges towards the center', () => {
+  // The ship jumps from 300 to 210 or 390. The center is on the right.
+  it.each([
+    { name: 'towards the center without bullets', bullets: [], left: 390 },
+    { name: 'away from a bullet', bullets: [new LinearBullet(300, 420, true)], left: 210 },
+    {
+      name: 'to the side whose bullet is farther away',
+      bullets: [new LinearBullet(100, 240, true), new LinearBullet(300, 420, true)],
+      left: 210,
+    },
+    {
+      name: 'away from where a curving bullet lands',
+      bullets: [new BezierBullet({ top: 60, left: 30 }, { top: 390, left: 420 }, true)],
+      left: 210,
+    },
+    {
+      name: 'regardless of a bullet that still follows the ship',
+      bullets: [new HomingBullet(100, 420, true)],
+      left: 390,
+    },
+    {
+      name: 'away from a homing bullet that no longer turns',
+      bullets: [new HomingBullet(300, 420, true)],
+      left: 210,
+    },
+  ])('dodges $name', ({ bullets, left }) => {
     const ship = new RedShip(false);
-    ship.execute('avoid', new WhiteShip(true));
+    const target = new WhiteShip(true);
+    ship.left = 300;
+    target.bullets = bullets;
+    ship.execute('avoid', target);
+    expect(ship.left).toBe(left);
+  });
+
+  it('dodges away from a bullet as the enemy too', () => {
+    const enemy = new RedShip(true);
+    const target = new WhiteShip(false);
+    enemy.left = 300;
+    target.bullets = [new LinearBullet(200, 420, false)];
+    expect(enemy.chooseDodge(target)).toBe('avoidRight');
+    enemy.execute('avoid', target);
+    expect(enemy.left).toBe(210);
+  });
+
+  it('never dodges out of the field', () => {
+    const ship = new RedShip(false);
+    const target = new WhiteShip(true);
+    target.bullets = [new LinearBullet(300, 570, true)];
+    ship.execute('avoidRight', target);
+    expect(ship.left).toBe(630);
+    ship.execute('avoid', target);
     expect(ship.left).toBe(540);
   });
 });

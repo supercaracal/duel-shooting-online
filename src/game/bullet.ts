@@ -18,11 +18,18 @@ export abstract class Bullet {
     this.isFalling = isFalling;
   }
 
+  /** Where it will reach the target's end of the field. Null while it can still turn. */
+  abstract get landingLeft(): number | null;
+
   /** Returns false when the bullet must be removed. */
   abstract move(target: Target): boolean;
 }
 
 export class LinearBullet extends Bullet {
+  get landingLeft(): number {
+    return this.left;
+  }
+
   move(target: Target): boolean {
     const step = this.isFalling ? 10 : -10;
     if (target.receive(this, step)) return false;
@@ -33,12 +40,14 @@ export class LinearBullet extends Bullet {
 
 /** Follows the target slowly, then flies straight and faster once past the middle of the field. */
 export class HomingBullet extends Bullet {
+  get landingLeft(): number | null {
+    return this.#isPastMiddle ? this.left : null;
+  }
+
   move(target: Target): boolean {
     const step = this.isFalling ? 5 : -5;
     if (target.receive(this, step)) return false;
-    const middle = FIELD_HEIGHT / 2;
-    const isPastMiddle = this.isFalling ? this.top > middle : this.top < middle;
-    if (isPastMiddle) {
+    if (this.#isPastMiddle) {
       this.top += step * 3;
       return true;
     }
@@ -46,6 +55,11 @@ export class HomingBullet extends Bullet {
     if (this.left < target.left) this.left += 10;
     else if (this.left > target.left + 60) this.left -= 10;
     return true;
+  }
+
+  get #isPastMiddle(): boolean {
+    const middle = FIELD_HEIGHT / 2;
+    return this.isFalling ? this.top > middle : this.top < middle;
   }
 }
 
@@ -71,6 +85,10 @@ export class BezierBullet extends Bullet {
     this.#targetLeft = end.left;
     this.#topStep = (end.top - start.top) / BezierBullet.DURATION;
     this.#leftStep = (end.left - start.left) / BezierBullet.DURATION;
+  }
+
+  get landingLeft(): number {
+    return this.#targetLeft;
   }
 
   move(target: Target): boolean {

@@ -98,11 +98,9 @@ export class RedAI extends AI<RedShip> {
     return recommended;
   }
 
-  /** Dodging always jumps towards the center, so it only helps when moving that way. */
+  /** Dodging only helps when it goes the same way as the step. */
   #canAvoid(step: Command): boolean {
-    const isGoingLeft = (step === 'stepLeft') !== this.ship.isEnemy;
-    const isOnRightHalf = areaOf(this.ship) > 3;
-    return isGoingLeft === isOnRightHalf;
+    return (this.ship.chooseDodge(this.enemy) === 'avoidLeft') === (step === 'stepLeft');
   }
 }
 

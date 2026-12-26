@@ -1,6 +1,6 @@
 import type { Pilot } from './command.ts';
 import { giveCommand, moveShips } from './duel.ts';
-import type { Ship } from './ship.ts';
+import { RedShip, type Ship } from './ship.ts';
 import { type ShipAction, applyState, captureState } from './sync.ts';
 
 /**
@@ -33,8 +33,11 @@ export class OnlineDuel {
     if (this.isLost) return;
     moveShips(this.ship, this.enemy);
     if (this.isLost) return;
-    const command = this.#pilot.nextCommand();
-    if (!command) return;
+    const input = this.#pilot.nextCommand();
+    if (!input) return;
+    // Decided here, because the bullets on the opponent's screen are at different positions.
+    const command =
+      input === 'avoid' && this.ship instanceof RedShip ? this.ship.chooseDodge(this.enemy) : input;
     this.#send({ command, state: captureState(this.ship) });
     giveCommand(this.ship, this.enemy, command);
   }

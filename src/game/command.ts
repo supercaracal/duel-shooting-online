@@ -1,4 +1,5 @@
 export type StepCommand = 'stepLeft' | 'stepRight';
+export type DodgeCommand = 'avoidLeft' | 'avoidRight';
 export type AimedAttack = `attack${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8}`;
 
 export const COMMANDS = [
@@ -17,7 +18,10 @@ export const COMMANDS = [
   'funnel',
   'megaCannon',
   'barrier',
+  // The ship picks the safer side by itself. The other two say which side it picked.
   'avoid',
+  'avoidLeft',
+  'avoidRight',
 ] as const;
 export type Command = (typeof COMMANDS)[number];
 
