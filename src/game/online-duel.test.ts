@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { LinearBullet } from './bullet.ts';
 import { type Command, COMMANDS } from './command.ts';
 import { FIELD_WIDTH } from './field.ts';
 import { OnlineDuel } from './online-duel.ts';
@@ -96,6 +97,19 @@ describe('OnlineDuel', () => {
       expect(seen?.top).toBeCloseTo(480 - 30 - own.top, -1);
       expect(seen?.left).toBeCloseTo(720 - 30 - own.left, -1);
     }
+  });
+
+  it('tells the opponent which way the ship dodged', () => {
+    const a = createSide('red', 'white', () => 'avoid');
+    const b = createSide('white', 'red', () => null);
+    a.ship.left = 300;
+    // Only one of the players sees the bullet.
+    a.enemy.bullets = [new LinearBullet(300, 420, true)];
+    a.duel.tick();
+    expect(a.sent.map(({ command }) => command)).toEqual(['avoidLeft']);
+    for (const action of a.sent) b.duel.receive(action);
+    expect(a.ship.left).toBe(210);
+    expect(b.enemy.left).toBe(mirror(210));
   });
 
   it('does not correct the position during a move', () => {

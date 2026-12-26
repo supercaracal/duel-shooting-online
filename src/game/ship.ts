@@ -1,11 +1,18 @@
 import { Barrier } from './barrier.ts';
 import { BezierBullet, type Bullet, HomingBullet, LinearBullet, type Target } from './bullet.ts';
-import { type Command, isStep } from './command.ts';
+import { type Command, type DodgeCommand, isStep } from './command.ts';
 import { FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
 import { CircleFunnel, DefenceFunnel, SliderFunnel } from './funnel.ts';
 
 export const SHIP_WIDTH = 90;
 export const SHIP_HEIGHT = 60;
+
+const isWithinField = (shipLeft: number): boolean =>
+  shipLeft >= 0 && shipLeft <= FIELD_WIDTH - SHIP_WIDTH;
+
+/** Whether a bullet is in the column of a ship, given the left of both. */
+const isInColumn = (bulletLeft: number, shipLeft: number): boolean =>
+  bulletLeft > shipLeft - 25 && bulletLeft < shipLeft + SHIP_WIDTH;
 
 export type ShipColor = 'white' | 'red' | 'navy';
 
@@ -40,9 +47,9 @@ export abstract class Ship implements Target {
   }
 
   /** Ignores commands that the ship does not support. */
-  execute(command: Command, target: Target): void {
+  execute(command: Command, target: Ship): void {
     if (isStep(command)) {
-      this.#direction = (command === 'stepRight') === this.isEnemy ? -1 : 1;
+      this.#direction = this.directionOf(command === 'stepRight');
     } else {
       this.act(command, target);
     }
@@ -55,7 +62,7 @@ export abstract class Ship implements Target {
 
   move(): void {
     const next = this.left + 10 * this.#direction;
-    if (next >= 0 && next <= FIELD_WIDTH - SHIP_WIDTH) this.left = next;
+    if (isWithinField(next)) this.left = next;
   }
 
   moveWeapons(target: Target): void {
@@ -64,8 +71,8 @@ export abstract class Ship implements Target {
 
   receive(bullet: Bullet, verticalStep: number): boolean {
     const nextTop = bullet.top + verticalStep;
-    const offset = bullet.left - this.left;
-    if (offset > -25 && offset < SHIP_WIDTH) {
+    if (isInColumn(bullet.left, this.left)) {
+      const offset = bullet.left - this.left;
       // The nose in the middle sticks out farther than the wings.
       const reach = offset > 5 && offset < 60 ? 60 : 30;
       const isHit = bullet.isFalling ? nextTop > FIELD_HEIGHT - 30 - reach : nextTop < reach;
@@ -77,7 +84,12 @@ export abstract class Ship implements Target {
     return nextTop < 0 || nextTop > FIELD_HEIGHT;
   }
 
-  protected abstract act(command: Command, target: Target): void;
+  protected abstract act(command: Command, target: Ship): void;
+
+  /** Turns the pilot's left or right into a direction on the field. */
+  protected directionOf(isRight: boolean): -1 | 1 {
+    return isRight === this.isEnemy ? -1 : 1;
+  }
 
   protected emit(event: ShipEvent): void {
     this.#listener(this, event);
@@ -176,13 +188,23 @@ export class RedShip extends Ship {
     super.moveWeapons(target);
   }
 
+  /** Picks the side with fewer and more distant bullets. Ties go to the center. */
+  chooseDodge(target: Ship): DodgeCommand {
+    const towardsRight = this.directionOf(true) * SHIP_WIDTH;
+    const riskOnLeft = this.#riskAt(this.left - towardsRight, target.bullets);
+    const riskOnRight = this.#riskAt(this.left + towardsRight, target.bullets);
+    if (riskOnLeft !== riskOnRight) return riskOnLeft < riskOnRight ? 'avoidLeft' : 'avoidRight';
+    const isOnLeftHalf = this.left + SHIP_WIDTH / 2 < FIELD_WIDTH / 2;
+    return isOnLeftHalf === this.isEnemy ? 'avoidLeft' : 'avoidRight';
+  }
+
   override receive(bullet: Bullet, verticalStep: number): boolean {
     return (
       this.barrier.receive(bullet, verticalStep, this.left) || super.receive(bullet, verticalStep)
     );
   }
 
-  protected act(command: Command): void {
+  protected act(command: Command, target: Ship): void {
     switch (command) {
       case 'attack':
         if (this.barrier.isActive) return;
@@ -196,7 +218,11 @@ export class RedShip extends Ship {
         if (this.barrier.raise()) this.emit({ type: 'barrier' });
         break;
       case 'avoid':
-        this.#avoid();
+        this.#avoid(this.chooseDodge(target));
+        break;
+      case 'avoidLeft':
+      case 'avoidRight':
+        this.#avoid(command);
         break;
     }
   }
@@ -212,11 +238,25 @@ export class RedShip extends Ship {
     this.emit({ type: 'funnelAttack' });
   }
 
-  /** Jumps by the width of the ship towards the center. */
-  #avoid(): void {
+  /** Jumps by the width of the ship. */
+  #avoid(command: DodgeCommand): void {
     const fromLeft = this.left;
-    this.left += fromLeft + SHIP_WIDTH / 2 < FIELD_WIDTH / 2 ? SHIP_WIDTH : -SHIP_WIDTH;
-    this.emit({ type: 'avoid', fromLeft, toLeft: this.left });
+    const toLeft = fromLeft + this.directionOf(command === 'avoidRight') * SHIP_WIDTH;
+    if (!isWithinField(toLeft)) return;
+    this.left = toLeft;
+    this.emit({ type: 'avoid', fromLeft, toLeft });
+  }
+
+  /** The closer a bullet is, the less time there is to get out of its way after the jump. */
+  #riskAt(left: number, bullets: readonly Bullet[]): number {
+    if (!isWithinField(left)) return Infinity;
+    let risk = 0;
+    for (const { top, landingLeft } of bullets) {
+      // A bullet that can still turn follows the ship to either side.
+      if (landingLeft === null || !isInColumn(landingLeft, left)) continue;
+      risk += 1 / (SHIP_HEIGHT + Math.abs(top - this.top));
+    }
+    return risk;
   }
 
   #shoot(top: number, left: number): void {
