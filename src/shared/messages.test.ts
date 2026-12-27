@@ -12,7 +12,7 @@ describe('parseAction', () => {
   });
 
   const state = { hitPoint: 100, left: 0, reload: 0 };
-  const barrier = { isActive: false, height: 20, cooldown: 0 };
+  const barrier = { isActive: false, height: 20, isBroken: false };
   const funnel = { top: 100, left: 100, centerLeft: 100, theta: 0 };
   it.each([
     ['nothing', undefined, 'navy'],
@@ -27,6 +27,17 @@ describe('parseAction', () => {
     [
       'no barrier',
       { command: 'attack', state: { ...state, red: { funnels: [], dodgeCooldown: 0 } } },
+      'red',
+    ],
+    [
+      'a barrier that is neither broken nor whole',
+      {
+        command: 'attack',
+        state: {
+          ...state,
+          red: { barrier: { isActive: false, height: 20 }, funnels: [], dodgeCooldown: 0 },
+        },
+      },
       'red',
     ],
     [

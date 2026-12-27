@@ -76,6 +76,8 @@ Holding dodge repeats it too, about ten times a second.
 | Attack 2   | F           | Upper left     |
 | Barrier    | I           | Upper right    |
 
+* Barrier: press again to put it away. It recovers only while it is away.
+
 ### Dark Emperor
 
 ![Dark Emperor](assets/images/dark-emperor.gif)

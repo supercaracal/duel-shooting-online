@@ -177,7 +177,7 @@ describe('RedShip', () => {
     expect(enemy.bullets).toHaveLength(0);
     repeat(5, () => enemy.receive(new LinearBullet(80, 30, false), -10));
     expect(enemy.hitPoint).toBe(100);
-    expect(enemy.barrier).toMatchObject({ isActive: false, cooldown: 250 });
+    expect(enemy.barrier).toMatchObject({ isActive: false, isBroken: true, height: 0 });
     enemy.execute('barrier', target);
     expect(enemy.barrier.isActive).toBe(false);
   });
@@ -197,6 +197,45 @@ describe('RedShip', () => {
     expect(barrier.isActive).toBe(true);
     barrier.receive(bullet, -10, 0);
     expect(barrier.isActive).toBe(false);
+  });
+
+  it('can put the barrier away to attack, but keeps the damage', () => {
+    const { events, listener } = collect();
+    const ship = new RedShip(true, listener);
+    const target = new WhiteShip(false);
+    ship.execute('barrier', target);
+    repeat(2, () => ship.receive(new LinearBullet(80, 30, false), -10));
+    ship.execute('barrier', target);
+    expect(ship.barrier).toMatchObject({ isActive: false, isBroken: false, height: 12 });
+    ship.execute('attack', target);
+    expect(ship.bullets).toHaveLength(1);
+    ship.execute('barrier', target);
+    expect(ship.barrier).toMatchObject({ isActive: true, height: 12 });
+    expect(events.filter((type) => type === 'barrier')).toHaveLength(2);
+  });
+
+  it('recovers the barrier only while it is away', () => {
+    const { barrier } = new RedShip(true);
+    barrier.raise();
+    repeat(2, () => barrier.receive(new LinearBullet(80, 30, false), -10, 0));
+    repeat(100, () => barrier.tick());
+    expect(barrier.height).toBe(12);
+    barrier.lower();
+    repeat(50, () => barrier.tick());
+    expect(barrier.height).toBeCloseTo(16);
+    repeat(100, () => barrier.tick());
+    expect(barrier.height).toBe(20);
+  });
+
+  it('cannot raise a broken barrier until it has fully recovered', () => {
+    const { barrier } = new RedShip(true);
+    barrier.raise();
+    repeat(5, () => barrier.receive(new LinearBullet(80, 30, false), -10, 0));
+    repeat(245, () => barrier.tick());
+    expect(barrier.raise()).toBe(false);
+    repeat(10, () => barrier.tick());
+    expect(barrier.raise()).toBe(true);
+    expect(barrier.height).toBe(20);
   });
 
   it('attacks with the funnels once both are out', () => {

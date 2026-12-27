@@ -259,7 +259,8 @@ export class RedShip extends Ship {
         this.#useFunnel();
         break;
       case 'barrier':
-        if (this.barrier.raise()) this.emit({ type: 'barrier' });
+        if (this.barrier.isActive) this.barrier.lower();
+        else if (this.barrier.raise()) this.emit({ type: 'barrier' });
         break;
       case 'avoid':
         this.#avoid(this.chooseDodge(target));
