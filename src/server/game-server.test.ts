@@ -13,7 +13,9 @@ let clients: Client[] = [];
 
 beforeEach(async () => {
   const httpServer = createServer();
-  server = startGameServer(httpServer);
+  // The first player gets White Demon and the second one Red Comet.
+  const draws = [0, 0.01];
+  server = startGameServer(httpServer, () => draws.shift() ?? Math.random());
   await new Promise<void>((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
   url = `http://127.0.0.1:${(httpServer.address() as AddressInfo).port}`;
 });
@@ -47,8 +49,8 @@ const redWait = {
 it('pairs two players and relays actions to the opponent only', async () => {
   const [a, b, waiting] = [await connect(), await connect(), await connect()];
   await expect.poll(() => a.all('ready')).toHaveLength(1);
-  await expect.poll(() => b.all('ready')).toEqual([{ ship: 'red', enemy: expect.any(String) }]);
-  expect(a.all('ready')).toEqual([{ ship: expect.stringMatching(/white|navy/), enemy: 'red' }]);
+  await expect.poll(() => b.all('ready')).toEqual([{ ship: 'red', enemy: 'white' }]);
+  expect(a.all('ready')).toEqual([{ ship: 'white', enemy: 'red' }]);
   expect(waiting.all('ready')).toEqual([]);
 
   b.client.emit('action', { command: 'wait' });

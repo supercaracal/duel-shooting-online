@@ -352,9 +352,9 @@ export class OliveShip extends Ship {
   isGuarding = false;
   burstCooldown = 0;
   /** Rows of the full burst that are left. */
-  #burstRows = 0;
+  burstRows = 0;
   /** Ticks until the next row. */
-  #burstWait = 0;
+  burstWait = 0;
 
   constructor(isEnemy: boolean, listener?: ShipEventListener) {
     super(isEnemy, listener);
@@ -371,7 +371,7 @@ export class OliveShip extends Ship {
 
   /** Also true while the funnels are still lining up for it. */
   get isBursting(): boolean {
-    return this.#burstRows > 0;
+    return this.burstRows > 0;
   }
 
   override moveWeapons(target: Target): void {
@@ -436,7 +436,7 @@ export class OliveShip extends Ship {
   #startGuarding(): void {
     if (this.barrier.isBroken) return;
     // Gives up the rest of a full burst.
-    this.#burstRows = 0;
+    this.burstRows = 0;
     this.isGuarding = true;
     for (const funnel of this.funnels) funnel.guard();
     this.emit({ type: 'funnelGo' });
@@ -445,8 +445,8 @@ export class OliveShip extends Ship {
   #startBurst(): void {
     if (this.burstCooldown > 0) return;
     this.burstCooldown = OliveShip.BURST_COOLDOWN;
-    this.#burstRows = OliveShip.BURST_ROWS;
-    this.#burstWait = 0;
+    this.burstRows = OliveShip.BURST_ROWS;
+    this.burstWait = 0;
     this.isGuarding = false;
     this.barrier.lower();
     for (const funnel of this.funnels) funnel.lineUp();
@@ -455,11 +455,11 @@ export class OliveShip extends Ship {
 
   /** Fires one row at a time, in columns that move with the ship. */
   #burst(): void {
-    if (this.#burstWait > 0) {
-      this.#burstWait -= 1;
+    if (this.burstWait > 0) {
+      this.burstWait -= 1;
       return;
     }
-    if (this.#burstRows === OliveShip.BURST_ROWS) this.emit({ type: 'megaCannon' });
+    if (this.burstRows === OliveShip.BURST_ROWS) this.emit({ type: 'megaCannon' });
     for (const offset of [0, ...this.funnels.map(({ burstOffset }) => burstOffset)]) {
       const left = this.muzzleLeft + offset;
       // Beside the edge of the field, a column can be entirely outside.
@@ -468,9 +468,9 @@ export class OliveShip extends Ship {
         new LinearBullet(this.muzzleTop, left, this.isEnemy, OliveShip.BURST_SPEED),
       );
     }
-    this.#burstRows -= 1;
-    this.#burstWait = OliveShip.BURST_INTERVAL - 1;
-    if (this.#burstRows === 0) for (const funnel of this.funnels) funnel.recall();
+    this.burstRows -= 1;
+    this.burstWait = OliveShip.BURST_INTERVAL - 1;
+    if (this.burstRows === 0) for (const funnel of this.funnels) funnel.recall();
   }
 
   #stopGuarding(): void {

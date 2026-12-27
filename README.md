@@ -100,8 +100,6 @@ Holding dodge repeats it too, about ten times a second.
 
 ![Olive Tank](assets/images/olive-tank.png)
 
-Not available in the online mode yet.
-
 | Action     | Keyboard    | Mouse or Touch |
 |------------|-------------|----------------|
 | Move Right | Right Arrow | Lower right    |
