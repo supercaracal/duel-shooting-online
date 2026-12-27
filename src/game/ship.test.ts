@@ -175,11 +175,28 @@ describe('RedShip', () => {
     enemy.execute('barrier', target);
     enemy.execute('attack', target);
     expect(enemy.bullets).toHaveLength(0);
-    repeat(10, () => enemy.receive(new LinearBullet(80, 30, false), -10));
+    repeat(5, () => enemy.receive(new LinearBullet(80, 30, false), -10));
     expect(enemy.hitPoint).toBe(100);
     expect(enemy.barrier).toMatchObject({ isActive: false, cooldown: 250 });
     enemy.execute('barrier', target);
     expect(enemy.barrier.isActive).toBe(false);
+  });
+
+  it.each([
+    { name: 'White Demon', bullet: new LinearBullet(80, 30, false), hits: 5 },
+    { name: 'Red Comet', bullet: new HomingBullet(80, 30, false), hits: 10 },
+    {
+      name: 'Dark Emperor',
+      bullet: new BezierBullet({ top: 80, left: 30 }, { top: 60, left: 30 }, false),
+      hits: 10,
+    },
+  ])('has a barrier that takes $hits hits of $name', ({ bullet, hits }) => {
+    const { barrier } = new RedShip(true);
+    barrier.raise();
+    repeat(hits - 1, () => barrier.receive(bullet, -10, 0));
+    expect(barrier.isActive).toBe(true);
+    barrier.receive(bullet, -10, 0);
+    expect(barrier.isActive).toBe(false);
   });
 
   it('attacks with the funnels once both are out', () => {
