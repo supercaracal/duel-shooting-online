@@ -47,7 +47,7 @@ describe.each([
   });
 });
 
-it.each(['white', 'red', 'navy'] as const)('gives neither side of two %s AIs an advantage', (color) => {
+it.each(['white', 'red', 'navy', 'olive'] as const)('gives neither side of two %s AIs an advantage', (color) => {
   const duels = 100;
   let wins = 0;
   for (let seed = 1; seed <= duels; seed += 1) {
