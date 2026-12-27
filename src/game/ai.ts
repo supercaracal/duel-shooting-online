@@ -99,7 +99,7 @@ export class RedAI extends AI<RedShip> {
       return areaOf(this.ship) === goal ? 'funnel' : 'stepLeft';
     }
     if (recommended !== 'attack') {
-      return oneIn(this.random, 49) && this.#canAvoid(recommended) ? 'avoid' : recommended;
+      return oneIn(this.random, 6) && this.#canAvoid(recommended) ? 'avoid' : recommended;
     }
     if (barrier.isReady) return 'barrier';
     if (barrier.isActive || oneIn(this.random, 13)) return 'funnel';

@@ -33,7 +33,7 @@ export class Barrier {
     // It sticks out by 5px on both sides of the ship.
     const isCovered = bullet.left > shipLeft - 5 - BULLET_SIZE && bullet.left < shipLeft + 95;
     if (!isReached || !isCovered) return false;
-    this.height -= 2;
+    this.height -= bullet.barrierDamage;
     if (this.height <= 0) {
       this.isActive = false;
       this.cooldown = Barrier.COOLDOWN;
