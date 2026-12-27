@@ -8,6 +8,7 @@ import {
   type LivingFunnelState,
 } from '../game/living-funnel.ts';
 import {
+  COLORS,
   OliveShip,
   RedShip,
   SHIP_WIDTH,
@@ -30,6 +31,11 @@ export interface ServerToClientEvents {
 export interface ClientToServerEvents {
   action: (action: unknown) => void;
   chat: (text: unknown) => void;
+}
+
+/** Sent when the client connects, and again whenever it reconnects. */
+export interface Entry {
+  ship: ShipColor;
 }
 
 /** Longer than the fire interval of any ship. */
@@ -58,6 +64,12 @@ const isBetween = (value: unknown, min: number, max: number): value is number =>
 /** A whole number from 0 to the maximum. */
 const isCount = (value: unknown, max: number): value is number =>
   isBetween(value, 0, max) && Number.isInteger(value);
+
+/** Returns the ship the player wants, or null if there is no such ship. */
+export function parseEntry(data: unknown): Entry | null {
+  const ship = isObject(data) ? COLORS.find((color) => color === data.ship) : undefined;
+  return ship ? { ship } : null;
+}
 
 const isCommand = (value: unknown): value is Command =>
   (COMMANDS as readonly unknown[]).includes(value);

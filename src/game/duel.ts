@@ -1,6 +1,6 @@
 import { type Command, type Pilot, isStep } from './command.ts';
 import { type Random, pick } from './random.ts';
-import type { Ship, ShipColor } from './ship.ts';
+import { COLORS, type Ship, type ShipColor } from './ship.ts';
 
 export type Outcome = 'win' | 'lose';
 
@@ -50,8 +50,6 @@ export class Duel {
     giveCommand(this.enemy, this.ship, enemyCommand);
   }
 }
-
-const COLORS = ['white', 'red', 'navy', 'olive'] as const;
 
 /** Picks a ship other than the given one. */
 export function pickEnemyColor(random: Random, ship: ShipColor): ShipColor {

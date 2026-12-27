@@ -33,6 +33,12 @@ export function openChat(
   const button = form.querySelector('button');
   if (!input || !button) throw new Error('The chat form is incomplete');
 
+  // Disabled in the page, because there is no connection until a ship is chosen.
+  const setEnabled = (isEnabled: boolean): void => {
+    input.disabled = !isEnabled;
+    button.disabled = !isEnabled;
+  };
+  setEnabled(true);
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     if (input.disabled) return;
@@ -44,9 +50,6 @@ export function openChat(
   });
   return {
     show: (text) => fly(layer, text),
-    close: () => {
-      input.disabled = true;
-      button.disabled = true;
-    },
+    close: () => setEnabled(false),
   };
 }

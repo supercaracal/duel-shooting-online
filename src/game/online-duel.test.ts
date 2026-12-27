@@ -30,6 +30,10 @@ describe('OnlineDuel', () => {
     ['olive', 'white', 1],
     ['olive', 'red', 2],
     ['olive', 'navy', 3],
+    ['white', 'white', 1],
+    ['red', 'red', 1],
+    ['navy', 'navy', 1],
+    ['olive', 'olive', 1],
   ] as const)('shows both players the same duel (%s vs %s, seed %i)', (color, enemyColor, seed) => {
     const random = createRandom(seed);
     const nextCommand = () =>

@@ -26,7 +26,8 @@ const isInColumn = (bulletLeft: number, shipLeft: number): boolean =>
   bulletLeft > shipLeft - BULLET_SIZE + GRAZE_WIDTH &&
   bulletLeft < shipLeft + SHIP_WIDTH - GRAZE_WIDTH;
 
-export type ShipColor = 'white' | 'red' | 'navy' | 'olive';
+export const COLORS = ['white', 'red', 'navy', 'olive'] as const;
+export type ShipColor = (typeof COLORS)[number];
 
 /** Things that happen in the game logic, for the view to show or play. */
 export type ShipEvent =

@@ -28,7 +28,7 @@ $ npm start
 # Demo mode:     http://localhost:8080/
 # Offline mode:  http://localhost:8080/offline.html
 # Training mode: http://localhost:8080/training.html
-# Online mode:   http://localhost:8080/online.html (open it in two windows)
+# Online mode:   http://localhost:8080/online.html (open it in two windows and choose a ship in each)
 ```
 
 ```
