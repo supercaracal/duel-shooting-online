@@ -23,12 +23,9 @@ export function createBackground(): HTMLElement {
   return createDiv({
     position: 'absolute',
     zIndex: '0',
-    boxSizing: 'border-box',
     width: px(FIELD_WIDTH),
     height: px(FIELD_HEIGHT),
     backgroundColor: '#585858',
-    borderRight: 'solid 1px #b8b8b8',
-    borderBottom: 'solid 1px #b8b8b8',
   });
 }
 
