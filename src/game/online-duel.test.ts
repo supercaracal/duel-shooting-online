@@ -22,7 +22,7 @@ const mirror = (left: number) => FIELD_WIDTH - SHIP_WIDTH - left;
 describe('OnlineDuel', () => {
   it.each([
     ['white', 1],
-    ['white', 5],
+    ['white', 2],
     ['navy', 3],
     ['navy', 4],
   ] as const)('shows both players the same duel (%s vs red, seed %i)', (color, seed) => {

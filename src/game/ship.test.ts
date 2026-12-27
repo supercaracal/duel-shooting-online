@@ -108,6 +108,21 @@ describe('WhiteShip', () => {
     ship.execute('megaCannon', target);
     expect(events).toEqual(['megaCannon', 'megaCannon']);
   });
+
+  it.each([
+    { command: 'attack', isEnemy: false, step: -10 },
+    { command: 'attack', isEnemy: true, step: 10 },
+    { command: 'megaCannon', isEnemy: false, step: -13 },
+    { command: 'megaCannon', isEnemy: true, step: 13 },
+  ] as const)('moves $command shots by $step', ({ command, isEnemy, step }) => {
+    const ship = new WhiteShip(isEnemy);
+    const target = new NavyShip(!isEnemy);
+    ship.execute(command, target);
+    while (ship.bullets.length === 0) ship.moveWeapons(target);
+    const before = ship.bullets.map(({ top }) => top);
+    ship.moveWeapons(target);
+    expect(ship.bullets.map(({ top }, i) => top - (before[i] ?? 0))).toEqual(before.map(() => step));
+  });
 });
 
 describe('RedShip', () => {

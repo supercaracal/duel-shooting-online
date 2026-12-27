@@ -26,12 +26,21 @@ export abstract class Bullet {
 }
 
 export class LinearBullet extends Bullet {
+  static readonly SPEED = 10;
+
+  readonly #speed: number;
+
+  constructor(top: number, left: number, isFalling: boolean, speed = LinearBullet.SPEED) {
+    super(top, left, isFalling);
+    this.#speed = speed;
+  }
+
   get landingLeft(): number {
     return this.left;
   }
 
   move(target: Target): boolean {
-    const step = this.isFalling ? 10 : -10;
+    const step = this.isFalling ? this.#speed : -this.#speed;
     if (target.receive(this, step)) return false;
     this.top += step;
     return true;
