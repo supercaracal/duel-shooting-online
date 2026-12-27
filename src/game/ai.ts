@@ -48,7 +48,10 @@ abstract class AI<T extends Ship> implements Pilot {
     return 'attack';
   }
 
-  /** The area where the fewest bullets will land soon. Ties go to the one closest to the enemy. */
+  /**
+   * The area where the fewest bullets will land soon. Ties go to the one closest to the enemy,
+   * then to the pilot's left.
+   */
   #safestArea(): number {
     const risks = new Array<number>(AREA_COUNT).fill(0);
     for (const { top, left, landingLeft } of this.enemy.bullets) {
@@ -56,16 +59,18 @@ abstract class AI<T extends Ship> implements Pilot {
       const area = Math.min(Math.floor(center / AREA_WIDTH), AREA_COUNT - 1);
       const risk = risks[area];
       if (risk === undefined) continue;
-      risks[area] = risk + Math.floor(FIELD_HEIGHT - Math.abs(top - this.ship.top));
+      risks[area] = risk + Math.floor(FIELD_HEIGHT - this.ship.distanceTo(top));
     }
     const enemyArea = areaOf(this.enemy);
     let best = { area: 0, risk: Infinity, distance: Infinity };
-    risks.forEach((risk, area) => {
+    const areas = risks.map((risk, area) => ({ area, risk }));
+    if (this.ship.isEnemy) areas.reverse();
+    for (const { area, risk } of areas) {
       const distance = Math.abs(area - enemyArea);
       if (risk < best.risk || (risk === best.risk && distance < best.distance)) {
         best = { area, risk, distance };
       }
-    });
+    }
     return best.area;
   }
 }
@@ -110,28 +115,16 @@ export class RedAI extends AI<RedShip> {
 
 type Aims = readonly (readonly [AimedAttack, AimedAttack, AimedAttack])[];
 
-/** Aimed attacks to choose from, indexed by the area the enemy is in. */
-const LOWER_NAVY_AIMS: Aims = [
+/** Aimed attacks to choose from, indexed by the area the enemy is in, seen from the pilot. */
+const NAVY_AIMS: Aims = [
   ['attack3', 'attack4', 'attack5'],
   ['attack4', 'attack5', 'attack6'],
   ['attack1', 'attack5', 'attack6'],
   ['attack2', 'attack6', 'attack7'],
   ['attack2', 'attack3', 'attack7'],
-  ['attack4', 'attack5', 'attack8'],
+  ['attack3', 'attack4', 'attack8'],
   ['attack3', 'attack4', 'attack5'],
   ['attack4', 'attack5', 'attack6'],
-];
-
-/** Mirrors the table above except for area 5, where the original game differs. */
-const UPPER_NAVY_AIMS: Aims = [
-  ['attack6', 'attack5', 'attack4'],
-  ['attack5', 'attack4', 'attack3'],
-  ['attack8', 'attack4', 'attack3'],
-  ['attack7', 'attack3', 'attack2'],
-  ['attack7', 'attack6', 'attack2'],
-  ['attack6', 'attack5', 'attack1'],
-  ['attack6', 'attack5', 'attack4'],
-  ['attack5', 'attack4', 'attack3'],
 ];
 
 export class NavyAI extends AI<NavyShip> {
@@ -143,7 +136,8 @@ export class NavyAI extends AI<NavyShip> {
     this.#lastEnemyLeft = this.enemy.left;
     // The aimed attacks anticipate a move, so they miss an enemy that stands still.
     if (recommended !== 'attack' || isEnemyStill || oneIn(this.random, 2)) return recommended;
-    const aims = (this.ship.isEnemy ? UPPER_NAVY_AIMS : LOWER_NAVY_AIMS)[areaOf(this.enemy)];
+    const area = areaOf(this.enemy);
+    const aims = NAVY_AIMS[this.ship.isEnemy ? AREA_COUNT - 1 - area : area];
     return aims ? pick(this.random, aims) : recommended;
   }
 }

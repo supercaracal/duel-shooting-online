@@ -1,7 +1,7 @@
 import { Barrier } from './barrier.ts';
 import { BezierBullet, type Bullet, HomingBullet, LinearBullet, type Target } from './bullet.ts';
 import { type Command, type DodgeCommand, isDodge, isFire, isStep } from './command.ts';
-import { AREA_COUNT, AREA_WIDTH, FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
+import { AREA_COUNT, AREA_WIDTH, BULLET_SIZE, FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
 import { CircleFunnel, DefenceFunnel, SliderFunnel } from './funnel.ts';
 
 export const SHIP_WIDTH = 90;
@@ -10,9 +10,13 @@ export const SHIP_HEIGHT = 60;
 const isWithinField = (shipLeft: number): boolean =>
   shipLeft >= 0 && shipLeft <= FIELD_WIDTH - SHIP_WIDTH;
 
+/** Bullets that overlap a part of a ship by this much or less miss it. */
+const GRAZE_WIDTH = 5;
+
 /** Whether a bullet is in the column of a ship, given the left of both. */
 const isInColumn = (bulletLeft: number, shipLeft: number): boolean =>
-  bulletLeft > shipLeft - 25 && bulletLeft < shipLeft + SHIP_WIDTH;
+  bulletLeft > shipLeft - BULLET_SIZE + GRAZE_WIDTH &&
+  bulletLeft < shipLeft + SHIP_WIDTH - GRAZE_WIDTH;
 
 export type ShipColor = 'white' | 'red' | 'navy';
 
@@ -86,14 +90,19 @@ export abstract class Ship implements Target {
     if (isInColumn(bullet.left, this.left)) {
       const offset = bullet.left - this.left;
       // The nose in the middle sticks out farther than the wings.
-      const reach = offset > 5 && offset < 60 ? 60 : 30;
-      const isHit = bullet.isFalling ? nextTop > FIELD_HEIGHT - 30 - reach : nextTop < reach;
+      const reach = offset > GRAZE_WIDTH && offset < 60 - GRAZE_WIDTH ? 60 : 30;
+      const isHit = bullet.isFalling ? nextTop > FIELD_HEIGHT - BULLET_SIZE - reach : nextTop < reach;
       if (isHit) {
         this.#damage();
         return true;
       }
     }
-    return nextTop < 0 || nextTop > FIELD_HEIGHT;
+    return nextTop < 0 || nextTop > FIELD_HEIGHT - BULLET_SIZE;
+  }
+
+  /** Vertical distance of a bullet from the front half of the ship. */
+  distanceTo(bulletTop: number): number {
+    return Math.abs(bulletTop - (this.isEnemy ? SHIP_HEIGHT - BULLET_SIZE : this.top));
   }
 
   protected abstract act(command: Command, target: Ship): void;
@@ -282,7 +291,7 @@ export class RedShip extends Ship {
     for (const { top, landingLeft } of bullets) {
       // A bullet that can still turn follows the ship to either side.
       if (landingLeft === null || !isInColumn(landingLeft, left)) continue;
-      risk += 1 / (SHIP_HEIGHT + Math.abs(top - this.top));
+      risk += 1 / (SHIP_HEIGHT + this.distanceTo(top));
     }
     return risk;
   }

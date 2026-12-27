@@ -1,4 +1,4 @@
-import { FIELD_HEIGHT } from './field.ts';
+import { BULLET_SIZE, FIELD_HEIGHT } from './field.ts';
 
 export interface Target {
   readonly left: number;
@@ -67,8 +67,9 @@ export class HomingBullet extends Bullet {
   }
 
   get #isPastMiddle(): boolean {
-    const middle = FIELD_HEIGHT / 2;
-    return this.isFalling ? this.top > middle : this.top < middle;
+    // Measured at the rear end, so that it follows equally long in both directions.
+    const rear = this.isFalling ? this.top : FIELD_HEIGHT - BULLET_SIZE - this.top;
+    return rear > FIELD_HEIGHT / 2;
   }
 }
 
