@@ -1,5 +1,6 @@
 import type { Server as HttpServer } from 'node:http';
 import { Server } from 'socket.io';
+import type { Random } from '../game/random.ts';
 import {
   type ClientToServerEvents,
   type ServerToClientEvents,
@@ -16,9 +17,9 @@ const MAX_MESSAGE_BYTES = 10_000;
 const CHAT_INTERVAL_MSEC = 500;
 
 /** Pairs players and relays their actions. The game itself runs in the browsers. */
-export function startGameServer(httpServer: HttpServer): GameServer {
+export function startGameServer(httpServer: HttpServer, random: Random = Math.random): GameServer {
   const io: GameServer = new Server(httpServer, { maxHttpBufferSize: MAX_MESSAGE_BYTES });
-  const matchmaker = new Matchmaker(Math.random);
+  const matchmaker = new Matchmaker(random);
   const announceDuelists = () => io.emit('duelists', io.of('/').sockets.size);
 
   io.on('connection', (socket) => {

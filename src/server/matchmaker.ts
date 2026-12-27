@@ -1,4 +1,5 @@
-import { type Random, oneIn } from '../game/random.ts';
+import { pickShipColors } from '../game/duel.ts';
+import type { Random } from '../game/random.ts';
 import type { ShipColor } from '../game/ship.ts';
 
 export interface Duelist {
@@ -7,7 +8,7 @@ export interface Duelist {
   readonly color: ShipColor;
 }
 
-/** Pairs players in order of arrival. At most one player is waiting at any time. */
+/** Pairs players in order of arrival, and gives them two different ships. At most one player is waiting at any time. */
 export class Matchmaker {
   readonly #random: Random;
   readonly #duelists = new Map<string, Duelist>();
@@ -25,10 +26,10 @@ export class Matchmaker {
       return null;
     }
     this.#waitingId = null;
-    const color = oneIn(this.#random, 3) ? 'navy' : 'white';
+    const { ship, enemy } = pickShipColors(this.#random);
     const pair: [Duelist, Duelist] = [
-      { id: foeId, foeId: id, color },
-      { id, foeId, color: 'red' },
+      { id: foeId, foeId: id, color: ship },
+      { id, foeId, color: enemy },
     ];
     for (const duelist of pair) this.#duelists.set(duelist.id, duelist);
     return pair;

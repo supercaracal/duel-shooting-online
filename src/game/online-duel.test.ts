@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { parseAction } from '../shared/messages.ts';
 import { LinearBullet } from './bullet.ts';
 import { type Command, COMMANDS } from './command.ts';
-import { FIELD_WIDTH } from './field.ts';
+import { FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
 import { OnlineDuel } from './online-duel.ts';
-import { RedShip, SHIP_WIDTH, type ShipColor, createShip } from './ship.ts';
-import type { ShipAction } from './sync.ts';
+import { OliveShip, RedShip, SHIP_WIDTH, type ShipColor, createShip } from './ship.ts';
+import { type ShipAction, captureState } from './sync.ts';
 import { createRandom } from './testing.ts';
 
 /** One player's copy of the duel, with the messages it has sent. */
@@ -21,16 +22,20 @@ const mirror = (left: number) => FIELD_WIDTH - SHIP_WIDTH - left;
 
 describe('OnlineDuel', () => {
   it.each([
-    ['white', 1],
-    ['white', 5],
-    ['navy', 3],
-    ['navy', 4],
-  ] as const)('shows both players the same duel (%s vs red, seed %i)', (color, seed) => {
+    ['white', 'red', 1],
+    ['white', 'red', 5],
+    ['navy', 'red', 3],
+    ['navy', 'red', 4],
+    ['white', 'navy', 1],
+    ['olive', 'white', 1],
+    ['olive', 'red', 2],
+    ['olive', 'navy', 3],
+  ] as const)('shows both players the same duel (%s vs %s, seed %i)', (color, enemyColor, seed) => {
     const random = createRandom(seed);
     const nextCommand = () =>
       random() < 0.3 ? (COMMANDS[Math.floor(random() * COMMANDS.length)] ?? null) : null;
-    const a = createSide(color, 'red', nextCommand);
-    const b = createSide('red', color, nextCommand);
+    const a = createSide(color, enemyColor, nextCommand);
+    const b = createSide(enemyColor, color, nextCommand);
     let drift = 0;
     for (let i = 0; i < 3000 && !a.duel.isLost && !b.duel.isLost; i += 1) {
       a.duel.tick();
@@ -154,6 +159,81 @@ describe('OnlineDuel', () => {
     expect(own?.isActive).toBe(true);
     expect(own?.height).toBeGreaterThan(16);
     expect(seen).toMatchObject({ isActive: true, height: own?.height });
+  });
+
+  /** Compares the ship with what the opponent sees of it. */
+  const expectSameOlive = (own: OliveShip, seen: OliveShip) => {
+    expect(seen.isGuarding).toBe(own.isGuarding);
+    expect(seen.barrier).toEqual(own.barrier);
+    expect(seen.burstRows).toBe(own.burstRows);
+    expect(seen.bullets).toHaveLength(own.bullets.length);
+    for (const [index, funnel] of own.funnels.entries()) {
+      const other = seen.funnels[index];
+      expect(other?.isVisible).toBe(funnel.isVisible);
+      expect(other?.ammo).toBe(funnel.ammo);
+      if (!funnel.isVisible) continue;
+      expect(other?.top).toBeCloseTo(FIELD_HEIGHT - 30 - funnel.top);
+      expect(other?.left).toBeCloseTo(FIELD_WIDTH - 30 - funnel.left);
+      expect(Math.cos((other?.angle ?? 0) - funnel.angle)).toBeCloseTo(-1);
+    }
+  };
+
+  it.each([
+    ['its funnels', ['funnel', 'stepLeft', 'funnel', 'wait', 'funnel']],
+    ['its barrier', ['guard', 'stepLeft', 'stepRight', 'wait', 'guard']],
+    ['the full burst', ['fullBurst', 'stepLeft', 'wait', 'attack', 'funnel']],
+  ] as const)('shows the opponent %s of Olive Tank', (_, commands) => {
+    let next: Command | null = null;
+    const a = createSide('olive', 'navy', () => next);
+    const b = createSide('navy', 'olive', () => null);
+    for (let tick = 0; tick < 400; tick += 1) {
+      next = tick % 60 === 0 ? (commands[tick / 60] ?? null) : null;
+      a.duel.tick();
+      b.duel.tick();
+      for (const action of a.sent.splice(0)) {
+        // As the server relays it.
+        const relayed = parseAction(action, 'olive');
+        if (!relayed) throw new Error('Rejected');
+        b.duel.receive(relayed);
+      }
+      expectSameOlive(a.ship as OliveShip, b.enemy as OliveShip);
+    }
+  });
+
+  it('corrects everything about Olive Tank with a single command', () => {
+    const own = new OliveShip(false);
+    const target = createShip('navy', true);
+    own.execute('fullBurst', target);
+    for (let i = 0; i < 40; i += 1) own.moveWeapons(target);
+    own.barrier.strength = 12;
+    expect(own.isBursting).toBe(true);
+
+    const { duel, ship, enemy } = createSide('navy', 'olive', () => null);
+    duel.receive({ command: 'wait', state: captureState(own) });
+    own.bullets = [];
+    for (let i = 0; i < 100; i += 1) {
+      own.moveWeapons(target);
+      enemy.moveWeapons(ship);
+      expectSameOlive(own, enemy as OliveShip);
+    }
+    expect(own.isBursting).toBe(false);
+  });
+
+  it('never sends a state of Olive Tank that the server rejects', () => {
+    const random = createRandom(7);
+    const target = createShip('navy', true);
+    const ship = new OliveShip(false);
+    const commands = ['stepLeft', 'stepRight', 'funnel', 'guard', 'fullBurst'] as const;
+    for (let i = 0; i < 20_000; i += 1) {
+      ship.move();
+      ship.moveWeapons(target);
+      target.left = random() * (FIELD_WIDTH - SHIP_WIDTH);
+      const action = { command: 'wait', state: captureState(ship) };
+      if (!parseAction(action, 'olive')) throw new Error(JSON.stringify(action));
+      if (random() < 0.05) {
+        ship.execute(commands[Math.floor(random() * commands.length)] ?? 'wait', target);
+      }
+    }
   });
 
   it('does not correct the position during a move', () => {

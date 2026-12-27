@@ -31,7 +31,30 @@ interface Carrier {
   readonly left: number;
 }
 
-type Phase = 'stored' | 'attacking' | 'guarding' | 'bursting' | 'returning';
+export const LIVING_FUNNEL_PHASES = [
+  'stored',
+  'attacking',
+  'guarding',
+  'bursting',
+  'returning',
+] as const;
+type Phase = (typeof LIVING_FUNNEL_PHASES)[number];
+
+/** Everything that decides how a funnel goes on, for the online mode. */
+export interface LivingFunnelState {
+  phase: Phase;
+  top: number;
+  left: number;
+  angle: number;
+  speedX: number;
+  speedY: number;
+  ammo: number;
+  age: number;
+  launchDelay: number;
+  shotDelay: number | null;
+  hasArrived: boolean;
+  isOnStation: boolean;
+}
 
 /**
  * Olive Tank's funnel. It steers towards its goal with limited speed and acceleration, and sways on
@@ -42,6 +65,8 @@ export class LivingFunnel {
   static readonly MAX_AMMO = 5;
   /** Distance between the columns of the full burst. Too narrow for a ship to slip through. */
   static readonly BURST_GAP = 45;
+  static readonly MAX_LAUNCH_DELAY = 1 + LAUNCH_INTERVAL * 3;
+  static readonly MAX_SHOT_DELAY = 1 + (LivingFunnel.COUNT - 1) * SHOT_INTERVAL;
 
   top = 0;
   left = 0;
@@ -70,6 +95,40 @@ export class LivingFunnel {
     this.#index = index;
     this.#orientation = isEnemy ? -1 : 1;
     this.#shoulder = index < 2 ? -1 : 1;
+  }
+
+  capture(): LivingFunnelState {
+    return {
+      phase: this.#phase,
+      top: this.top,
+      left: this.left,
+      angle: Math.atan2(Math.sin(this.angle), Math.cos(this.angle)),
+      speedX: this.#speedX,
+      speedY: this.#speedY,
+      ammo: this.ammo,
+      age: this.#age,
+      launchDelay: this.#launchDelay,
+      shotDelay: this.#shotDelay,
+      hasArrived: this.#hasArrived,
+      isOnStation: this.isOnStation,
+    };
+  }
+
+  /** The carrier is where the ship was when the state was captured. */
+  restore(state: LivingFunnelState, carrier: { readonly left: number }): void {
+    this.#phase = state.phase;
+    this.top = state.top;
+    this.left = state.left;
+    this.angle = state.angle;
+    this.#speedX = state.speedX;
+    this.#speedY = state.speedY;
+    this.ammo = state.ammo;
+    this.#age = state.age;
+    this.#launchDelay = state.launchDelay;
+    this.#shotDelay = state.shotDelay;
+    this.#hasArrived = state.hasArrived;
+    this.isOnStation = state.isOnStation;
+    this.#lastCarrierLeft = carrier.left;
   }
 
   get isStored(): boolean {
@@ -273,7 +332,9 @@ export class LivingFunnel {
 
   #turnTo(x: number, y: number): void {
     const difference = Math.atan2(x, -y) - this.angle;
-    const shortest = Math.atan2(Math.sin(difference), Math.cos(difference));
+    let shortest = Math.atan2(Math.sin(difference), Math.cos(difference));
+    // Always clockwise for half a turn. Otherwise rounding would decide, differently on each screen.
+    if (shortest < 1e-6 - Math.PI) shortest = Math.PI;
     this.angle += Math.min(Math.max(shortest, -TURN_SPEED), TURN_SPEED);
   }
 }
