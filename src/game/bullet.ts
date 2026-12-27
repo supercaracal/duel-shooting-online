@@ -1,4 +1,4 @@
-import { FIELD_HEIGHT } from './field.ts';
+import { BULLET_SIZE, FIELD_HEIGHT } from './field.ts';
 
 export interface Target {
   readonly left: number;
@@ -11,6 +11,8 @@ export abstract class Bullet {
   left: number;
   /** True when it flies downwards, that is, when the upper ship fired it. */
   readonly isFalling: boolean;
+  /** How much thinner it makes the barrier of Red Comet. */
+  readonly barrierDamage: number = 2;
 
   constructor(top: number, left: number, isFalling: boolean) {
     this.top = top;
@@ -26,12 +28,24 @@ export abstract class Bullet {
 }
 
 export class LinearBullet extends Bullet {
+  static readonly SPEED = 10;
+
+  /** Beams wear the barrier down quickly, which gives White Demon a chance against Red Comet. */
+  override readonly barrierDamage = 4;
+
+  readonly #speed: number;
+
+  constructor(top: number, left: number, isFalling: boolean, speed = LinearBullet.SPEED) {
+    super(top, left, isFalling);
+    this.#speed = speed;
+  }
+
   get landingLeft(): number {
     return this.left;
   }
 
   move(target: Target): boolean {
-    const step = this.isFalling ? 10 : -10;
+    const step = this.isFalling ? this.#speed : -this.#speed;
     if (target.receive(this, step)) return false;
     this.top += step;
     return true;
@@ -58,8 +72,9 @@ export class HomingBullet extends Bullet {
   }
 
   get #isPastMiddle(): boolean {
-    const middle = FIELD_HEIGHT / 2;
-    return this.isFalling ? this.top > middle : this.top < middle;
+    // Measured at the rear end, so that it follows equally long in both directions.
+    const rear = this.isFalling ? this.top : FIELD_HEIGHT - BULLET_SIZE - this.top;
+    return rear > FIELD_HEIGHT / 2;
   }
 }
 

@@ -40,7 +40,7 @@ const redWait = {
   command: 'wait',
   state: {
     ...wait.state,
-    red: { barrier: { isActive: false, height: 20, cooldown: 0 }, funnels: [] },
+    red: { barrier: { isActive: false, height: 20, cooldown: 0 }, funnels: [], dodgeCooldown: 0 },
   },
 };
 

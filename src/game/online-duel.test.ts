@@ -22,7 +22,7 @@ const mirror = (left: number) => FIELD_WIDTH - SHIP_WIDTH - left;
 describe('OnlineDuel', () => {
   it.each([
     ['white', 1],
-    ['white', 2],
+    ['white', 5],
     ['navy', 3],
     ['navy', 4],
   ] as const)('shows both players the same duel (%s vs red, seed %i)', (color, seed) => {
@@ -45,8 +45,8 @@ describe('OnlineDuel', () => {
         Math.abs(a.enemy.hitPoint - b.ship.hitPoint),
       );
     }
-    // The hit areas have never been perfectly symmetric, so hits can differ until the next sync.
-    expect(drift).toBeLessThanOrEqual(3);
+    // Commands arrive after a tick is over, so a hit can differ until the next sync.
+    expect(drift).toBeLessThanOrEqual(1);
     expect(a.ship.hitPoint).toBeLessThan(100);
     expect(b.ship.hitPoint).toBeLessThan(100);
   });
@@ -62,7 +62,11 @@ describe('OnlineDuel', () => {
         hitPoint: 7,
         left: 100,
         reload: 0,
-        red: { barrier: { isActive: false, height: 20, cooldown: 0 }, funnels: [] },
+        red: {
+          barrier: { isActive: false, height: 20, cooldown: 0 },
+          funnels: [],
+          dodgeCooldown: 0,
+        },
       },
     });
     expect(enemy.hitPoint).toBe(7);
@@ -80,16 +84,19 @@ describe('OnlineDuel', () => {
       hitPoint: 100,
       left: pilot.left,
       reload: 0,
-      red: { barrier: { isActive: false, height: 20, cooldown: 0 }, funnels: [{ ...own }] },
+      red: {
+        barrier: { isActive: false, height: 20, cooldown: 0 },
+        funnels: [{ ...own }],
+        dodgeCooldown: 0,
+      },
     };
     duel.receive({ command: 'wait', state });
     for (let i = 0; i < 20; i += 1) {
       const [seen] = (enemy as RedShip).funnels;
       own.move();
       seen?.move();
-      // Going from 0 to 360 degrees takes an extra tick, so either funnel can be one step ahead.
-      expect(seen?.top).toBeCloseTo(480 - 30 - own.top, -1);
-      expect(seen?.left).toBeCloseTo(720 - 30 - own.left, -1);
+      expect(seen?.top).toBeCloseTo(480 - 30 - own.top);
+      expect(seen?.left).toBeCloseTo(FIELD_WIDTH - 30 - own.left);
     }
   });
 
@@ -114,6 +121,21 @@ describe('OnlineDuel', () => {
     // The opponent's own ship was not ready for this one.
     duel.receive({ command: 'attack', state: { ...state, reload: 5 } });
     expect(enemy.bullets).toHaveLength(6);
+  });
+
+  it('follows the dodge interval of the opponent', () => {
+    const { duel, enemy } = createSide('white', 'red', () => null);
+    const dodge = (left: number, dodgeCooldown: number) => {
+      const barrier = { isActive: false, height: 20, cooldown: 0 };
+      const red = { barrier, funnels: [], dodgeCooldown };
+      duel.receive({ command: 'avoidLeft', state: { hitPoint: 100, left, reload: 0, red } });
+    };
+    dodge(500, 0);
+    dodge(410, 0);
+    expect(enemy.left).toBe(mirror(320));
+    // The opponent's own ship was not ready for this one.
+    dodge(320, 5);
+    expect(enemy.left).toBe(mirror(320));
   });
 
   it('does not correct the position during a move', () => {

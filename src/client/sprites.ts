@@ -23,12 +23,9 @@ export function createBackground(): HTMLElement {
   return createDiv({
     position: 'absolute',
     zIndex: '0',
-    boxSizing: 'border-box',
     width: px(FIELD_WIDTH),
     height: px(FIELD_HEIGHT),
     backgroundColor: '#585858',
-    borderRight: 'solid 1px #b8b8b8',
-    borderBottom: 'solid 1px #b8b8b8',
   });
 }
 
@@ -183,6 +180,20 @@ const CENTERED: Style = {
   translate: '-50% -50%',
 };
 
+/** Covers the whole field. */
+function createCurtain(zIndex: string, ...children: HTMLElement[]): HTMLElement {
+  return createDiv(
+    {
+      position: 'absolute',
+      zIndex,
+      width: px(FIELD_WIDTH),
+      height: px(FIELD_HEIGHT),
+      backgroundColor: '#111111',
+    },
+    ...children,
+  );
+}
+
 export interface Opening {
   root: HTMLElement;
   hide(): void;
@@ -192,16 +203,7 @@ export interface Opening {
 export function createOpening(): Opening {
   const title = createDiv({ ...CENTERED, fontSize: '36px', color: '#ffffff' }, 'Duel Shooting');
   title.animate({ opacity: [0, 1] }, 1300);
-  const root = createDiv(
-    {
-      position: 'absolute',
-      zIndex: '100',
-      width: px(FIELD_WIDTH),
-      height: px(FIELD_HEIGHT),
-      backgroundColor: '#111111',
-    },
-    title,
-  );
+  const root = createCurtain('100', title);
   return {
     root,
     hide: () => {
@@ -210,6 +212,14 @@ export function createOpening(): Opening {
       fading.addEventListener('finish', () => root.remove());
     },
   };
+}
+
+/** A curtain that darkens the field, including the outcome and the link above the opening. */
+export function createBlackout(onDark: () => void): HTMLElement {
+  const root = createCurtain('103');
+  const darkening = root.animate({ opacity: [0, 1] }, 1000);
+  darkening.addEventListener('finish', onDark);
+  return root;
 }
 
 /** A line of text below the center of the field, visible even over the opening. */

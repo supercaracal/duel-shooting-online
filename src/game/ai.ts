@@ -1,12 +1,9 @@
 import { type AimedAttack, type Command, type Pilot, isFire } from './command.ts';
-import { FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
+import { AREA_COUNT, AREA_WIDTH, FIELD_HEIGHT } from './field.ts';
 import { type Random, oneIn, pick, randomBelow } from './random.ts';
 import { type NavyShip, type RedShip, SHIP_WIDTH, type Ship, type WhiteShip } from './ship.ts';
 
-/** The field is divided into areas as wide as a ship. */
-const AREA_COUNT = FIELD_WIDTH / SHIP_WIDTH;
-
-const areaOf = (ship: Ship): number => Math.floor((ship.left + SHIP_WIDTH / 2) / SHIP_WIDTH);
+const areaOf = (ship: Ship): number => Math.floor((ship.left + SHIP_WIDTH / 2) / AREA_WIDTH);
 
 /** Without this, an AI under constant fire would dodge forever and never shoot. */
 const MAX_TICKS_WITHOUT_FIRE = 8;
@@ -43,35 +40,37 @@ abstract class AI<T extends Ship> implements Pilot {
 
   /** Moves to the safest area, and attacks once the ship is there. */
   #recommend(): Command {
-    const goal = this.#safestArea();
-    const areas = [
-      areaOf(this.ship),
-      Math.floor(this.ship.left / SHIP_WIDTH),
-      Math.floor((this.ship.left + SHIP_WIDTH - 1) / SHIP_WIDTH),
-    ];
-    if (areas.some((area) => goal < area)) return this.ship.isEnemy ? 'stepRight' : 'stepLeft';
-    if (areas.some((area) => goal > area)) return this.ship.isEnemy ? 'stepLeft' : 'stepRight';
+    const goalLeft = (this.#safestArea() + 0.5) * AREA_WIDTH - SHIP_WIDTH / 2;
+    const offset = this.ship.left - goalLeft;
+    // A ship moves by 10px, so it cannot always stop right at the center of an area.
+    if (offset >= 5) return this.ship.isEnemy ? 'stepRight' : 'stepLeft';
+    if (offset <= -5) return this.ship.isEnemy ? 'stepLeft' : 'stepRight';
     return 'attack';
   }
 
-  /** The area where the fewest bullets will land soon. Ties go to the one closest to the enemy. */
+  /**
+   * The area where the fewest bullets will land soon. Ties go to the one closest to the enemy,
+   * then to the pilot's left.
+   */
   #safestArea(): number {
     const risks = new Array<number>(AREA_COUNT).fill(0);
     for (const { top, left, landingLeft } of this.enemy.bullets) {
       const center = (landingLeft ?? left) + 15;
-      const area = Math.min(Math.floor(center / SHIP_WIDTH), AREA_COUNT - 1);
+      const area = Math.min(Math.floor(center / AREA_WIDTH), AREA_COUNT - 1);
       const risk = risks[area];
       if (risk === undefined) continue;
-      risks[area] = risk + Math.floor(FIELD_HEIGHT - Math.abs(top - this.ship.top));
+      risks[area] = risk + Math.floor(FIELD_HEIGHT - this.ship.distanceTo(top));
     }
     const enemyArea = areaOf(this.enemy);
     let best = { area: 0, risk: Infinity, distance: Infinity };
-    risks.forEach((risk, area) => {
+    const areas = risks.map((risk, area) => ({ area, risk }));
+    if (this.ship.isEnemy) areas.reverse();
+    for (const { area, risk } of areas) {
       const distance = Math.abs(area - enemyArea);
       if (risk < best.risk || (risk === best.risk && distance < best.distance)) {
         best = { area, risk, distance };
       }
-    });
+    }
     return best.area;
   }
 }
@@ -90,7 +89,7 @@ export class WhiteAI extends AI<WhiteShip> {
 }
 
 export class RedAI extends AI<RedShip> {
-  protected readonly maxWait = 7;
+  protected readonly maxWait = 5;
 
   protected decide(recommended: Command): Command {
     const { barrier, funnels, isEnemy } = this.ship;
@@ -100,7 +99,7 @@ export class RedAI extends AI<RedShip> {
       return areaOf(this.ship) === goal ? 'funnel' : 'stepLeft';
     }
     if (recommended !== 'attack') {
-      return oneIn(this.random, 49) && this.#canAvoid(recommended) ? 'avoid' : recommended;
+      return oneIn(this.random, 6) && this.#canAvoid(recommended) ? 'avoid' : recommended;
     }
     if (barrier.isReady) return 'barrier';
     if (barrier.isActive || oneIn(this.random, 13)) return 'funnel';
@@ -109,34 +108,23 @@ export class RedAI extends AI<RedShip> {
 
   /** Dodging only helps when it goes the same way as the step. */
   #canAvoid(step: Command): boolean {
+    if (!this.ship.isReady('avoid')) return false;
     return (this.ship.chooseDodge(this.enemy) === 'avoidLeft') === (step === 'stepLeft');
   }
 }
 
 type Aims = readonly (readonly [AimedAttack, AimedAttack, AimedAttack])[];
 
-/** Aimed attacks to choose from, indexed by the area the enemy is in. */
-const LOWER_NAVY_AIMS: Aims = [
+/** Aimed attacks to choose from, indexed by the area the enemy is in, seen from the pilot. */
+const NAVY_AIMS: Aims = [
   ['attack3', 'attack4', 'attack5'],
   ['attack4', 'attack5', 'attack6'],
   ['attack1', 'attack5', 'attack6'],
   ['attack2', 'attack6', 'attack7'],
   ['attack2', 'attack3', 'attack7'],
-  ['attack4', 'attack5', 'attack8'],
+  ['attack3', 'attack4', 'attack8'],
   ['attack3', 'attack4', 'attack5'],
   ['attack4', 'attack5', 'attack6'],
-];
-
-/** Mirrors the table above except for area 5, where the original game differs. */
-const UPPER_NAVY_AIMS: Aims = [
-  ['attack6', 'attack5', 'attack4'],
-  ['attack5', 'attack4', 'attack3'],
-  ['attack8', 'attack4', 'attack3'],
-  ['attack7', 'attack3', 'attack2'],
-  ['attack7', 'attack6', 'attack2'],
-  ['attack6', 'attack5', 'attack1'],
-  ['attack6', 'attack5', 'attack4'],
-  ['attack5', 'attack4', 'attack3'],
 ];
 
 export class NavyAI extends AI<NavyShip> {
@@ -148,7 +136,8 @@ export class NavyAI extends AI<NavyShip> {
     this.#lastEnemyLeft = this.enemy.left;
     // The aimed attacks anticipate a move, so they miss an enemy that stands still.
     if (recommended !== 'attack' || isEnemyStill || oneIn(this.random, 2)) return recommended;
-    const aims = (this.ship.isEnemy ? UPPER_NAVY_AIMS : LOWER_NAVY_AIMS)[areaOf(this.enemy)];
+    const area = areaOf(this.enemy);
+    const aims = NAVY_AIMS[this.ship.isEnemy ? AREA_COUNT - 1 - area : area];
     return aims ? pick(this.random, aims) : recommended;
   }
 }

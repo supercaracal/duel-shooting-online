@@ -1,7 +1,7 @@
 import { Barrier } from './barrier.ts';
 import { BezierBullet, type Bullet, HomingBullet, LinearBullet, type Target } from './bullet.ts';
-import { type Command, type DodgeCommand, isFire, isStep } from './command.ts';
-import { FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
+import { type Command, type DodgeCommand, isDodge, isFire, isStep } from './command.ts';
+import { AREA_COUNT, AREA_WIDTH, BULLET_SIZE, FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
 import { CircleFunnel, DefenceFunnel, SliderFunnel } from './funnel.ts';
 
 export const SHIP_WIDTH = 90;
@@ -10,9 +10,13 @@ export const SHIP_HEIGHT = 60;
 const isWithinField = (shipLeft: number): boolean =>
   shipLeft >= 0 && shipLeft <= FIELD_WIDTH - SHIP_WIDTH;
 
+/** Bullets that overlap a part of a ship by this much or less miss it. */
+const GRAZE_WIDTH = 5;
+
 /** Whether a bullet is in the column of a ship, given the left of both. */
 const isInColumn = (bulletLeft: number, shipLeft: number): boolean =>
-  bulletLeft > shipLeft - 25 && bulletLeft < shipLeft + SHIP_WIDTH;
+  bulletLeft > shipLeft - BULLET_SIZE + GRAZE_WIDTH &&
+  bulletLeft < shipLeft + SHIP_WIDTH - GRAZE_WIDTH;
 
 export type ShipColor = 'white' | 'red' | 'navy';
 
@@ -55,12 +59,15 @@ export abstract class Ship implements Target {
     if (isStep(command)) {
       this.#direction = this.directionOf(command === 'stepRight');
     } else {
-      if (isFire(command)) {
-        if (this.reload > 0) return;
-        this.reload = this.fireInterval;
-      }
+      if (!this.isReady(command)) return;
+      if (isFire(command)) this.reload = this.fireInterval;
       this.act(command, target);
     }
+  }
+
+  /** False while the fire interval, or the dodge interval of Red Comet, has not passed yet. */
+  isReady(command: Command): boolean {
+    return !isFire(command) || this.reload === 0;
   }
 
   /** A ship keeps moving after a step command until it is halted. */
@@ -70,7 +77,7 @@ export abstract class Ship implements Target {
 
   move(): void {
     const next = this.left + 10 * this.#direction;
-    if (isWithinField(next)) this.left = next;
+    this.left = Math.min(Math.max(next, 0), FIELD_WIDTH - SHIP_WIDTH);
   }
 
   moveWeapons(target: Target): void {
@@ -83,14 +90,19 @@ export abstract class Ship implements Target {
     if (isInColumn(bullet.left, this.left)) {
       const offset = bullet.left - this.left;
       // The nose in the middle sticks out farther than the wings.
-      const reach = offset > 5 && offset < 60 ? 60 : 30;
-      const isHit = bullet.isFalling ? nextTop > FIELD_HEIGHT - 30 - reach : nextTop < reach;
+      const reach = offset > GRAZE_WIDTH && offset < 60 - GRAZE_WIDTH ? 60 : 30;
+      const isHit = bullet.isFalling ? nextTop > FIELD_HEIGHT - BULLET_SIZE - reach : nextTop < reach;
       if (isHit) {
         this.#damage();
         return true;
       }
     }
-    return nextTop < 0 || nextTop > FIELD_HEIGHT;
+    return nextTop < 0 || nextTop > FIELD_HEIGHT - BULLET_SIZE;
+  }
+
+  /** Vertical distance of a bullet from the front half of the ship. */
+  distanceTo(bulletTop: number): number {
+    return Math.abs(bulletTop - (this.isEnemy ? SHIP_HEIGHT - BULLET_SIZE : this.top));
   }
 
   protected abstract act(command: Command, target: Ship): void;
@@ -125,6 +137,8 @@ export class WhiteShip extends Ship {
   static readonly MAX_FUNNELS = 5;
   static readonly MEGA_CANNON_COOLDOWN = 250;
   static readonly MEGA_CANNON_DURATION = 29;
+  /** Faster than the other shots of the ship. */
+  static readonly MEGA_CANNON_SPEED = 13;
 
   readonly color = 'white';
   readonly fireInterval = 8;
@@ -136,7 +150,9 @@ export class WhiteShip extends Ship {
     if (this.megaCannonCooldown > 0) this.megaCannonCooldown -= 1;
     if (this.#megaCannonRemaining > 0) {
       if (this.#megaCannonRemaining % 3 === 0) {
-        for (const offset of [0, 30, 60]) this.#shoot(this.muzzleTop, this.left + offset);
+        for (const offset of [0, 30, 60]) {
+          this.#shoot(this.muzzleTop, this.left + offset, WhiteShip.MEGA_CANNON_SPEED);
+        }
       }
       this.#megaCannonRemaining -= 1;
     }
@@ -172,27 +188,36 @@ export class WhiteShip extends Ship {
     }
   }
 
-  #shoot(top: number, left: number): void {
-    this.bullets.push(new LinearBullet(top, left, this.isEnemy));
+  #shoot(top: number, left: number, speed?: number): void {
+    this.bullets.push(new LinearBullet(top, left, this.isEnemy, speed));
   }
 }
 
 /** Red Comet */
 export class RedShip extends Ship {
   static readonly MAX_FUNNELS = 2;
+  /** Ticks between dodges. Separate from the fire interval, so that shooting never blocks it. */
+  static readonly DODGE_INTERVAL = 6;
 
   readonly color = 'red';
   readonly fireInterval = 12;
   readonly barrier = new Barrier();
   readonly defences: readonly DefenceFunnel[];
   funnels: CircleFunnel[] = [];
+  /** Ticks until the ship can dodge again. */
+  dodgeCooldown = 0;
 
   constructor(isEnemy: boolean, listener?: ShipEventListener) {
     super(isEnemy, listener);
     this.defences = [new DefenceFunnel('left', isEnemy), new DefenceFunnel('right', isEnemy)];
   }
 
+  override isReady(command: Command): boolean {
+    return isDodge(command) ? this.dodgeCooldown === 0 : super.isReady(command);
+  }
+
   override moveWeapons(target: Target): void {
+    if (this.dodgeCooldown > 0) this.dodgeCooldown -= 1;
     for (const funnel of this.funnels) funnel.move();
     this.barrier.tick();
     for (const defence of this.defences) defence.move(this.barrier);
@@ -255,6 +280,7 @@ export class RedShip extends Ship {
     const toLeft = fromLeft + this.directionOf(command === 'avoidRight') * SHIP_WIDTH;
     if (!isWithinField(toLeft)) return;
     this.left = toLeft;
+    this.dodgeCooldown = RedShip.DODGE_INTERVAL;
     this.emit({ type: 'avoid', fromLeft, toLeft });
   }
 
@@ -265,7 +291,7 @@ export class RedShip extends Ship {
     for (const { top, landingLeft } of bullets) {
       // A bullet that can still turn follows the ship to either side.
       if (landingLeft === null || !isInColumn(landingLeft, left)) continue;
-      risk += 1 / (SHIP_HEIGHT + Math.abs(top - this.top));
+      risk += 1 / (SHIP_HEIGHT + this.distanceTo(top));
     }
     return risk;
   }
@@ -286,7 +312,8 @@ export class NavyShip extends Ship {
     } else if (command.startsWith('attack')) {
       // attack1 to attack8 aim at the areas from left to right, seen from the pilot.
       const area = Number(command.slice('attack'.length)) - 1;
-      this.#shoot(30 + 90 * (this.isEnemy ? 7 - area : area));
+      const areaFromLeft = this.isEnemy ? AREA_COUNT - 1 - area : area;
+      this.#shoot((areaFromLeft + 0.5) * AREA_WIDTH - 15);
     } else {
       return;
     }

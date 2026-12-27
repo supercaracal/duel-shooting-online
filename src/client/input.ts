@@ -1,4 +1,4 @@
-import { type Command, type Pilot, isFire } from '../game/command.ts';
+import { type Command, type Pilot, isDodge, isFire } from '../game/command.ts';
 import { FIELD_HEIGHT, FIELD_WIDTH } from '../game/field.ts';
 import type { Ship, ShipColor } from '../game/ship.ts';
 
@@ -62,9 +62,12 @@ export function commandForPosition(color: ShipColor, x: number, y: number): Comm
   return (y < FIELD_HEIGHT / 2 ? upper : lower)[Math.floor(x / (FIELD_WIDTH / 3))] ?? null;
 }
 
+const isRepeatable = (command: Command): boolean => isFire(command) || isDodge(command);
+
 /**
  * Keyboard, mouse and touch. Only the last command before each tick takes effect.
- * Holding a fire command repeats it as fast as the ship can fire, until another command is given.
+ * Holding a fire or dodge command repeats it as fast as the ship allows, until another command is
+ * given.
  */
 export class PlayerInput implements Pilot {
   readonly #ship: Ship;
@@ -92,7 +95,7 @@ export class PlayerInput implements Pilot {
     const command = this.#command;
     this.#command = null;
     if (command) return command;
-    return this.#held && this.#ship.reload === 0 ? this.#held.command : null;
+    return this.#held && this.#ship.isReady(this.#held.command) ? this.#held.command : null;
   }
 
   stop(): void {
@@ -104,7 +107,7 @@ export class PlayerInput implements Pilot {
     // Typing a chat message must not move the ship.
     if (event.target instanceof HTMLInputElement) return;
     const command = commandForKey(this.#ship.color, event.key);
-    if (event.repeat && command && isFire(command)) {
+    if (event.repeat && command && isRepeatable(command)) {
       // Held keys are repeated here instead, at the same rate for everyone.
       event.preventDefault();
       return;
@@ -123,7 +126,7 @@ export class PlayerInput implements Pilot {
   #accept(event: Event, command: Command | null, source: string | number): void {
     if (!command) return;
     this.#command = command;
-    this.#held = isFire(command) ? { command, source } : null;
+    this.#held = isRepeatable(command) ? { command, source } : null;
     event.preventDefault();
   }
 

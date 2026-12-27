@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { BezierBullet, HomingBullet, LinearBullet } from './bullet.ts';
-import { NavyShip, RedShip, type ShipEvent, WhiteShip, createShip } from './ship.ts';
+import { BULLET_SIZE, FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
+import { NavyShip, RedShip, SHIP_WIDTH, type ShipEvent, WhiteShip, createShip } from './ship.ts';
+
+const RIGHT_EDGE = FIELD_WIDTH - SHIP_WIDTH;
 
 const collect = () => {
   const events: ShipEvent['type'][] = [];
@@ -16,13 +19,16 @@ describe('moving', () => {
     const ship = new WhiteShip(false);
     ship.execute('stepLeft', new RedShip(true));
     repeat(2, () => ship.move());
-    expect(ship.left).toBe(610);
+    expect(ship.left).toBe(RIGHT_EDGE - 20);
     repeat(100, () => ship.move());
     expect(ship.left).toBe(0);
     ship.execute('stepRight', new RedShip(true));
+    repeat(100, () => ship.move());
+    expect(ship.left).toBe(RIGHT_EDGE);
+    ship.execute('stepLeft', new RedShip(true));
     ship.halt();
     ship.move();
-    expect(ship.left).toBe(0);
+    expect(ship.left).toBe(RIGHT_EDGE);
   });
 
   it('reverses left and right for the enemy', () => {
@@ -47,6 +53,36 @@ describe('taking bullets', () => {
     expect(enemy.hitPoint).toBe(hitPoint);
   });
 
+  it.each(['white', 'red', 'navy'] as const)('treats the upper and lower %s ship alike', (color) => {
+    const upper = createShip(color, true);
+    const lower = createShip(color, false);
+    upper.left = 300;
+    lower.left = RIGHT_EDGE - upper.left;
+    const differences: unknown[] = [];
+    for (const hasBarrier of [false, true]) {
+      for (let top = 0; top <= 120; top += 1) {
+        for (let left = 260; left <= 400; left += 1) {
+          for (const ship of [upper, lower]) {
+            if (ship instanceof RedShip) Object.assign(ship.barrier, { isActive: hasBarrier, height: 20 });
+          }
+          const isUsed = upper.receive(new LinearBullet(top, left, false), -10);
+          // The same place, rotated by 180 degrees.
+          const rotated = new LinearBullet(
+            FIELD_HEIGHT - BULLET_SIZE - top,
+            FIELD_WIDTH - BULLET_SIZE - left,
+            true,
+          );
+          if (lower.receive(rotated, 10) !== isUsed || lower.hitPoint !== upper.hitPoint) {
+            differences.push({ hasBarrier, top, left });
+          }
+          upper.hitPoint = 100;
+          lower.hitPoint = 100;
+        }
+      }
+    }
+    expect(differences).toEqual([]);
+  });
+
   it('never goes below zero and reports the defeat once', () => {
     const { events, listener } = collect();
     const enemy = new WhiteShip(true, listener);
@@ -55,6 +91,19 @@ describe('taking bullets', () => {
     expect(events.filter((type) => type === 'lose')).toHaveLength(1);
     expect(events.filter((type) => type === 'hit')).toHaveLength(99);
   });
+});
+
+it('lets homing bullets follow equally long in both directions', () => {
+  const target = { left: 300, receive: () => false };
+  const falling = new HomingBullet(60, 300, true);
+  const rising = new HomingBullet(FIELD_HEIGHT - BULLET_SIZE - 60, 300, false);
+  repeat(60, () => {
+    falling.move(target);
+    rising.move(target);
+    expect(rising.top).toBe(FIELD_HEIGHT - BULLET_SIZE - falling.top);
+    expect(rising.landingLeft).toBe(falling.landingLeft);
+  });
+  expect(falling.landingLeft).toBe(300);
 });
 
 describe('fire interval', () => {
@@ -102,6 +151,21 @@ describe('WhiteShip', () => {
     ship.execute('megaCannon', target);
     expect(events).toEqual(['megaCannon', 'megaCannon']);
   });
+
+  it.each([
+    { command: 'attack', isEnemy: false, step: -10 },
+    { command: 'attack', isEnemy: true, step: 10 },
+    { command: 'megaCannon', isEnemy: false, step: -13 },
+    { command: 'megaCannon', isEnemy: true, step: 13 },
+  ] as const)('moves $command shots by $step', ({ command, isEnemy, step }) => {
+    const ship = new WhiteShip(isEnemy);
+    const target = new NavyShip(!isEnemy);
+    ship.execute(command, target);
+    while (ship.bullets.length === 0) ship.moveWeapons(target);
+    const before = ship.bullets.map(({ top }) => top);
+    ship.moveWeapons(target);
+    expect(ship.bullets.map(({ top }, i) => top - (before[i] ?? 0))).toEqual(before.map(() => step));
+  });
 });
 
 describe('RedShip', () => {
@@ -111,11 +175,28 @@ describe('RedShip', () => {
     enemy.execute('barrier', target);
     enemy.execute('attack', target);
     expect(enemy.bullets).toHaveLength(0);
-    repeat(10, () => enemy.receive(new LinearBullet(80, 30, false), -10));
+    repeat(5, () => enemy.receive(new LinearBullet(80, 30, false), -10));
     expect(enemy.hitPoint).toBe(100);
     expect(enemy.barrier).toMatchObject({ isActive: false, cooldown: 250 });
     enemy.execute('barrier', target);
     expect(enemy.barrier.isActive).toBe(false);
+  });
+
+  it.each([
+    { name: 'White Demon', bullet: new LinearBullet(80, 30, false), hits: 5 },
+    { name: 'Red Comet', bullet: new HomingBullet(80, 30, false), hits: 10 },
+    {
+      name: 'Dark Emperor',
+      bullet: new BezierBullet({ top: 80, left: 30 }, { top: 60, left: 30 }, false),
+      hits: 10,
+    },
+  ])('has a barrier that takes $hits hits of $name', ({ bullet, hits }) => {
+    const { barrier } = new RedShip(true);
+    barrier.raise();
+    repeat(hits - 1, () => barrier.receive(bullet, -10, 0));
+    expect(barrier.isActive).toBe(true);
+    barrier.receive(bullet, -10, 0);
+    expect(barrier.isActive).toBe(false);
   });
 
   it('attacks with the funnels once both are out', () => {
@@ -175,14 +256,31 @@ describe('RedShip', () => {
     expect(enemy.left).toBe(210);
   });
 
+  it('needs an interval between dodges, but can shoot in the meantime', () => {
+    const { events, listener } = collect();
+    const ship = new RedShip(false, listener);
+    const target = new WhiteShip(true);
+    ship.execute('avoidLeft', target);
+    for (const command of ['avoid', 'avoidLeft', 'avoidRight', 'attack'] as const) {
+      ship.execute(command, target);
+    }
+    expect(events).toEqual(['avoid', 'attack']);
+    repeat(RedShip.DODGE_INTERVAL - 1, () => ship.moveWeapons(target));
+    ship.execute('avoid', target);
+    expect(events).toEqual(['avoid', 'attack']);
+    ship.moveWeapons(target);
+    ship.execute('avoid', target);
+    expect(events).toEqual(['avoid', 'attack', 'avoid']);
+  });
+
   it('never dodges out of the field', () => {
     const ship = new RedShip(false);
     const target = new WhiteShip(true);
     target.bullets = [new LinearBullet(300, 570, true)];
     ship.execute('avoidRight', target);
-    expect(ship.left).toBe(630);
+    expect(ship.left).toBe(RIGHT_EDGE);
     ship.execute('avoid', target);
-    expect(ship.left).toBe(540);
+    expect(ship.left).toBe(RIGHT_EDGE - SHIP_WIDTH);
   });
 });
 

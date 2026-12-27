@@ -51,8 +51,7 @@ export class CircleFunnel {
     const radian = (Math.PI / 180) * this.theta;
     this.top = this.#centerTop - Math.cos(radian) * CircleFunnel.RADIUS;
     this.left = this.centerLeft + Math.sin(radian) * CircleFunnel.RADIUS;
-    this.theta -= CircleFunnel.SPEED;
-    if (this.theta < 0) this.theta = 360;
+    this.theta = (this.theta - CircleFunnel.SPEED + 360) % 360;
   }
 }
 

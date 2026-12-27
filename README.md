@@ -61,6 +61,7 @@ seconds of game time takes one request per model, so start with a short match to
 ## Ships
 
 Hold an attack key, or keep pressing the field, to fire repeatedly. A ship stops moving when it attacks.
+Holding dodge repeats it too, about ten times a second.
 
 ### White Demon
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type Replay, TurnDuel } from '../game/replay.ts';
 import { createShip } from '../game/ship.ts';
 import { BotPlayer } from './bot.ts';
-import { parseDecision } from './claude.ts';
+import { buildSystemPrompt, parseDecision } from './claude.ts';
 import { playMatch } from './match.ts';
 import { observe } from './observation.ts';
 
@@ -58,5 +58,15 @@ describe('parseDecision', () => {
     ['a move that is not a whole number', '{"move": 0.5, "action": "attack", "reason": ""}'],
   ])('rejects %s', (_, text) => {
     expect(parseDecision(text, seat)).toBeNull();
+  });
+});
+
+describe('buildSystemPrompt', () => {
+  it('describes the field and the weapons as they are in the game', () => {
+    const prompt = buildSystemPrompt({ color: 'navy', enemyColor: 'white', ticksPerTurn });
+    expect(prompt).toContain('776px wide');
+    expect(prompt).toContain('between 45 and 731');
+    expect(prompt).toContain('attack1 lands at x=48.5');
+    expect(prompt).toContain('attack8 at x=727.5');
   });
 });

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createAI } from './ai.ts';
 import type { Command } from './command.ts';
 import { Duel, type Outcome } from './duel.ts';
-import { type Ship, type ShipColor, createShip } from './ship.ts';
+import { FIELD_WIDTH } from './field.ts';
+import { SHIP_WIDTH, type Ship, type ShipColor, createShip } from './ship.ts';
 import { createRandom } from './testing.ts';
 
 const MAX_TICKS = 10_000;
@@ -40,8 +41,25 @@ describe.each([
   it('cannot stay safe just by moving back and forth', () => {
     const { lose } = play(color, enemyColor, ({ left }) => {
       if (left <= 0) return 'stepRight';
-      return left >= 630 ? 'stepLeft' : null;
+      return left >= FIELD_WIDTH - SHIP_WIDTH ? 'stepLeft' : null;
     });
     expect(lose).toBeGreaterThanOrEqual(DUELS * 0.6);
   });
+});
+
+it.each(['white', 'red', 'navy'] as const)('gives neither side of two %s AIs an advantage', (color) => {
+  const duels = 100;
+  let wins = 0;
+  for (let seed = 1; seed <= duels; seed += 1) {
+    const random = createRandom(seed);
+    const ship = createShip(color, false);
+    const enemy = createShip(color, true);
+    const pilots = { ship: createAI(ship, enemy, random), enemy: createAI(enemy, ship, random) };
+    const duel = new Duel({ ship, enemy }, pilots);
+    // Two Red Comets often need about as long as MAX_TICKS.
+    for (let i = 0; i < MAX_TICKS * 3 && !duel.outcome; i += 1) duel.tick();
+    if (duel.outcome === 'win') wins += 1;
+  }
+  expect(wins / duels).toBeGreaterThan(0.35);
+  expect(wins / duels).toBeLessThan(0.65);
 });

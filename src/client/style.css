@@ -1,6 +1,8 @@
 :root {
   /* Also darkens the scrollbar and the chat form. */
   color-scheme: dark;
+  /* Has no effect on the scrollbar of the page when set on the body. */
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -8,12 +10,13 @@ body {
   overflow-x: clip;
   background-color: #1a1a1a;
   color: #dddddd;
-  scrollbar-gutter: stable;
 }
 
 main {
   display: flex;
   align-items: flex-start;
+  /* As wide as the space between the field and the manual, which keeps the field centered. */
+  padding-left: 16px;
 }
 
 #stage,
@@ -27,7 +30,7 @@ main {
   z-index: 1;
   top: 228px;
   left: 8px;
-  width: 720px;
+  width: 776px;
   margin: 0;
   text-align: center;
   font-size: 20px;
@@ -53,7 +56,10 @@ main {
 }
 
 #manual {
-  width: 360px;
+  box-sizing: border-box;
+  width: 392px;
+  max-width: 100%;
+  padding: 0 16px;
   font-size: 16px;
 }
 
@@ -87,26 +93,12 @@ main {
   text-align: center;
 }
 
-@media (width < 1080px) {
-  main {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  #stage,
-  #field-area {
-    flex: none;
-  }
-
-  #manual {
-    margin: 0 auto;
-  }
-}
-
 #commentary {
-  width: 279px;
-  padding: 8px;
-  font-size: 14px;
+  box-sizing: border-box;
+  width: 392px;
+  max-width: 100%;
+  padding: 8px 16px;
+  font-size: 16px;
 }
 
 #commentary section {
@@ -115,10 +107,28 @@ main {
 }
 
 #commentary h2 {
-  font-size: 16px;
+  font-size: 20px;
 }
 
 #result {
   font-size: 20px;
   font-weight: 800;
+}
+
+@media (width < 1184px) {
+  main {
+    flex-direction: column;
+    align-items: stretch;
+    padding-left: 0;
+  }
+
+  #stage,
+  #field-area {
+    flex: none;
+  }
+
+  #manual,
+  #commentary {
+    margin: 0 auto;
+  }
 }

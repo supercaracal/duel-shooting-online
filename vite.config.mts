@@ -32,7 +32,11 @@ export default defineConfig({
     outDir: '../../dist/client',
     emptyOutDir: true,
     rolldownOptions: {
-      input: ['src/client/index.html', 'src/client/offline.html', 'src/client/online.html'],
+      // The build resolves relative paths from the working directory, but the development server
+      // resolves them from the root.
+      input: ['index.html', 'offline.html', 'online.html'].map((page) =>
+        resolve('src/client', page),
+      ),
     },
   },
   test: {
