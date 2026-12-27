@@ -15,6 +15,8 @@ body {
 main {
   display: flex;
   align-items: flex-start;
+  /* As wide as the space between the field and the manual, which keeps the field centered. */
+  padding-left: 16px;
 }
 
 #stage,
@@ -91,10 +93,11 @@ main {
   text-align: center;
 }
 
-@media (width < 1168px) {
+@media (width < 1184px) {
   main {
     flex-direction: column;
     align-items: stretch;
+    padding-left: 0;
   }
 
   #stage,
