@@ -112,8 +112,8 @@ describe('WhiteShip', () => {
   it.each([
     { command: 'attack', isEnemy: false, step: -10 },
     { command: 'attack', isEnemy: true, step: 10 },
-    { command: 'megaCannon', isEnemy: false, step: -11 },
-    { command: 'megaCannon', isEnemy: true, step: 11 },
+    { command: 'megaCannon', isEnemy: false, step: -13 },
+    { command: 'megaCannon', isEnemy: true, step: 13 },
   ] as const)('moves $command shots by $step', ({ command, isEnemy, step }) => {
     const ship = new WhiteShip(isEnemy);
     const target = new NavyShip(!isEnemy);

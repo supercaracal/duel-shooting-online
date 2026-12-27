@@ -128,8 +128,8 @@ export class WhiteShip extends Ship {
   static readonly MAX_FUNNELS = 5;
   static readonly MEGA_CANNON_COOLDOWN = 250;
   static readonly MEGA_CANNON_DURATION = 29;
-  /** Slightly faster than the other shots of the ship. */
-  static readonly MEGA_CANNON_SPEED = 11;
+  /** Faster than the other shots of the ship. */
+  static readonly MEGA_CANNON_SPEED = 13;
 
   readonly color = 'white';
   readonly fireInterval = 8;
