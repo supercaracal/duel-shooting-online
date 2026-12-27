@@ -105,6 +105,11 @@ export class PlayerInput implements Pilot {
     return this.#held && this.#ship.isReady(this.#held.command) ? this.#held.command : null;
   }
 
+  /** Forgets a command that was given while the duel was paused. */
+  discardCommand(): void {
+    this.#command = null;
+  }
+
   stop(): void {
     this.#listeners.abort();
   }

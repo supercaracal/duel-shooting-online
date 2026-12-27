@@ -49,6 +49,7 @@ Every push to `master` deploys the demo, offline and training modes to GitHub Pa
 
 Hold an attack key, or keep pressing the field, to fire repeatedly. A ship stops moving when it attacks.
 Holding dodge repeats it too, about ten times a second.
+Esc pauses the offline and training modes.
 
 ### White Demon
 

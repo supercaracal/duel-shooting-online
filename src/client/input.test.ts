@@ -43,6 +43,16 @@ describe('PlayerInput', () => {
   const press = (init: KeyboardEventInit) =>
     document.dispatchEvent(new KeyboardEvent('keydown', { cancelable: true, ...init }));
 
+  it('forgets a discarded command, but not a held key', () => {
+    input = new PlayerInput(createShip('white', false), field);
+    press({ key: 'ArrowLeft' });
+    input.discardCommand();
+    expect(input.nextCommand()).toBeNull();
+    press({ key: 'ArrowUp' });
+    input.discardCommand();
+    expect(input.nextCommand()).toBe('attack');
+  });
+
   it('returns the last command once', () => {
     input = new PlayerInput(createShip('white', false), field);
     press({ key: 'ArrowUp' });

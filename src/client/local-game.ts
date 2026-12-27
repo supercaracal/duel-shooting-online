@@ -6,6 +6,7 @@ import { fitField } from './fit-field.ts';
 import { PlayerInput } from './input.ts';
 import { TICK_MSEC, runLoop } from './loop.ts';
 import { showManual } from './manual.ts';
+import { allowPause } from './pause.ts';
 import { chooseShip } from './ship-choice.ts';
 import { loadSounds } from './sound.ts';
 import { createBlackout, createOpening } from './sprites.ts';
@@ -91,9 +92,10 @@ function playDuel(
   setTimeout(() => {
     opening.hide();
     let ticks = 0;
+    const pause = input && allowPause(field, () => input.discardCommand());
     const loop = runLoop(
       () => {
-        if (duel.outcome) return;
+        if (duel.outcome || pause?.isActive) return;
         duel.tick();
         ticks += 1;
       },
@@ -102,6 +104,7 @@ function playDuel(
         if (!duel.outcome) return;
         view.showOutcome(duel.outcome);
         input?.stop();
+        pause?.stop();
         loop.stop();
         onEnd?.();
       },
