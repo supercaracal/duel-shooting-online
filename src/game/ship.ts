@@ -339,7 +339,7 @@ export class NavyShip extends Ship {
 export class OliveShip extends Ship {
   static readonly BURST_COOLDOWN = 250;
   /** Each row has one bullet from the ship and one from each funnel. */
-  static readonly BURST_ROWS = 5;
+  static readonly BURST_ROWS = 4;
   static readonly BURST_INTERVAL = 5;
   static readonly BURST_SPEED = 13;
 

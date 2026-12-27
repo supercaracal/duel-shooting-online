@@ -28,7 +28,7 @@ const hit = (ship: OliveShip, times: number) => {
 };
 
 describe('funnel attack', () => {
-  it('waits in the middle, and shoots five times with each funnel while F is repeated', () => {
+  it('waits in the middle, and shoots four times with each funnel while F is repeated', () => {
     const { ship, target, events, tick } = createSides();
     ship.execute('funnel', target);
     tick(80);
@@ -37,19 +37,19 @@ describe('funnel attack', () => {
     const starts = new Map<unknown, number>();
     for (let i = 0; i < 60; i += 1) {
       // Not after the last volley, or the funnels would leave again.
-      if (count(events, 'funnelAttack') < 5) ship.execute('funnel', target);
+      if (count(events, 'funnelAttack') < 4) ship.execute('funnel', target);
       tick(1);
       for (const bullet of ship.bullets) {
         if (!starts.has(bullet)) starts.set(bullet, bullet.top);
       }
     }
-    expect(starts.size).toBe(20);
+    expect(starts.size).toBe(16);
     for (const top of starts.values()) {
       expect(Math.abs(top + 15 - FIELD_HEIGHT / 2)).toBeLessThan(80);
     }
     tick(100);
     expect(ship.funnels.every(({ isStored }) => isStored)).toBe(true);
-    expect(target.hitPoint).toBe(80);
+    expect(target.hitPoint).toBe(84);
   });
 
   it('has to bring back funnels without ammo before the next attack', () => {
@@ -62,7 +62,7 @@ describe('funnel attack', () => {
     }
     expect(emptied.size).toBe(4);
     expect(count(events, 'funnelGo')).toBe(2);
-    expect(ship.funnels.every(({ ammo }) => ammo === 5)).toBe(true);
+    expect(ship.funnels.every(({ ammo }) => ammo === 4)).toBe(true);
   });
 
   it('does not get ammo back by switching modes on the way', () => {
@@ -74,7 +74,7 @@ describe('funnel attack', () => {
     ship.execute('guard', target);
     tick(3);
     ship.execute('funnel', target);
-    expect(ship.funnels.map(({ ammo }) => ammo)).toEqual([4, 4, 4, 4]);
+    expect(ship.funnels.map(({ ammo }) => ammo)).toEqual([3, 3, 3, 3]);
     expect(ship.funnels.every(({ isAttacking }) => isAttacking)).toBe(true);
   });
 
@@ -188,7 +188,7 @@ describe('guard', () => {
 });
 
 describe('full burst', () => {
-  it.each([false, true])('fires 25 bullets in five columns (upper ship: %s)', (isEnemy) => {
+  it.each([false, true])('fires 20 bullets in five columns (upper ship: %s)', (isEnemy) => {
     const { ship, target, events, tick } = createSides(isEnemy);
     target.left = 0;
     ship.execute('fullBurst', target);
@@ -198,7 +198,7 @@ describe('full burst', () => {
       tick(1);
       for (const bullet of ship.bullets) lefts.set(bullet, bullet.left);
     }
-    expect(lefts.size).toBe(25);
+    expect(lefts.size).toBe(20);
     const columns = [...new Set(lefts.values())].sort((a, b) => a - b);
     expect(columns).toEqual([240, 285, 330, 375, 420]);
     expect(count(events, 'megaCannon')).toBe(1);

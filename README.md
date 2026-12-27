@@ -98,7 +98,7 @@ Holding dodge repeats it too, about ten times a second.
 
 ![Olive Tank](assets/images/olive-tank.png)
 
-Only available in the training mode for now.
+Not available in the online mode yet.
 
 | Action     | Keyboard    | Mouse or Touch |
 |------------|-------------|----------------|
@@ -110,6 +110,6 @@ Only available in the training mode for now.
 | Guard      | B           | Upper right    |
 | Full Burst | M           | Lower center   |
 
-* Funnels: the first press sends them out. After that, each press makes them shoot, up to five times.
+* Funnels: the first press sends them out. After that, each press makes them shoot, up to four times.
 * Guard: raises a double barrier. Press again to put it away.
 * Full Burst: fires together with the funnels, and needs about four seconds between uses.

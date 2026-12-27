@@ -39,7 +39,7 @@ type Phase = 'stored' | 'attacking' | 'guarding' | 'bursting' | 'returning';
  */
 export class LivingFunnel {
   static readonly COUNT = FORMATION.length;
-  static readonly MAX_AMMO = 5;
+  static readonly MAX_AMMO = 4;
   /** Distance between the columns of the full burst. Too narrow for a ship to slip through. */
   static readonly BURST_GAP = 45;
 
