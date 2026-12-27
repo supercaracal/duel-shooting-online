@@ -31,9 +31,9 @@ const CONTROLS: Readonly<Record<ShipColor, Controls>> = {
     },
   },
   olive: {
-    keys: { ...COMMON_KEYS, arrowdown: 'wait', f: 'funnel', b: 'guard', m: 'fullBurst' },
+    keys: { ...COMMON_KEYS, arrowdown: 'wait', f: 'funnel', i: 'barrier', m: 'fullBurst' },
     areas: {
-      upper: ['funnel', 'attack', 'guard'],
+      upper: ['funnel', 'attack', 'barrier'],
       lower: ['stepLeft', 'fullBurst', 'stepRight'],
     },
   },

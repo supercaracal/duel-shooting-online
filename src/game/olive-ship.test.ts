@@ -71,7 +71,7 @@ describe('funnel attack', () => {
     tick(80);
     ship.execute('funnel', target);
     tick(10);
-    ship.execute('guard', target);
+    ship.execute('barrier', target);
     tick(3);
     ship.execute('funnel', target);
     expect(ship.funnels.map(({ ammo }) => ammo)).toEqual([4, 4, 4, 4]);
@@ -83,7 +83,7 @@ describe('funnel attack', () => {
     const lower = createSides(false);
     upper.ship.left = FIELD_WIDTH - SHIP_WIDTH - lower.ship.left;
     upper.target.left = FIELD_WIDTH - SHIP_WIDTH - lower.target.left;
-    for (const command of ['funnel', 'guard', 'funnel'] as const) {
+    for (const command of ['funnel', 'barrier', 'funnel'] as const) {
       for (const { ship, target } of [upper, lower]) {
         ship.reload = 0;
         ship.execute(command, target);
@@ -102,10 +102,10 @@ describe('funnel attack', () => {
   });
 });
 
-describe('guard', () => {
+describe('barrier', () => {
   it('raises the barrier only once the funnels are in place', () => {
     const { ship, target, events, tick } = createSides();
-    ship.execute('guard', target);
+    ship.execute('barrier', target);
     tick(5);
     expect(ship.barrier.isActive).toBe(false);
     tick(60);
@@ -117,7 +117,7 @@ describe('guard', () => {
 
   it('comes up even while the ship keeps changing direction', () => {
     const { ship, target, tick } = createSides();
-    ship.execute('guard', target);
+    ship.execute('barrier', target);
     for (let i = 0; i < 60; i += 1) {
       ship.left += i % 20 < 10 ? 10 : -10;
       tick(1);
@@ -127,7 +127,7 @@ describe('guard', () => {
 
   it('keeps the funnels beside the barrier while the ship moves', () => {
     const { ship, target, tick } = createSides();
-    ship.execute('guard', target);
+    ship.execute('barrier', target);
     tick(80);
     const offsets = () => ship.funnels.map(({ left }) => left - ship.left);
     const before = offsets();
@@ -144,7 +144,7 @@ describe('guard', () => {
     const { ship, target, tick } = createSides();
     ship.execute('funnel', target);
     tick(20);
-    ship.execute('guard', target);
+    ship.execute('barrier', target);
     tick(60);
     expect(ship.barrier.isActive).toBe(true);
     ship.execute('funnel', target);
@@ -157,7 +157,7 @@ describe('guard', () => {
 
   it('takes twice as many hits as Red Comet, then has to recover fully', () => {
     const { ship, target, tick } = createSides();
-    ship.execute('guard', target);
+    ship.execute('barrier', target);
     tick(65);
     hit(ship, 9);
     expect(ship.barrier.isActive).toBe(true);
@@ -166,21 +166,21 @@ describe('guard', () => {
     expect(ship.barrier.isActive).toBe(false);
     hit(ship, 1);
     tick(245);
-    ship.execute('guard', target);
+    ship.execute('barrier', target);
     expect(ship.isGuarding).toBe(false);
     tick(10);
-    ship.execute('guard', target);
+    ship.execute('barrier', target);
     expect(ship.isGuarding).toBe(true);
   });
 
   it('keeps its damage when it is put away and raised again', () => {
     const { ship, target, tick } = createSides();
-    ship.execute('guard', target);
+    ship.execute('barrier', target);
     tick(65);
     hit(ship, 5);
-    ship.execute('guard', target);
+    ship.execute('barrier', target);
     expect(ship.barrier.isActive).toBe(false);
-    ship.execute('guard', target);
+    ship.execute('barrier', target);
     tick(65);
     expect(ship.barrier.isActive).toBe(true);
     expect(ship.barrier.strength).toBe(20);
@@ -218,15 +218,15 @@ describe('full burst', () => {
     expect(count(events, 'funnelGo')).toBe(2);
   });
 
-  it('can start from the other modes, and be given up for the guard only', () => {
+  it('can start from the other modes, and be given up for the barrier only', () => {
     const { ship, target, tick } = createSides();
-    ship.execute('guard', target);
+    ship.execute('barrier', target);
     tick(65);
     ship.execute('fullBurst', target);
     expect(ship.barrier.isActive).toBe(false);
     ship.execute('funnel', target);
     expect(ship.isBursting).toBe(true);
-    ship.execute('guard', target);
+    ship.execute('barrier', target);
     expect(ship.isBursting).toBe(false);
     tick(65);
     expect(ship.barrier.isActive).toBe(true);

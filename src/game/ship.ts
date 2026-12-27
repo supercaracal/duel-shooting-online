@@ -409,7 +409,7 @@ export class OliveShip extends Ship {
       case 'funnel':
         this.#useFunnels();
         break;
-      case 'guard':
+      case 'barrier':
         if (this.isGuarding) this.#stopGuarding();
         else this.#startGuarding();
         break;
