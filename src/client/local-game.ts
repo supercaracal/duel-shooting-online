@@ -5,6 +5,7 @@ import { FieldView } from './field-view.ts';
 import { fitField } from './fit-field.ts';
 import { PlayerInput } from './input.ts';
 import { TICK_MSEC, runLoop } from './loop.ts';
+import { showManual } from './manual.ts';
 import { chooseShip } from './ship-choice.ts';
 import { loadSounds } from './sound.ts';
 import { createBlackout, createOpening } from './sprites.ts';
@@ -76,6 +77,7 @@ function playDuel(
     if (!source.isEnemy) playSound(event.type);
     if (event.type === 'avoid') view.showAfterimages(source, event.fromLeft, event.toLeft);
   };
+  showManual(colors.ship);
   const ship = createShip(colors.ship, false, onShipEvent);
   const enemy = createShip(colors.enemy, true, onShipEvent);
   const input = mode === 'demo' ? null : new PlayerInput(ship, field);

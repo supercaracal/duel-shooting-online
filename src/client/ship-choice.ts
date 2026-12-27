@@ -1,4 +1,5 @@
 import { type ShipColor, createShip } from '../game/ship.ts';
+import { showManual } from './manual.ts';
 import { createShipButton, createShipChoice } from './sprites.ts';
 
 const SHIPS: readonly (readonly [ShipColor, string])[] = [
@@ -12,6 +13,7 @@ const SHIPS: readonly (readonly [ShipColor, string])[] = [
 export function chooseShip(field: HTMLElement, onChoose: (color: ShipColor) => void): void {
   const buttons = SHIPS.map(([color, name]) => {
     const button = createShipButton(createShip(color, false), name);
+    button.addEventListener('focus', () => showManual(color));
     button.addEventListener('click', () => {
       root.remove();
       onChoose(color);
