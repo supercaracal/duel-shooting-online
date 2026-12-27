@@ -59,7 +59,7 @@ function playDuel(
     if (!source.isEnemy) playSound(event.type);
     if (event.type === 'avoid') view.showAfterimages(source, event.fromLeft, event.toLeft);
   };
-  const colors = { ...pickShipColors(Math.random), ...requestedColors() };
+  const colors = { ...pickShipColors(Math.random, { isDemo }), ...requestedColors() };
   const ship = createShip(colors.ship, false, onShipEvent);
   const enemy = createShip(colors.enemy, true, onShipEvent);
   const input = isDemo ? null : new PlayerInput(ship, field);

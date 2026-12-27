@@ -3,8 +3,8 @@ export type Random = () => number;
 
 const percent = (random: Random): number => Math.floor(random() * 100);
 
-export function pick<T>(random: Random, items: readonly [T, T, T]): T {
-  return items[(percent(random) % 3) as 0 | 1 | 2];
+export function pick<T>(random: Random, items: readonly [T, ...T[]]): T {
+  return items[percent(random) % items.length] ?? items[0];
 }
 
 export function randomBelow(random: Random, max: number): number {

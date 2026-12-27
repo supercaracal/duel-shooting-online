@@ -51,8 +51,15 @@ export class Duel {
   }
 }
 
-export function pickShipColors(random: Random): { ship: ShipColor; enemy: ShipColor } {
-  const colors = ['white', 'red', 'navy'] as const;
+const PLAYABLE_COLORS = ['white', 'red', 'navy'] as const;
+/** Olive Tank is a hidden ship for now, which only shows up in the demo. */
+const DEMO_COLORS = [...PLAYABLE_COLORS, 'olive'] as const;
+
+export function pickShipColors(
+  random: Random,
+  { isDemo }: { isDemo: boolean },
+): { ship: ShipColor; enemy: ShipColor } {
+  const colors = isDemo ? DEMO_COLORS : PLAYABLE_COLORS;
   const ship = pick(random, colors);
   let enemy = pick(random, colors);
   while (enemy === ship) enemy = pick(random, colors);
