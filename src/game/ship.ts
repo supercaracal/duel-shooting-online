@@ -128,6 +128,8 @@ export class WhiteShip extends Ship {
   static readonly MAX_FUNNELS = 5;
   static readonly MEGA_CANNON_COOLDOWN = 250;
   static readonly MEGA_CANNON_DURATION = 29;
+  /** Slightly faster than the other shots of the ship. */
+  static readonly MEGA_CANNON_SPEED = 11;
 
   readonly color = 'white';
   readonly fireInterval = 8;
@@ -139,7 +141,9 @@ export class WhiteShip extends Ship {
     if (this.megaCannonCooldown > 0) this.megaCannonCooldown -= 1;
     if (this.#megaCannonRemaining > 0) {
       if (this.#megaCannonRemaining % 3 === 0) {
-        for (const offset of [0, 30, 60]) this.#shoot(this.muzzleTop, this.left + offset);
+        for (const offset of [0, 30, 60]) {
+          this.#shoot(this.muzzleTop, this.left + offset, WhiteShip.MEGA_CANNON_SPEED);
+        }
       }
       this.#megaCannonRemaining -= 1;
     }
@@ -175,8 +179,8 @@ export class WhiteShip extends Ship {
     }
   }
 
-  #shoot(top: number, left: number): void {
-    this.bullets.push(new LinearBullet(top, left, this.isEnemy));
+  #shoot(top: number, left: number, speed?: number): void {
+    this.bullets.push(new LinearBullet(top, left, this.isEnemy, speed));
   }
 }
 
