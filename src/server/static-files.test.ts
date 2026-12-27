@@ -29,7 +29,13 @@ afterAll(async () => {
 
 /** Unlike fetch, this sends the path as it is, without resolving "..". */
 function get(path: string, headers: Record<string, string> = {}, method = 'GET') {
-  return new Promise<{ status?: number; type?: string; range?: string; body: string }>(
+  return new Promise<{
+    status?: number;
+    type?: string;
+    range?: string;
+    cache?: string;
+    body: string;
+  }>(
     (resolve, reject) => {
       const req = request({ host: '127.0.0.1', port, path, headers, method, agent: false });
       req.on('error', reject);
@@ -40,6 +46,7 @@ function get(path: string, headers: Record<string, string> = {}, method = 'GET')
           status: res.statusCode,
           type: res.headers['content-type'],
           range: res.headers['content-range'],
+          cache: res.headers['cache-control'],
           body,
         });
       });
@@ -67,6 +74,13 @@ it.each(['/missing.html', '/assets', '/../secret.html', '/%2e%2e/secret.html', '
   },
 );
 
+it('lets browsers keep only the files with hashed names', async () => {
+  const cache = 'public, max-age=31536000, immutable';
+  expect(await get('/assets/main.js')).toMatchObject({ status: 200, cache });
+  expect(await get('/')).toMatchObject({ status: 200, cache: undefined });
+  expect(await get('/assets/missing.js')).toMatchObject({ status: 404, cache: undefined });
+});
+
 it('rejects other methods', async () => {
   expect(await get('/', {}, 'POST')).toMatchObject({ status: 405 });
 });
@@ -82,6 +96,7 @@ it.each([
     status: 206,
     type: 'audio/mpeg',
     range: contentRange,
+    cache: 'public, max-age=31536000, immutable',
     body,
   });
 });

@@ -31,7 +31,14 @@ export function serveFiles(directory: string): RequestListener {
     }
 
     const { body, type } = file;
-    const headers = { 'Content-Type': type, 'Accept-Ranges': 'bytes' };
+    const headers = {
+      'Content-Type': type,
+      'Accept-Ranges': 'bytes',
+      // The build puts a hash of the content in these names, so a URL never changes its content.
+      ...(path.startsWith('/assets/') && {
+        'Cache-Control': 'public, max-age=31536000, immutable',
+      }),
+    };
     // Without ETags, the condition in If-Range never holds, so the whole file is sent.
     const isWhole = req.method === 'HEAD' || req.headers['if-range'] !== undefined;
     const range = isWhole ? undefined : parseRange(req.headers.range, body.length);
