@@ -64,7 +64,7 @@ class ShipView {
   readonly #bullets: ElementPool<Bullet>;
   readonly #funnels: ElementPool<SliderFunnel | CircleFunnel>;
   readonly #gauge: HTMLElement;
-  /** Only for Olive Tank, which has two cooldowns. */
+  /** Only for Olive Tank, which has two gauges. */
   readonly #burstGauge = createGauge('#ff0099');
   readonly #barrier = createBarrier();
   readonly #outerBarrier = createBarrier();
@@ -107,7 +107,7 @@ class ShipView {
       this.#renderGauge(ship.megaCannonCooldown / WhiteShip.MEGA_CANNON_COOLDOWN);
     } else if (ship instanceof RedShip) {
       this.#funnels.render(ship.funnels);
-      this.#renderGauge(ship.barrier.cooldown / Barrier.COOLDOWN);
+      this.#renderGauge(1 - ship.barrier.height / Barrier.FULL_HEIGHT);
       this.#renderBarrier(ship);
       this.#renderDefences(ship);
     } else if (ship instanceof OliveShip) {

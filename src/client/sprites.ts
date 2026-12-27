@@ -176,7 +176,7 @@ export function createFunnel(kind: keyof typeof FUNNEL_COLORS, isEnemy: boolean)
   );
 }
 
-/** Shows how much of a cooldown is left. */
+/** Shows how much of a cooldown is left, or how much of a barrier is missing. */
 export function createGauge(color: string): HTMLElement {
   return createDiv({
     position: 'absolute',

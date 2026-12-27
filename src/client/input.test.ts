@@ -51,11 +51,14 @@ describe('PlayerInput', () => {
     expect(input.nextCommand()).toBeNull();
   });
 
-  it('does not switch the guard on and off while the key is held', () => {
-    input = new PlayerInput(createShip('olive', false), field);
-    press({ key: 'b' });
-    expect(input.nextCommand()).toBe('guard');
-    press({ key: 'b', repeat: true });
+  it.each([
+    ['red', 'i', 'barrier'],
+    ['olive', 'b', 'guard'],
+  ] as const)('does not switch the barrier of %s on and off while the key is held', (color, key, command) => {
+    input = new PlayerInput(createShip(color, false), field);
+    press({ key });
+    expect(input.nextCommand()).toBe(command);
+    press({ key, repeat: true });
     expect(input.nextCommand()).toBeNull();
   });
 

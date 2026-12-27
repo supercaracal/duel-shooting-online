@@ -1,29 +1,40 @@
 import type { Bullet } from './bullet.ts';
 import { BULLET_SIZE, FIELD_HEIGHT } from './field.ts';
 
-/** Red Comet's I-Field. It gets thinner with every hit and has to cool down once broken. */
+/**
+ * Red Comet's I-Field. It gets thinner with every hit. It can be put away at any time, but keeps its
+ * damage, and recovers only while it is away.
+ */
 export class Barrier {
-  static readonly COOLDOWN = 250;
   static readonly FULL_HEIGHT = 20;
+  /** Ticks to recover from nothing. */
+  static readonly RECOVERY_TICKS = 250;
 
   isActive = false;
   height = Barrier.FULL_HEIGHT;
-  cooldown = 0;
+  /** Once broken, it cannot be used until it has fully recovered. */
+  isBroken = false;
 
   get isReady(): boolean {
-    return !this.isActive && this.cooldown === 0;
+    return !this.isActive && !this.isBroken;
   }
 
   /** Returns true when it was actually raised. */
   raise(): boolean {
     if (!this.isReady) return false;
-    this.height = Barrier.FULL_HEIGHT;
     this.isActive = true;
     return true;
   }
 
+  lower(): void {
+    this.isActive = false;
+  }
+
   tick(): void {
-    if (this.cooldown > 0) this.cooldown -= 1;
+    if (this.isActive) return;
+    const step = Barrier.FULL_HEIGHT / Barrier.RECOVERY_TICKS;
+    this.height = Math.min(this.height + step, Barrier.FULL_HEIGHT);
+    if (this.height === Barrier.FULL_HEIGHT) this.isBroken = false;
   }
 
   receive(bullet: Bullet, verticalStep: number, shipLeft: number): boolean {
@@ -33,26 +44,26 @@ export class Barrier {
     // It sticks out by 5px on both sides of the ship.
     const isCovered = bullet.left > shipLeft - 5 - BULLET_SIZE && bullet.left < shipLeft + 95;
     if (!isReached || !isCovered) return false;
-    this.height -= bullet.barrierDamage;
-    if (this.height <= 0) {
+    this.height = Math.max(this.height - bullet.barrierDamage, 0);
+    if (this.height === 0) {
       this.isActive = false;
-      this.cooldown = Barrier.COOLDOWN;
+      this.isBroken = true;
     }
     return true;
   }
 }
 
 /**
- * Olive Tank's barrier: two layers, each as strong as the one of Red Comet. It can be put away at
- * any time, but keeps its damage, and recovers only while it is allowed to rest.
+ * Olive Tank's barrier: two layers, each as strong as the one of Red Comet. It recovers in the
+ * same way, but only while it is allowed to rest.
  */
 export class DoubleBarrier {
   static readonly LAYER_HEIGHT = Barrier.FULL_HEIGHT;
   static readonly FULL_STRENGTH = DoubleBarrier.LAYER_HEIGHT * 2;
   /** Distance between the two layers. */
   static readonly LAYER_GAP = 28;
-  /** Recovers from nothing in the time that Red Comet has to wait. */
-  static readonly RECOVERY = DoubleBarrier.FULL_STRENGTH / Barrier.COOLDOWN;
+  /** Recovers from nothing in the same time as the one of Red Comet. */
+  static readonly RECOVERY = DoubleBarrier.FULL_STRENGTH / Barrier.RECOVERY_TICKS;
 
   isActive = false;
   strength = DoubleBarrier.FULL_STRENGTH;

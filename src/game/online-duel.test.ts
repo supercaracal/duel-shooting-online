@@ -63,7 +63,7 @@ describe('OnlineDuel', () => {
         left: 100,
         reload: 0,
         red: {
-          barrier: { isActive: false, height: 20, cooldown: 0 },
+          barrier: { isActive: false, height: 20, isBroken: false },
           funnels: [],
           dodgeCooldown: 0,
         },
@@ -85,7 +85,7 @@ describe('OnlineDuel', () => {
       left: pilot.left,
       reload: 0,
       red: {
-        barrier: { isActive: false, height: 20, cooldown: 0 },
+        barrier: { isActive: false, height: 20, isBroken: false },
         funnels: [{ ...own }],
         dodgeCooldown: 0,
       },
@@ -126,7 +126,7 @@ describe('OnlineDuel', () => {
   it('follows the dodge interval of the opponent', () => {
     const { duel, enemy } = createSide('white', 'red', () => null);
     const dodge = (left: number, dodgeCooldown: number) => {
-      const barrier = { isActive: false, height: 20, cooldown: 0 };
+      const barrier = { isActive: false, height: 20, isBroken: false };
       const red = { barrier, funnels: [], dodgeCooldown };
       duel.receive({ command: 'avoidLeft', state: { hitPoint: 100, left, reload: 0, red } });
     };
@@ -136,6 +136,24 @@ describe('OnlineDuel', () => {
     // The opponent's own ship was not ready for this one.
     dodge(320, 5);
     expect(enemy.left).toBe(mirror(320));
+  });
+
+  it('shows the opponent a barrier that is put away and raised again', () => {
+    const a = createSide('red', 'white', () => 'barrier');
+    const b = createSide('white', 'red', () => null);
+    const step = () => {
+      a.duel.tick();
+      for (const action of a.sent.splice(0)) b.duel.receive(action);
+      return [a.ship, b.enemy].map((ship) => (ship as RedShip).barrier);
+    };
+    for (const barrier of step()) expect(barrier).toMatchObject({ isActive: true, height: 20 });
+    // Only the owner of the ship knows about this hit.
+    a.ship.receive(new LinearBullet(370, a.ship.left + 30, true), 10);
+    for (const barrier of step()) expect(barrier).toMatchObject({ isActive: false, height: 16 });
+    const [own, seen] = step();
+    expect(own?.isActive).toBe(true);
+    expect(own?.height).toBeGreaterThan(16);
+    expect(seen).toMatchObject({ isActive: true, height: own?.height });
   });
 
   it('does not correct the position during a move', () => {

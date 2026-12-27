@@ -17,8 +17,8 @@ export const COMMANDS = [
   'attack8',
   'funnel',
   'megaCannon',
+  // Raise the barrier of Red Comet or Olive Tank, or put it away.
   'barrier',
-  // Raises the barrier of Olive Tank, or puts it away.
   'guard',
   'fullBurst',
   // The ship picks the safer side by itself. The other two say which side it picked.
@@ -41,8 +41,8 @@ export function isFire(command: Command): command is FireCommand {
 }
 
 /** Commands that undo themselves when given twice, so holding a key must not repeat them. */
-export function isToggle(command: Command): command is 'guard' {
-  return command === 'guard';
+export function isToggle(command: Command): command is 'barrier' | 'guard' {
+  return command === 'barrier' || command === 'guard';
 }
 
 /** Commands that share the dodge interval of Red Comet. */

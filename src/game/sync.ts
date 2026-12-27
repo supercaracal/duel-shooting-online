@@ -20,7 +20,7 @@ export interface ShipState {
   reload: number;
   white?: { megaCannonCooldown: number };
   red?: {
-    barrier: { isActive: boolean; height: number; cooldown: number };
+    barrier: { isActive: boolean; height: number; isBroken: boolean };
     funnels: FunnelState[];
     dodgeCooldown: number;
   };
@@ -43,7 +43,7 @@ export function captureState(ship: Ship): ShipState {
     return { hitPoint, left, reload, white: { megaCannonCooldown: ship.megaCannonCooldown } };
   }
   if (ship instanceof RedShip) {
-    const { isActive, height, cooldown } = ship.barrier;
+    const { isActive, height, isBroken } = ship.barrier;
     const funnels = ship.funnels.map(({ top, left, centerLeft, theta }) => ({
       top,
       left,
@@ -51,7 +51,7 @@ export function captureState(ship: Ship): ShipState {
       theta,
     }));
     const { dodgeCooldown } = ship;
-    const red = { barrier: { isActive, height, cooldown }, funnels, dodgeCooldown };
+    const red = { barrier: { isActive, height, isBroken }, funnels, dodgeCooldown };
     return { hitPoint, left, reload, red };
   }
   return { hitPoint, left, reload };
