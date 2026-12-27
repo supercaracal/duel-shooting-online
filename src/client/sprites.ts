@@ -33,7 +33,12 @@ const SHIP_COLORS: Readonly<Record<ShipColor, string>> = {
   white: '#ffffff',
   red: '#ff5555',
   navy: '#0f0f3f',
+  olive: '#808000',
 };
+
+/** Olive hardly stands out from the background without a brighter glow. */
+const OLIVE_GLOW = '#d8d860';
+const OLIVE_FUNNEL_GLOW = '#f0d49a';
 
 export interface ShipElement {
   root: HTMLElement;
@@ -72,7 +77,7 @@ export function createShip({ color: shipColor, isEnemy, hitPoint }: Ship): ShipE
   const setGlow = (size: number, glowColor: string): void => {
     for (const part of [body, nose]) part.style.boxShadow = `0 0 ${size}px ${glowColor}`;
   };
-  setGlow(isEnemy ? 30 : 10, color);
+  setGlow(isEnemy ? 30 : 10, shipColor === 'olive' ? OLIVE_GLOW : color);
   return {
     root,
     setHitPoint: (value) => {
@@ -88,14 +93,15 @@ export function createAfterimage(ship: Ship): HTMLElement {
   return root;
 }
 
-function bulletColor(bullet: Bullet): string {
+function bulletColor(bullet: Bullet, shipColor: ShipColor): string {
+  if (shipColor === 'olive') return '#65bbe9';
   if (bullet instanceof HomingBullet) return '#ff55ff';
   if (bullet instanceof BezierBullet) return '#ffff33';
   return '#55ff55';
 }
 
-export function createBullet(bullet: Bullet): HTMLElement {
-  const color = bulletColor(bullet);
+export function createBullet(bullet: Bullet, shipColor: ShipColor): HTMLElement {
+  const color = bulletColor(bullet, shipColor);
   const core = createDiv({
     width: '20px',
     height: '20px',
@@ -107,9 +113,17 @@ export function createBullet(bullet: Bullet): HTMLElement {
   return createDiv({ position: 'absolute', zIndex: '6', width: '30px', height: '30px' }, core);
 }
 
-export function createFunnel(kind: 'slider' | 'circle' | 'defence', isEnemy: boolean): HTMLElement {
-  const color = kind === 'slider' ? '#9999ff' : '#ff9900';
-  const common: Style = { backgroundColor: color, boxShadow: `0 0 10px ${color}` };
+const FUNNEL_COLORS = {
+  slider: { color: '#9999ff', glow: '#9999ff' },
+  circle: { color: '#ff9900', glow: '#ff9900' },
+  defence: { color: '#ff9900', glow: '#ff9900' },
+  living: { color: '#877348', glow: OLIVE_FUNNEL_GLOW },
+} as const;
+
+/** The barrel points down for the enemy, and up otherwise. */
+export function createFunnel(kind: keyof typeof FUNNEL_COLORS, isEnemy: boolean): HTMLElement {
+  const { color, glow } = FUNNEL_COLORS[kind];
+  const common: Style = { backgroundColor: color, boxShadow: `0 0 10px ${glow}` };
   const barrel = createDiv({
     ...common,
     width: '6px',

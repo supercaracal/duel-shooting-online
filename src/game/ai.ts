@@ -1,7 +1,14 @@
 import { type AimedAttack, type Command, type Pilot, isFire } from './command.ts';
 import { AREA_COUNT, AREA_WIDTH, FIELD_HEIGHT } from './field.ts';
 import { type Random, oneIn, pick, randomBelow } from './random.ts';
-import { type NavyShip, type RedShip, SHIP_WIDTH, type Ship, type WhiteShip } from './ship.ts';
+import {
+  type NavyShip,
+  type OliveShip,
+  type RedShip,
+  SHIP_WIDTH,
+  type Ship,
+  type WhiteShip,
+} from './ship.ts';
 
 const areaOf = (ship: Ship): number => Math.floor((ship.left + SHIP_WIDTH / 2) / AREA_WIDTH);
 
@@ -24,7 +31,7 @@ abstract class AI<T extends Ship> implements Pilot {
   }
 
   nextCommand(): Command | null {
-    this.#ticksWithoutFire += 1;
+    this.#ticksWithoutFire = this.canFire ? this.#ticksWithoutFire + 1 : 0;
     if (this.#wait > 0) {
       this.#wait -= 1;
       return null;
@@ -34,6 +41,11 @@ abstract class AI<T extends Ship> implements Pilot {
     const command = this.decide(isOverdue ? 'attack' : this.#recommend());
     if (isFire(command)) this.#ticksWithoutFire = 0;
     return command;
+  }
+
+  /** While false, there is no reason to stop dodging for a shot. */
+  protected get canFire(): boolean {
+    return true;
   }
 
   protected abstract decide(recommended: Command): Command;
@@ -142,8 +154,35 @@ export class NavyAI extends AI<NavyShip> {
   }
 }
 
+export class OliveAI extends AI<OliveShip> {
+  protected readonly maxWait = 3;
+
+  protected override get canFire(): boolean {
+    return !this.ship.isGuarding && !this.ship.isBursting;
+  }
+
+  protected decide(recommended: Command): Command {
+    const { barrier, isGuarding, isBursting, burstCooldown, canLaunchFunnels, funnels } = this.ship;
+    if (isBursting) return recommended === 'attack' ? 'wait' : recommended;
+    const threats = this.enemy.bullets.filter(
+      ({ top, left, landingLeft }) =>
+        this.ship.distanceTo(top) < 250 &&
+        Math.abs((landingLeft ?? left) + 15 - (this.ship.left + SHIP_WIDTH / 2)) < SHIP_WIDTH,
+    ).length;
+    if (isGuarding) {
+      if (threats === 0) return canLaunchFunnels ? 'funnel' : 'guard';
+      return recommended === 'attack' ? 'wait' : recommended;
+    }
+    if (threats >= 3 && !barrier.isBroken && barrier.strength > 10) return 'guard';
+    if (recommended !== 'attack') return recommended;
+    const distance = Math.abs(areaOf(this.enemy) - areaOf(this.ship));
+    if (burstCooldown === 0 && distance < 3) return 'fullBurst';
+    return canLaunchFunnels || funnels.some(({ canShoot }) => canShoot) ? 'funnel' : 'attack';
+  }
+}
+
 export function createAI(
-  ship: WhiteShip | RedShip | NavyShip,
+  ship: WhiteShip | RedShip | NavyShip | OliveShip,
   enemy: Ship,
   random: Random,
 ): Pilot {
@@ -154,5 +193,7 @@ export function createAI(
       return new RedAI(ship, enemy, random);
     case 'navy':
       return new NavyAI(ship, enemy, random);
+    case 'olive':
+      return new OliveAI(ship, enemy, random);
   }
 }

@@ -1,4 +1,4 @@
-import { BULLET_SIZE, FIELD_HEIGHT } from './field.ts';
+import { BULLET_SIZE, FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
 
 export interface Target {
   readonly left: number;
@@ -114,5 +114,32 @@ export class BezierBullet extends Bullet {
     this.top = this.#startTop + (this.#topStep * count * count) / BezierBullet.DURATION;
     this.left = linearLeft + ((this.#targetLeft - linearLeft) * count) / BezierBullet.DURATION;
     return true;
+  }
+}
+
+/** Flies straight, and diagonally if need be, to where the target was when it was fired. */
+export class AimedBullet extends Bullet {
+  static readonly SPEED = 10;
+
+  readonly landingLeft: number;
+  readonly #topStep: number;
+  readonly #leftStep: number;
+
+  constructor(start: { top: number; left: number }, targetLeft: number, isFalling: boolean) {
+    super(start.top, start.left, isFalling);
+    // Around the middle of a ship, whose center is 30px to the right of its left edge for a bullet.
+    const height = (isFalling ? FIELD_HEIGHT - BULLET_SIZE - 45 : 45) - start.top;
+    const width = targetLeft + 30 - start.left;
+    const distance = Math.hypot(height, width);
+    this.landingLeft = targetLeft + 30;
+    this.#topStep = (height / distance) * AimedBullet.SPEED;
+    this.#leftStep = (width / distance) * AimedBullet.SPEED;
+  }
+
+  move(target: Target): boolean {
+    if (target.receive(this, this.#topStep)) return false;
+    this.top += this.#topStep;
+    this.left += this.#leftStep;
+    return this.left > -BULLET_SIZE && this.left < FIELD_WIDTH;
   }
 }

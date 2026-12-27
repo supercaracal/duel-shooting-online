@@ -97,6 +97,9 @@ export function parseAction(data: unknown, color: ShipColor): ShipAction | null 
       const red = parseRed(state.red);
       return red && { command, state: { hitPoint, left, reload, red } };
     }
+    case 'olive':
+      // Not available online yet, because its funnels and barrier are not synchronized.
+      return null;
     case 'navy':
       return { command, state: { hitPoint, left, reload } };
   }
