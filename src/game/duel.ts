@@ -51,17 +51,16 @@ export class Duel {
   }
 }
 
-const PLAYABLE_COLORS = ['white', 'red', 'navy'] as const;
-/** Olive Tank is not in the offline mode yet. In the training mode, the player chooses the ship. */
-const DEMO_COLORS = [...PLAYABLE_COLORS, 'olive'] as const;
+const COLORS = ['white', 'red', 'navy', 'olive'] as const;
 
-export function pickShipColors(
-  random: Random,
-  { isDemo }: { isDemo: boolean },
-): { ship: ShipColor; enemy: ShipColor } {
-  const colors = isDemo ? DEMO_COLORS : PLAYABLE_COLORS;
-  const ship = pick(random, colors);
-  let enemy = pick(random, colors);
-  while (enemy === ship) enemy = pick(random, colors);
-  return { ship, enemy };
+/** Picks a ship other than the given one. */
+export function pickEnemyColor(random: Random, ship: ShipColor): ShipColor {
+  let enemy = pick(random, COLORS);
+  while (enemy === ship) enemy = pick(random, COLORS);
+  return enemy;
+}
+
+export function pickShipColors(random: Random): { ship: ShipColor; enemy: ShipColor } {
+  const ship = pick(random, COLORS);
+  return { ship, enemy: pickEnemyColor(random, ship) };
 }

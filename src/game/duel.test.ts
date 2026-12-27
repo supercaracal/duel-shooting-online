@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Pilot } from './command.ts';
-import { Duel, pickShipColors } from './duel.ts';
+import { Duel, pickEnemyColor, pickShipColors } from './duel.ts';
 import { NavyShip, WhiteShip } from './ship.ts';
 import { createRandom } from './testing.ts';
 
@@ -30,22 +30,21 @@ describe('Duel', () => {
 });
 
 describe('pickShipColors', () => {
-  const pickMany = (isDemo: boolean) => {
+  it('picks two different ships and gives every ship a fair share', () => {
     const random = createRandom(1);
-    return Array.from({ length: 1000 }, () => pickShipColors(random, { isDemo }));
-  };
-
-  it('picks two different ships', () => {
-    for (const { ship, enemy } of [...pickMany(false), ...pickMany(true)]) {
+    const count = new Map<string, number>();
+    for (let i = 0; i < 1000; i += 1) {
+      const { ship, enemy } = pickShipColors(random);
       expect(ship).not.toBe(enemy);
+      for (const color of [ship, enemy]) count.set(color, (count.get(color) ?? 0) + 1);
     }
+    expect(count.size).toBe(4);
+    for (const times of count.values()) expect(Math.abs(times - 500)).toBeLessThan(75);
   });
+});
 
-  it('shows the hidden ship in half of the demo duels, but never to a player', () => {
-    const count = (isDemo: boolean) =>
-      pickMany(isDemo).filter(({ ship, enemy }) => ship === 'olive' || enemy === 'olive').length;
-    expect(count(false)).toBe(0);
-    expect(count(true)).toBeGreaterThan(450);
-    expect(count(true)).toBeLessThan(550);
-  });
+it('picks any of the other three ships as the enemy', () => {
+  const random = createRandom(1);
+  const enemies = Array.from({ length: 100 }, () => pickEnemyColor(random, 'olive'));
+  expect([...new Set(enemies)].sort()).toEqual(['navy', 'red', 'white']);
 });

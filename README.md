@@ -98,7 +98,7 @@ Holding dodge repeats it too, about ten times a second.
 
 ![Olive Tank](assets/images/olive-tank.png)
 
-Only available in the training mode for now.
+Not available in the online mode yet.
 
 | Action     | Keyboard    | Mouse or Touch |
 |------------|-------------|----------------|

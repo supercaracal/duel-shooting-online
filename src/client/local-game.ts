@@ -1,5 +1,5 @@
 import { DefensiveRedAI, createAI } from '../game/ai.ts';
-import { Duel, pickShipColors } from '../game/duel.ts';
+import { Duel, pickEnemyColor, pickShipColors } from '../game/duel.ts';
 import { type ShipColor, type ShipEventListener, createShip } from '../game/ship.ts';
 import { FieldView } from './field-view.ts';
 import { fitField } from './fit-field.ts';
@@ -17,22 +17,20 @@ const OUTCOME_MSEC = 5000;
 type Mode = 'demo' | 'offline' | 'training';
 
 /**
- * Starts a duel against an AI, or an endless series of duels between two AIs in the demo.
- * In the training mode, the player chooses a ship first, and the enemy only defends itself.
+ * Lets the player choose a ship for a duel against an AI, which only defends itself in the training
+ * mode. The demo is an endless series of duels between two AIs instead.
  */
 export function startLocalGame(mode: Mode): void {
   const field = document.querySelector<HTMLElement>('#field');
   if (!field) throw new Error('#field is missing');
   fitField(field);
   const playSound = loadSounds();
-  if (mode === 'training') {
-    chooseShip(field, (ship) => playDuel(field, playSound, { mode, colors: { ship, enemy: 'red' } }));
-    return;
-  }
-  const isDemo = mode === 'demo';
-  const pickColors = () => ({ ...pickShipColors(Math.random, { isDemo }), ...requestedColors() });
-  if (!isDemo) {
-    playDuel(field, playSound, { mode, colors: pickColors() });
+  if (mode !== 'demo') {
+    const start = (ship: ShipColor): void => {
+      const enemy = mode === 'training' ? 'red' : pickEnemyColor(Math.random, ship);
+      playDuel(field, playSound, { mode, colors: { ship, enemy, ...requestedEnemy(mode) } });
+    };
+    chooseShip(field, start);
     return;
   }
 
@@ -42,7 +40,7 @@ export function startLocalGame(mode: Mode): void {
     field.replaceChildren(...initialChildren);
     playDuel(field, playSound, {
       mode,
-      colors: pickColors(),
+      colors: pickShipColors(Math.random),
       onEnd: () => {
         setTimeout(() => field.append(createBlackout(playNext)), OUTCOME_MSEC);
       },
@@ -51,15 +49,12 @@ export function startLocalGame(mode: Mode): void {
   playNext();
 }
 
-/** For development only: offline.html?ship=olive&enemy=red chooses the ships. */
-function requestedColors(): { ship?: ShipColor; enemy?: ShipColor } {
-  if (!import.meta.env.DEV) return {};
-  const query = new URLSearchParams(location.search);
-  const find = (name: string) =>
-    (['white', 'red', 'navy', 'olive'] as const).find((color) => color === query.get(name));
-  const ship = find('ship');
-  const enemy = find('enemy');
-  return { ...(ship && { ship }), ...(enemy && { enemy }) };
+/** For development only: offline.html?enemy=olive chooses the enemy. */
+function requestedEnemy(mode: Mode): { enemy?: ShipColor } {
+  if (!import.meta.env.DEV || mode !== 'offline') return {};
+  const name = new URLSearchParams(location.search).get('enemy');
+  const enemy = (['white', 'red', 'navy', 'olive'] as const).find((color) => color === name);
+  return enemy ? { enemy } : {};
 }
 
 function playDuel(
