@@ -1,15 +1,16 @@
 import { type Socket, io } from 'socket.io-client';
 import type { Outcome } from '../game/duel.ts';
 import { OnlineDuel } from '../game/online-duel.ts';
-import { type ShipEventListener, createShip } from '../game/ship.ts';
+import { type ShipColor, type ShipEventListener, createShip } from '../game/ship.ts';
 import type { Match } from '../game/sync.ts';
-import type { ClientToServerEvents, ServerToClientEvents } from '../shared/messages.ts';
+import type { ClientToServerEvents, Entry, ServerToClientEvents } from '../shared/messages.ts';
 import { openChat } from './chat.ts';
 import { FieldView } from './field-view.ts';
 import { fitField } from './fit-field.ts';
 import { PlayerInput } from './input.ts';
 import { TICK_MSEC, runLoop } from './loop.ts';
 import { showManual } from './manual.ts';
+import { chooseShip } from './ship-choice.ts';
 import { loadSounds } from './sound.ts';
 import { createMessage, createOpening } from './sprites.ts';
 
@@ -30,18 +31,22 @@ const duelists = find('#duelists');
 fitField(field, chatForm);
 
 const playSound = loadSounds();
+// Before connecting, so that nobody is matched with a player who is still choosing.
+const color = await new Promise<ShipColor>((resolve) => chooseShip(field, resolve));
 const opening = createOpening();
 let message = createMessage('Connecting to the server.', '#99ff99');
 field.append(opening.root, message);
 
-function showMessage(text: string, color: string): HTMLElement {
+function showMessage(text: string, textColor: string): HTMLElement {
   message.remove();
-  message = createMessage(text, color);
+  message = createMessage(text, textColor);
   field.append(message);
   return message;
 }
 
-const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io();
+const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io({
+  auth: { ship: color } satisfies Entry,
+});
 const chat = openChat(field, chatForm, (text) => socket.emit('chat', text));
 /** Null while waiting for an opponent. */
 let endDuel: ((outcome: Outcome | 'disconnected') => void) | null = null;

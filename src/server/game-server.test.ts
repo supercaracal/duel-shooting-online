@@ -1,8 +1,9 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { type Socket, io } from 'socket.io-client';
-import { afterEach, beforeEach, expect, it } from 'vitest';
-import type { ClientToServerEvents, ServerToClientEvents } from '../shared/messages.ts';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { ShipColor } from '../game/ship.ts';
+import type { ClientToServerEvents, Entry, ServerToClientEvents } from '../shared/messages.ts';
 import { type GameServer, startGameServer } from './game-server.ts';
 
 type Client = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -13,9 +14,7 @@ let clients: Client[] = [];
 
 beforeEach(async () => {
   const httpServer = createServer();
-  // The first player gets White Demon and the second one Red Comet.
-  const draws = [0, 0.01];
-  server = startGameServer(httpServer, () => draws.shift() ?? Math.random());
+  server = startGameServer(httpServer);
   await new Promise<void>((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
   url = `http://127.0.0.1:${(httpServer.address() as AddressInfo).port}`;
 });
@@ -27,8 +26,9 @@ afterEach(async () => {
 });
 
 /** Connects and records everything the server sends. */
-async function connect() {
-  const client: Client = io(url, { forceNew: true, reconnection: false });
+async function connect(ship: ShipColor = 'white') {
+  const auth: Entry = { ship };
+  const client: Client = io(url, { auth, forceNew: true, reconnection: false });
   clients.push(client);
   const received: [event: string, data?: unknown][] = [];
   client.onAny((event: string, data?: unknown) => received.push([event, data]));
@@ -47,7 +47,7 @@ const redWait = {
 };
 
 it('pairs two players and relays actions to the opponent only', async () => {
-  const [a, b, waiting] = [await connect(), await connect(), await connect()];
+  const [a, b, waiting] = [await connect('white'), await connect('red'), await connect()];
   await expect.poll(() => a.all('ready')).toHaveLength(1);
   await expect.poll(() => b.all('ready')).toEqual([{ ship: 'red', enemy: 'white' }]);
   expect(a.all('ready')).toEqual([{ ship: 'white', enemy: 'red' }]);
@@ -59,6 +59,27 @@ it('pairs two players and relays actions to the opponent only', async () => {
   expect(b.all('action')).toEqual([]);
   expect(waiting.all('action')).toEqual([]);
 });
+
+it('lets two players use the same ship', async () => {
+  const [a, b] = [await connect('red'), await connect('red')];
+  for (const { all } of [a, b]) {
+    await expect.poll(() => all('ready')).toEqual([{ ship: 'red', enemy: 'red' }]);
+  }
+});
+
+it.each([[{}], [{ ship: 'toString' }], [{ ship: ['red'] }]])(
+  'turns away a player without a valid ship (%j)',
+  async (auth) => {
+    const client: Client = io(url, { auth, forceNew: true, reconnection: false });
+    clients.push(client);
+    const onDisconnect = vi.fn();
+    client.on('disconnect', onDisconnect);
+    await expect.poll(() => onDisconnect.mock.calls.length).toBe(1);
+    const a = await connect();
+    expect(a.all('duelists')).toEqual([1]);
+    expect(a.all('ready')).toEqual([]);
+  },
+);
 
 it('tells the opponent that they won when a player leaves', async () => {
   const [a, b] = [await connect(), await connect()];

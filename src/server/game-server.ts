@@ -1,11 +1,11 @@
 import type { Server as HttpServer } from 'node:http';
 import { Server } from 'socket.io';
-import type { Random } from '../game/random.ts';
 import {
   type ClientToServerEvents,
   type ServerToClientEvents,
   parseAction,
   parseChat,
+  parseEntry,
 } from '../shared/messages.ts';
 import { Matchmaker } from './matchmaker.ts';
 
@@ -17,12 +17,17 @@ const MAX_MESSAGE_BYTES = 10_000;
 const CHAT_INTERVAL_MSEC = 500;
 
 /** Pairs players and relays their actions. The game itself runs in the browsers. */
-export function startGameServer(httpServer: HttpServer, random: Random = Math.random): GameServer {
+export function startGameServer(httpServer: HttpServer): GameServer {
   const io: GameServer = new Server(httpServer, { maxHttpBufferSize: MAX_MESSAGE_BYTES });
-  const matchmaker = new Matchmaker(random);
+  const matchmaker = new Matchmaker();
   const announceDuelists = () => io.emit('duelists', io.of('/').sockets.size);
 
   io.on('connection', (socket) => {
+    const entry = parseEntry(socket.handshake.auth);
+    if (!entry) {
+      socket.disconnect();
+      return;
+    }
     let lastChatAt = -Infinity;
 
     socket.on('action', (data) => {
@@ -47,7 +52,7 @@ export function startGameServer(httpServer: HttpServer, random: Random = Math.ra
     });
 
     announceDuelists();
-    const pair = matchmaker.join(socket.id);
+    const pair = matchmaker.join(socket.id, entry.ship);
     if (!pair) return;
     const [first, second] = pair;
     io.to(first.id).emit('ready', { ship: first.color, enemy: second.color });

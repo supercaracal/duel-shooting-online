@@ -1,6 +1,6 @@
 import { DefensiveRedAI, createAI } from '../game/ai.ts';
 import { Duel, pickEnemyColor, pickShipColors } from '../game/duel.ts';
-import { type ShipColor, type ShipEventListener, createShip } from '../game/ship.ts';
+import { COLORS, type ShipColor, type ShipEventListener, createShip } from '../game/ship.ts';
 import { FieldView } from './field-view.ts';
 import { fitField } from './fit-field.ts';
 import { PlayerInput } from './input.ts';
@@ -53,7 +53,7 @@ export function startLocalGame(mode: Mode): void {
 function requestedEnemy(mode: Mode): { enemy?: ShipColor } {
   if (!import.meta.env.DEV || mode !== 'offline') return {};
   const name = new URLSearchParams(location.search).get('enemy');
-  const enemy = (['white', 'red', 'navy', 'olive'] as const).find((color) => color === name);
+  const enemy = COLORS.find((color) => color === name);
   return enemy ? { enemy } : {};
 }
 
