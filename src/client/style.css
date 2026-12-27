@@ -1,6 +1,8 @@
 :root {
   /* Also darkens the scrollbar and the chat form. */
   color-scheme: dark;
+  /* Has no effect on the scrollbar of the page when set on the body. */
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -8,7 +10,6 @@ body {
   overflow-x: clip;
   background-color: #1a1a1a;
   color: #dddddd;
-  scrollbar-gutter: stable;
 }
 
 main {

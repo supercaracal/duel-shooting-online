@@ -8,6 +8,8 @@ export function fitField(field: HTMLElement, footer?: HTMLElement): void {
     position: 'relative',
     // Confines the layers to the field, so that nothing covers the rest of the page.
     isolation: 'isolate',
+    // Bullets fly past the bottom edge before they disappear, which would make the page scroll.
+    overflow: 'clip',
     // The coordinates inside the field never change. The whole field is scaled instead.
     width: `${FIELD_WIDTH}px`,
     height: `${FIELD_HEIGHT}px`,
