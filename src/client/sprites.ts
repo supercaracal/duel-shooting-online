@@ -87,6 +87,38 @@ export function createShip({ color: shipColor, isEnemy, hitPoint }: Ship): ShipE
   };
 }
 
+/** A button with a picture of the ship above its name. */
+export function createShipButton(ship: Ship, name: string): HTMLButtonElement {
+  const { root } = createShip(ship);
+  Object.assign(root.style, { position: 'relative', margin: '0 auto 16px' });
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.append(root, name);
+  Object.assign(button.style, {
+    width: '160px',
+    padding: '24px 0 16px',
+    border: '0',
+    borderRadius: '6px',
+    backgroundColor: '#585858',
+    color: '#ffffff',
+    fontFamily: 'inherit',
+    fontSize: '18px',
+    fontWeight: '800',
+    cursor: 'pointer',
+  });
+  return button;
+}
+
+/** Covers the field until the player has chosen a ship. */
+export function createShipChoice(buttons: readonly HTMLElement[]): HTMLElement {
+  const title = createDiv(
+    { ...CENTERED, top: '110px', fontSize: '28px', color: '#ffffff' },
+    'Choose your ship',
+  );
+  const row = createDiv({ ...CENTERED, display: 'flex', gap: '20px' }, ...buttons);
+  return createCurtain('100', title, row);
+}
+
 export function createAfterimage(ship: Ship): HTMLElement {
   const { root } = createShip(ship);
   root.style.opacity = '0.2';

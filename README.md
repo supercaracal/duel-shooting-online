@@ -10,6 +10,7 @@ This is a shooting game you can play in your browser.
 
 * [Demo Mode](https://supercaracal.github.io/duel-shooting-online/)
 * [Offline Mode](https://supercaracal.github.io/duel-shooting-online/offline.html)
+* [Training Mode](https://supercaracal.github.io/duel-shooting-online/training.html)
 * Online Mode is not hosted at the moment, but you can play it locally.
 
 ## Development
@@ -24,9 +25,10 @@ $ npm install
 # Play all modes, including the online mode
 $ npm run build
 $ npm start
-# Demo mode:    http://localhost:8080/
-# Offline mode: http://localhost:8080/offline.html
-# Online mode:  http://localhost:8080/online.html (open it in two windows)
+# Demo mode:     http://localhost:8080/
+# Offline mode:  http://localhost:8080/offline.html
+# Training mode: http://localhost:8080/training.html
+# Online mode:   http://localhost:8080/online.html (open it in two windows)
 ```
 
 ```
@@ -41,7 +43,7 @@ $ npm run typecheck
 $ npm test
 ```
 
-Every push to `master` deploys the demo and offline modes to GitHub Pages.
+Every push to `master` deploys the demo, offline and training modes to GitHub Pages.
 
 ## Ships
 
@@ -91,3 +93,23 @@ Holding dodge repeats it too, about ten times a second.
 | Sub Attack 6 | X           | Not available  |
 | Sub Attack 7 | C           | Not available  |
 | Sub Attack 8 | V           | Not available  |
+
+### Olive Tank
+
+![Olive Tank](assets/images/olive-tank.png)
+
+Only available in the training mode for now.
+
+| Action     | Keyboard    | Mouse or Touch |
+|------------|-------------|----------------|
+| Move Right | Right Arrow | Lower right    |
+| Move Left  | Left Arrow  | Lower left     |
+| Wait       | Down Arrow  | Not available  |
+| Attack     | Up Arrow    | Upper center   |
+| Funnels    | F           | Upper left     |
+| Guard      | B           | Upper right    |
+| Full Burst | M           | Lower center   |
+
+* Funnels: the first press sends them out. After that, each press makes them shoot, up to five times.
+* Guard: raises a double barrier. Press again to put it away.
+* Full Burst: fires together with the funnels, and needs about four seconds between uses.
