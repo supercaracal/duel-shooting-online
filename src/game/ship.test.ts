@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BezierBullet, HomingBullet, LinearBullet } from './bullet.ts';
-import { FIELD_WIDTH } from './field.ts';
+import { BULLET_SIZE, FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
 import { NavyShip, RedShip, SHIP_WIDTH, type ShipEvent, WhiteShip, createShip } from './ship.ts';
 
 const RIGHT_EDGE = FIELD_WIDTH - SHIP_WIDTH;
@@ -53,6 +53,36 @@ describe('taking bullets', () => {
     expect(enemy.hitPoint).toBe(hitPoint);
   });
 
+  it.each(['white', 'red', 'navy'] as const)('treats the upper and lower %s ship alike', (color) => {
+    const upper = createShip(color, true);
+    const lower = createShip(color, false);
+    upper.left = 300;
+    lower.left = RIGHT_EDGE - upper.left;
+    const differences: unknown[] = [];
+    for (const hasBarrier of [false, true]) {
+      for (let top = 0; top <= 120; top += 1) {
+        for (let left = 260; left <= 400; left += 1) {
+          for (const ship of [upper, lower]) {
+            if (ship instanceof RedShip) Object.assign(ship.barrier, { isActive: hasBarrier, height: 20 });
+          }
+          const isUsed = upper.receive(new LinearBullet(top, left, false), -10);
+          // The same place, rotated by 180 degrees.
+          const rotated = new LinearBullet(
+            FIELD_HEIGHT - BULLET_SIZE - top,
+            FIELD_WIDTH - BULLET_SIZE - left,
+            true,
+          );
+          if (lower.receive(rotated, 10) !== isUsed || lower.hitPoint !== upper.hitPoint) {
+            differences.push({ hasBarrier, top, left });
+          }
+          upper.hitPoint = 100;
+          lower.hitPoint = 100;
+        }
+      }
+    }
+    expect(differences).toEqual([]);
+  });
+
   it('never goes below zero and reports the defeat once', () => {
     const { events, listener } = collect();
     const enemy = new WhiteShip(true, listener);
@@ -61,6 +91,19 @@ describe('taking bullets', () => {
     expect(events.filter((type) => type === 'lose')).toHaveLength(1);
     expect(events.filter((type) => type === 'hit')).toHaveLength(99);
   });
+});
+
+it('lets homing bullets follow equally long in both directions', () => {
+  const target = { left: 300, receive: () => false };
+  const falling = new HomingBullet(60, 300, true);
+  const rising = new HomingBullet(FIELD_HEIGHT - BULLET_SIZE - 60, 300, false);
+  repeat(60, () => {
+    falling.move(target);
+    rising.move(target);
+    expect(rising.top).toBe(FIELD_HEIGHT - BULLET_SIZE - falling.top);
+    expect(rising.landingLeft).toBe(falling.landingLeft);
+  });
+  expect(falling.landingLeft).toBe(300);
 });
 
 describe('fire interval', () => {

@@ -46,3 +46,20 @@ describe.each([
     expect(lose).toBeGreaterThanOrEqual(DUELS * 0.6);
   });
 });
+
+it.each(['white', 'red', 'navy'] as const)('gives neither side of two %s AIs an advantage', (color) => {
+  const duels = 100;
+  let wins = 0;
+  for (let seed = 1; seed <= duels; seed += 1) {
+    const random = createRandom(seed);
+    const ship = createShip(color, false);
+    const enemy = createShip(color, true);
+    const pilots = { ship: createAI(ship, enemy, random), enemy: createAI(enemy, ship, random) };
+    const duel = new Duel({ ship, enemy }, pilots);
+    // Two Red Comets often need about as long as MAX_TICKS.
+    for (let i = 0; i < MAX_TICKS * 3 && !duel.outcome; i += 1) duel.tick();
+    if (duel.outcome === 'win') wins += 1;
+  }
+  expect(wins / duels).toBeGreaterThan(0.35);
+  expect(wins / duels).toBeLessThan(0.65);
+});
