@@ -110,6 +110,6 @@ Not available in the online mode yet.
 | Guard      | B           | Upper right    |
 | Full Burst | M           | Lower center   |
 
-* Funnels: the first press sends them out. After that, each press makes them shoot, up to four times.
+* Funnels: the first press sends them out. After that, each press makes them shoot, up to five times.
 * Guard: raises a double barrier. Press again to put it away.
 * Full Burst: fires together with the funnels, and needs about four seconds between uses.
