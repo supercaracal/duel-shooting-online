@@ -18,12 +18,10 @@
   "author": "Taishi Kasuga",
   "license": "UNLICENSED",
   "dependencies": {
-    "express": "^5.3.0",
     "socket.io": "^4.8.4"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
-    "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
     "jsdom": "^31.3.0",
     "socket.io-client": "^4.8.4",
