@@ -16,7 +16,7 @@
   },
   "repository": "https://github.com/supercaracal/duel-shooting-online.git",
   "author": "Taishi Kasuga",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "dependencies": {
     "socket.io": "^4.8.4"
   },
