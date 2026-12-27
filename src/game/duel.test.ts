@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Pilot } from './command.ts';
 import { Duel, pickShipColors } from './duel.ts';
 import { NavyShip, WhiteShip } from './ship.ts';
@@ -16,6 +16,15 @@ describe('Duel', () => {
     ships.ship.hitPoint = ship;
     ships.enemy.hitPoint = enemy;
     expect(new Duel(ships, { ship: idle, enemy: idle }).outcome).toBe(outcome);
+  });
+
+  // An AI moves on every time it is asked, so a second question would discard its decision.
+  it('asks each pilot once per tick', () => {
+    const ships = { ship: new WhiteShip(false), enemy: new NavyShip(true) };
+    const pilots = { ship: { nextCommand: vi.fn(() => null) }, enemy: { nextCommand: vi.fn(() => null) } };
+    new Duel(ships, pilots).tick();
+    expect(pilots.ship.nextCommand).toHaveBeenCalledTimes(1);
+    expect(pilots.enemy.nextCommand).toHaveBeenCalledTimes(1);
   });
 });
 
