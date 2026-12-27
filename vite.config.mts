@@ -1,12 +1,37 @@
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { basename, resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
+
+/** The online mode needs a server, so it is left out where only files are hosted. */
+const isStatic = process.env.STATIC_HOSTING === 'true';
+
+const MODES = [
+  { page: 'index.html', name: 'Demo' },
+  { page: 'offline.html', name: 'Offline' },
+  { page: 'training.html', name: 'Training' },
+  ...(isStatic ? [] : [{ page: 'online.html', name: 'Online' }]),
+];
+
+/** Links to all modes but the current one, which is plain text. */
+function createModeLinks(current: string): string {
+  const items = MODES.map(({ page, name }) =>
+    page === current
+      ? `<span aria-current="page">${name}</span>`
+      : `<a href="./${page}">${name}</a>`,
+  );
+  return `<nav id="modes" aria-label="Modes">${items.join(' ')}</nav>`;
+}
 
 export default defineConfig({
   root: 'src/client',
   // Relative URLs work both at "/" and under the GitHub Pages subpath.
   base: './',
   plugins: [
+    {
+      name: 'mode-links',
+      transformIndexHtml: (html, { filename }) =>
+        html.replace('<!-- modes -->', () => createModeLinks(basename(filename))),
+    },
     {
       name: 'include-manual',
       transformIndexHtml: {
@@ -34,9 +59,7 @@ export default defineConfig({
     rolldownOptions: {
       // The build resolves relative paths from the working directory, but the development server
       // resolves them from the root.
-      input: ['index.html', 'offline.html', 'training.html', 'online.html'].map((page) =>
-        resolve('src/client', page),
-      ),
+      input: MODES.map(({ page }) => resolve('src/client', page)),
     },
   },
   test: {
