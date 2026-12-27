@@ -184,7 +184,7 @@ describe('OnlineDuel', () => {
 
   it.each([
     ['its funnels', ['funnel', 'stepLeft', 'funnel', 'wait', 'funnel']],
-    ['its barrier', ['guard', 'stepLeft', 'stepRight', 'wait', 'guard']],
+    ['its barrier', ['barrier', 'stepLeft', 'stepRight', 'wait', 'barrier']],
     ['the full burst', ['fullBurst', 'stepLeft', 'wait', 'attack', 'funnel']],
   ] as const)('shows the opponent %s of Olive Tank', (_, commands) => {
     let next: Command | null = null;
@@ -227,7 +227,7 @@ describe('OnlineDuel', () => {
     const random = createRandom(7);
     const target = createShip('navy', true);
     const ship = new OliveShip(false);
-    const commands = ['stepLeft', 'stepRight', 'funnel', 'guard', 'fullBurst'] as const;
+    const commands = ['stepLeft', 'stepRight', 'funnel', 'barrier', 'fullBurst'] as const;
     for (let i = 0; i < 20_000; i += 1) {
       ship.move();
       ship.moveWeapons(target);

@@ -10,7 +10,7 @@ describe('commandForKey', () => {
     ['red', 'n', 'avoid'],
     ['navy', 'v', 'attack8'],
     ['navy', 'm', null],
-    ['olive', 'b', 'guard'],
+    ['olive', 'i', 'barrier'],
     ['olive', 'm', 'fullBurst'],
     ['white', 'constructor', null],
   ] as const)('%s: %s is %s', (color, key, command) => {
@@ -24,7 +24,7 @@ describe('commandForPosition', () => {
     ['white', 360, 470, 'wait'],
     ['red', 700, 10, 'barrier'],
     ['navy', 700, 10, 'stepRight'],
-    ['olive', 700, 10, 'guard'],
+    ['olive', 700, 10, 'barrier'],
     ['olive', 360, 470, 'fullBurst'],
     ['navy', 777, 10, null],
     ['navy', 10, -1, null],
@@ -53,7 +53,7 @@ describe('PlayerInput', () => {
 
   it.each([
     ['red', 'i', 'barrier'],
-    ['olive', 'b', 'guard'],
+    ['olive', 'i', 'barrier'],
   ] as const)('does not switch the barrier of %s on and off while the key is held', (color, key, command) => {
     input = new PlayerInput(createShip(color, false), field);
     press({ key });

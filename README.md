@@ -107,9 +107,9 @@ Holding dodge repeats it too, about ten times a second.
 | Wait       | Down Arrow  | Not available  |
 | Attack     | Up Arrow    | Upper center   |
 | Funnels    | F           | Upper left     |
-| Guard      | B           | Upper right    |
+| Barrier    | I           | Upper right    |
 | Full Burst | M           | Lower center   |
 
 * Funnels: the first press sends them out. After that, each press makes them shoot, up to five times.
-* Guard: raises a double barrier. Press again to put it away.
+* Barrier: raises a double barrier. Press again to put it away.
 * Full Burst: fires together with the funnels, and needs about four seconds between uses.
