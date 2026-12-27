@@ -1,4 +1,4 @@
-import { type Command, type Pilot, isDodge, isFire } from '../game/command.ts';
+import { type Command, type Pilot, isDodge, isFire, isToggle } from '../game/command.ts';
 import { FIELD_HEIGHT, FIELD_WIDTH } from '../game/field.ts';
 import type { Ship, ShipColor } from '../game/ship.ts';
 
@@ -28,6 +28,13 @@ const CONTROLS: Readonly<Record<ShipColor, Controls>> = {
     areas: {
       upper: ['funnel', 'attack', 'barrier'],
       lower: ['stepLeft', 'avoid', 'stepRight'],
+    },
+  },
+  olive: {
+    keys: { ...COMMON_KEYS, arrowdown: 'wait', f: 'funnel', b: 'guard', m: 'fullBurst' },
+    areas: {
+      upper: ['funnel', 'attack', 'guard'],
+      lower: ['stepLeft', 'fullBurst', 'stepRight'],
     },
   },
   navy: {
@@ -107,8 +114,8 @@ export class PlayerInput implements Pilot {
     // Typing a chat message must not move the ship.
     if (event.target instanceof HTMLInputElement) return;
     const command = commandForKey(this.#ship.color, event.key);
-    if (event.repeat && command && isRepeatable(command)) {
-      // Held keys are repeated here instead, at the same rate for everyone.
+    if (event.repeat && command && (isRepeatable(command) || isToggle(command))) {
+      // Held keys are repeated here instead, if at all, at the same rate for everyone.
       event.preventDefault();
       return;
     }

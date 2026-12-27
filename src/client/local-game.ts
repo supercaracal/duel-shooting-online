@@ -1,6 +1,6 @@
 import { createAI } from '../game/ai.ts';
 import { Duel, pickShipColors } from '../game/duel.ts';
-import { type ShipEventListener, createShip } from '../game/ship.ts';
+import { type ShipColor, type ShipEventListener, createShip } from '../game/ship.ts';
 import { FieldView } from './field-view.ts';
 import { fitField } from './fit-field.ts';
 import { PlayerInput } from './input.ts';
@@ -37,6 +37,17 @@ export function startLocalGame({ isDemo }: { isDemo: boolean }): void {
   playNext();
 }
 
+/** For development only: offline.html?ship=olive&enemy=red chooses the ships. */
+function requestedColors(): { ship?: ShipColor; enemy?: ShipColor } {
+  if (!import.meta.env.DEV) return {};
+  const query = new URLSearchParams(location.search);
+  const find = (name: string) =>
+    (['white', 'red', 'navy', 'olive'] as const).find((color) => color === query.get(name));
+  const ship = find('ship');
+  const enemy = find('enemy');
+  return { ...(ship && { ship }), ...(enemy && { enemy }) };
+}
+
 function playDuel(
   field: HTMLElement,
   playSound: ReturnType<typeof loadSounds>,
@@ -48,7 +59,7 @@ function playDuel(
     if (!source.isEnemy) playSound(event.type);
     if (event.type === 'avoid') view.showAfterimages(source, event.fromLeft, event.toLeft);
   };
-  const colors = pickShipColors(Math.random);
+  const colors = { ...pickShipColors(Math.random), ...requestedColors() };
   const ship = createShip(colors.ship, false, onShipEvent);
   const enemy = createShip(colors.enemy, true, onShipEvent);
   const input = isDemo ? null : new PlayerInput(ship, field);

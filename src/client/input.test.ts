@@ -10,6 +10,8 @@ describe('commandForKey', () => {
     ['red', 'n', 'avoid'],
     ['navy', 'v', 'attack8'],
     ['navy', 'm', null],
+    ['olive', 'b', 'guard'],
+    ['olive', 'm', 'fullBurst'],
     ['white', 'constructor', null],
   ] as const)('%s: %s is %s', (color, key, command) => {
     expect(commandForKey(color, key)).toBe(command);
@@ -22,6 +24,8 @@ describe('commandForPosition', () => {
     ['white', 360, 470, 'wait'],
     ['red', 700, 10, 'barrier'],
     ['navy', 700, 10, 'stepRight'],
+    ['olive', 700, 10, 'guard'],
+    ['olive', 360, 470, 'fullBurst'],
     ['navy', 777, 10, null],
     ['navy', 10, -1, null],
   ] as const)('%s at (%i, %i) is %s', (color, x, y, command) => {
@@ -44,6 +48,14 @@ describe('PlayerInput', () => {
     press({ key: 'ArrowUp' });
     press({ key: 'ArrowLeft' });
     expect(input.nextCommand()).toBe('stepLeft');
+    expect(input.nextCommand()).toBeNull();
+  });
+
+  it('does not switch the guard on and off while the key is held', () => {
+    input = new PlayerInput(createShip('olive', false), field);
+    press({ key: 'b' });
+    expect(input.nextCommand()).toBe('guard');
+    press({ key: 'b', repeat: true });
     expect(input.nextCommand()).toBeNull();
   });
 

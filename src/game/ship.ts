@@ -1,8 +1,16 @@
-import { Barrier } from './barrier.ts';
-import { BezierBullet, type Bullet, HomingBullet, LinearBullet, type Target } from './bullet.ts';
+import { Barrier, DoubleBarrier } from './barrier.ts';
+import {
+  AimedBullet,
+  BezierBullet,
+  type Bullet,
+  HomingBullet,
+  LinearBullet,
+  type Target,
+} from './bullet.ts';
 import { type Command, type DodgeCommand, isDodge, isFire, isStep } from './command.ts';
 import { AREA_COUNT, AREA_WIDTH, BULLET_SIZE, FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
 import { CircleFunnel, DefenceFunnel, SliderFunnel } from './funnel.ts';
+import { LivingFunnel } from './living-funnel.ts';
 
 export const SHIP_WIDTH = 90;
 export const SHIP_HEIGHT = 60;
@@ -18,7 +26,7 @@ const isInColumn = (bulletLeft: number, shipLeft: number): boolean =>
   bulletLeft > shipLeft - BULLET_SIZE + GRAZE_WIDTH &&
   bulletLeft < shipLeft + SHIP_WIDTH - GRAZE_WIDTH;
 
-export type ShipColor = 'white' | 'red' | 'navy';
+export type ShipColor = 'white' | 'red' | 'navy' | 'olive';
 
 /** Things that happen in the game logic, for the view to show or play. */
 export type ShipEvent =
@@ -327,11 +335,155 @@ export class NavyShip extends Ship {
   }
 }
 
+/** Olive Tank */
+export class OliveShip extends Ship {
+  static readonly BURST_COOLDOWN = 250;
+  /** Each row has one bullet from the ship and one from each funnel. */
+  static readonly BURST_ROWS = 5;
+  static readonly BURST_INTERVAL = 5;
+  static readonly BURST_SPEED = 13;
+
+  readonly color = 'olive';
+  readonly fireInterval = 8;
+  readonly barrier = new DoubleBarrier();
+  readonly funnels: readonly LivingFunnel[];
+  /** True from the command on, although the barrier comes up only once the funnels are in place. */
+  isGuarding = false;
+  burstCooldown = 0;
+  /** Rows of the full burst that are left. */
+  #burstRows = 0;
+  /** Ticks until the next row. */
+  #burstWait = 0;
+
+  constructor(isEnemy: boolean, listener?: ShipEventListener) {
+    super(isEnemy, listener);
+    this.funnels = Array.from(
+      { length: LivingFunnel.COUNT },
+      (_, index) => new LivingFunnel(index, isEnemy),
+    );
+  }
+
+  /** Whether an attack can start. Funnels that are out of ammo have to come back first. */
+  get canLaunchFunnels(): boolean {
+    return this.funnels.every(({ ammo, isAttacking }) => ammo > 0 && !isAttacking);
+  }
+
+  /** Also true while the funnels are still lining up for it. */
+  get isBursting(): boolean {
+    return this.#burstRows > 0;
+  }
+
+  override moveWeapons(target: Target): void {
+    super.moveWeapons(target);
+    if (this.burstCooldown > 0) this.burstCooldown -= 1;
+    this.barrier.tick(this.funnels.every(({ isStored }) => isStored));
+    if (this.isGuarding && this.barrier.isBroken) this.#stopGuarding();
+    for (const funnel of this.funnels) {
+      if (!funnel.move(this, target)) continue;
+      this.bullets.push(new AimedBullet(funnel, target.left, this.isEnemy));
+    }
+    if (!this.funnels.every(({ isOnStation }) => isOnStation)) return;
+    if (this.isBursting) {
+      this.#burst();
+    } else if (this.isGuarding && !this.barrier.isActive) {
+      this.barrier.raise();
+      this.emit({ type: 'barrier' });
+    }
+  }
+
+  override receive(bullet: Bullet, verticalStep: number): boolean {
+    return (
+      this.barrier.receive(bullet, verticalStep, this.left) || super.receive(bullet, verticalStep)
+    );
+  }
+
+  protected act(command: Command): void {
+    switch (command) {
+      case 'attack':
+        if (this.barrier.isActive || this.isBursting) return;
+        this.bullets.push(new LinearBullet(this.muzzleTop, this.muzzleLeft, this.isEnemy));
+        this.emit({ type: 'attack' });
+        break;
+      case 'funnel':
+        this.#useFunnels();
+        break;
+      case 'guard':
+        if (this.isGuarding) this.#stopGuarding();
+        else this.#startGuarding();
+        break;
+      case 'fullBurst':
+        this.#startBurst();
+        break;
+    }
+  }
+
+  /** Sends the funnels out, or shoots with all that are in place. */
+  #useFunnels(): void {
+    const ready = this.funnels.filter(({ canShoot }) => canShoot);
+    if (ready.length > 0) {
+      for (const funnel of ready) funnel.shoot();
+      this.emit({ type: 'funnelAttack' });
+      return;
+    }
+    if (this.isBursting || !this.canLaunchFunnels) return;
+    this.isGuarding = false;
+    this.barrier.lower();
+    for (const funnel of this.funnels) funnel.attack();
+    this.emit({ type: 'funnelGo' });
+  }
+
+  #startGuarding(): void {
+    if (this.barrier.isBroken) return;
+    // Gives up the rest of a full burst.
+    this.#burstRows = 0;
+    this.isGuarding = true;
+    for (const funnel of this.funnels) funnel.guard();
+    this.emit({ type: 'funnelGo' });
+  }
+
+  #startBurst(): void {
+    if (this.burstCooldown > 0) return;
+    this.burstCooldown = OliveShip.BURST_COOLDOWN;
+    this.#burstRows = OliveShip.BURST_ROWS;
+    this.#burstWait = 0;
+    this.isGuarding = false;
+    this.barrier.lower();
+    for (const funnel of this.funnels) funnel.lineUp();
+    this.emit({ type: 'funnelGo' });
+  }
+
+  /** Fires one row at a time, in columns that move with the ship. */
+  #burst(): void {
+    if (this.#burstWait > 0) {
+      this.#burstWait -= 1;
+      return;
+    }
+    if (this.#burstRows === OliveShip.BURST_ROWS) this.emit({ type: 'megaCannon' });
+    for (const offset of [0, ...this.funnels.map(({ burstOffset }) => burstOffset)]) {
+      const left = this.muzzleLeft + offset;
+      // Beside the edge of the field, a column can be entirely outside.
+      if (left <= -BULLET_SIZE || left >= FIELD_WIDTH) continue;
+      this.bullets.push(
+        new LinearBullet(this.muzzleTop, left, this.isEnemy, OliveShip.BURST_SPEED),
+      );
+    }
+    this.#burstRows -= 1;
+    this.#burstWait = OliveShip.BURST_INTERVAL - 1;
+    if (this.#burstRows === 0) for (const funnel of this.funnels) funnel.recall();
+  }
+
+  #stopGuarding(): void {
+    this.isGuarding = false;
+    this.barrier.lower();
+    for (const funnel of this.funnels) funnel.recall();
+  }
+}
+
 export function createShip(
   color: ShipColor,
   isEnemy: boolean,
   listener?: ShipEventListener,
-): WhiteShip | RedShip | NavyShip {
+): WhiteShip | RedShip | NavyShip | OliveShip {
   switch (color) {
     case 'white':
       return new WhiteShip(isEnemy, listener);
@@ -339,5 +491,7 @@ export function createShip(
       return new RedShip(isEnemy, listener);
     case 'navy':
       return new NavyShip(isEnemy, listener);
+    case 'olive':
+      return new OliveShip(isEnemy, listener);
   }
 }

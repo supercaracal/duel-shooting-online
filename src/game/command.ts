@@ -18,6 +18,9 @@ export const COMMANDS = [
   'funnel',
   'megaCannon',
   'barrier',
+  // Raises the barrier of Olive Tank, or puts it away.
+  'guard',
+  'fullBurst',
   // The ship picks the safer side by itself. The other two say which side it picked.
   'avoid',
   'avoidLeft',
@@ -35,6 +38,11 @@ export type FireCommand = 'attack' | AimedAttack | 'funnel';
 /** Commands that share the fire interval of the ship. The mega cannon has its own cooldown. */
 export function isFire(command: Command): command is FireCommand {
   return command.startsWith('attack') || command === 'funnel';
+}
+
+/** Commands that undo themselves when given twice, so holding a key must not repeat them. */
+export function isToggle(command: Command): command is 'guard' {
+  return command === 'guard';
 }
 
 /** Commands that share the dodge interval of Red Comet. */

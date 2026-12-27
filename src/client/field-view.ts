@@ -1,8 +1,9 @@
-import { Barrier } from '../game/barrier.ts';
+import { Barrier, DoubleBarrier } from '../game/barrier.ts';
 import type { Bullet } from '../game/bullet.ts';
 import type { Outcome } from '../game/duel.ts';
 import { type CircleFunnel, SliderFunnel } from '../game/funnel.ts';
-import { NavyShip, RedShip, type Ship, WhiteShip } from '../game/ship.ts';
+import type { LivingFunnel } from '../game/living-funnel.ts';
+import { NavyShip, OliveShip, RedShip, type Ship, WhiteShip } from '../game/ship.ts';
 import {
   type ShipElement,
   createAfterimage,
@@ -63,22 +64,35 @@ class ShipView {
   readonly #bullets: ElementPool<Bullet>;
   readonly #funnels: ElementPool<SliderFunnel | CircleFunnel>;
   readonly #gauge: HTMLElement;
+  /** Only for Olive Tank, which has two cooldowns. */
+  readonly #burstGauge = createGauge('#ff0099');
   readonly #barrier = createBarrier();
+  readonly #outerBarrier = createBarrier();
   readonly #defences: HTMLElement[] = [];
+  readonly #livingFunnels = new Map<LivingFunnel, HTMLElement>();
 
   constructor(field: HTMLElement, ship: Ship) {
     this.#ship = ship;
     this.#element = createShip(ship);
     field.append(this.#element.root);
-    this.#bullets = new ElementPool(field, createBullet);
+    this.#bullets = new ElementPool(field, (bullet) => createBullet(bullet, ship.color));
     this.#funnels = new ElementPool(field, (funnel) =>
       createFunnel(funnel instanceof SliderFunnel ? 'slider' : 'circle', ship.isEnemy),
     );
-    this.#gauge = createGauge(ship instanceof RedShip ? '#99ff00' : '#ff0099');
+    this.#gauge = createGauge(ship instanceof WhiteShip ? '#ff0099' : '#99ff00');
     if (!(ship instanceof NavyShip)) field.append(this.#gauge);
     if (ship instanceof RedShip) {
       this.#defences = ship.defences.map(() => createFunnel('defence', ship.isEnemy));
       field.append(this.#barrier, ...this.#defences);
+    }
+    if (ship instanceof OliveShip) {
+      field.append(this.#barrier, this.#outerBarrier, this.#burstGauge);
+      for (const funnel of ship.funnels) {
+        // Rotated as a whole, so that the barrel always starts upwards.
+        const element = createFunnel('living', false);
+        this.#livingFunnels.set(funnel, element);
+        field.append(element);
+      }
     }
     this.render(0);
   }
@@ -96,24 +110,45 @@ class ShipView {
       this.#renderGauge(ship.barrier.cooldown / Barrier.COOLDOWN);
       this.#renderBarrier(ship);
       this.#renderDefences(ship);
+    } else if (ship instanceof OliveShip) {
+      this.#renderGauge(1 - ship.barrier.strength / DoubleBarrier.FULL_STRENGTH);
+      this.#renderGauge(ship.burstCooldown / OliveShip.BURST_COOLDOWN, this.#burstGauge, 9);
+      this.#renderDoubleBarrier(ship);
+      for (const [funnel, element] of this.#livingFunnels) {
+        element.hidden = !funnel.isVisible;
+        place(element, funnel.top, funnel.left);
+        element.style.transform = `rotate(${funnel.angle}rad)`;
+      }
     } else if (ticks > 0) {
       this.#renderNavyGlow(ticks - 1);
     }
   }
 
-  #renderGauge(ratio: number): void {
+  #renderGauge(ratio: number, gauge = this.#gauge, offset = 0): void {
     const { top, left, isEnemy } = this.#ship;
-    place(this.#gauge, top + (isEnemy ? 42 : 12), left + 35);
-    this.#gauge.style.width = `${Math.floor(GAUGE_WIDTH * ratio)}px`;
+    place(gauge, top + (isEnemy ? 42 + offset : 12 - offset), left + 35);
+    gauge.style.width = `${Math.floor(GAUGE_WIDTH * ratio)}px`;
   }
 
-  #renderBarrier({ barrier, top, left, isEnemy }: RedShip): void {
-    this.#barrier.hidden = !barrier.isActive;
-    if (!barrier.isActive) return;
-    const thinned = (Barrier.FULL_HEIGHT - barrier.height) / 2;
-    place(this.#barrier, top + (isEnemy ? 65 : -25) + thinned, left - 5);
-    this.#barrier.style.height = `${barrier.height}px`;
-    this.#barrier.style.backgroundColor = randomDarkColor();
+  #renderBarrier({ barrier }: RedShip): void {
+    this.#renderLayer(this.#barrier, barrier.isActive ? barrier.height : 0, 0);
+  }
+
+  #renderDoubleBarrier({ barrier }: OliveShip): void {
+    const [inner, outer] = barrier.isActive ? barrier.layerHeights : [0, 0];
+    this.#renderLayer(this.#barrier, inner, 0);
+    this.#renderLayer(this.#outerBarrier, outer, DoubleBarrier.LAYER_GAP);
+  }
+
+  /** The gap is the distance from where the barrier of Red Comet is. */
+  #renderLayer(element: HTMLElement, height: number, gap: number): void {
+    element.hidden = height <= 0;
+    if (height <= 0) return;
+    const { top, left, isEnemy } = this.#ship;
+    const thinned = (Barrier.FULL_HEIGHT - height) / 2;
+    place(element, top + (isEnemy ? 65 + gap : -25 - gap) + thinned, left - 5);
+    element.style.height = `${height}px`;
+    element.style.backgroundColor = randomDarkColor();
   }
 
   #renderDefences({ defences, top, left, isEnemy }: RedShip): void {
