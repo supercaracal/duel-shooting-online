@@ -63,10 +63,12 @@ main {
   font-size: 16px;
 }
 
-#manual h2 {
-  margin-bottom: 0;
+#manual summary {
+  padding: 4px 0;
   font-size: 20px;
+  font-weight: 800;
   font-style: italic;
+  cursor: pointer;
 }
 
 #manual img {

@@ -52,7 +52,7 @@ export class Duel {
 }
 
 const PLAYABLE_COLORS = ['white', 'red', 'navy'] as const;
-/** Olive Tank is a hidden ship for now, which only shows up in the demo. */
+/** Olive Tank is not in the offline mode yet. In the training mode, the player chooses the ship. */
 const DEMO_COLORS = [...PLAYABLE_COLORS, 'olive'] as const;
 
 export function pickShipColors(

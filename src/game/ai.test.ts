@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createAI } from './ai.ts';
+import { DefensiveRedAI, createAI } from './ai.ts';
 import type { Command } from './command.ts';
 import { Duel, type Outcome } from './duel.ts';
 import { FIELD_WIDTH } from './field.ts';
-import { SHIP_WIDTH, type Ship, type ShipColor, createShip } from './ship.ts';
+import { RedShip, SHIP_WIDTH, Ship, type ShipColor, createShip } from './ship.ts';
 import { createRandom } from './testing.ts';
 
 const MAX_TICKS = 10_000;
@@ -62,4 +62,40 @@ it.each(['white', 'red', 'navy', 'olive'] as const)('gives neither side of two %
   }
   expect(wins / duels).toBeGreaterThan(0.35);
   expect(wins / duels).toBeLessThan(0.65);
+});
+
+describe('defensive Red Comet', () => {
+  /** Runs a duel against it and returns the outcome and every command it gave. */
+  function train(color: ShipColor, seed: number, attacks: boolean) {
+    const random = createRandom(seed);
+    const ship = createShip(color, false);
+    const enemy = new RedShip(true);
+    const ai = new DefensiveRedAI(enemy, ship, random);
+    const commands = new Set<Command>();
+    const nextCommand = () => {
+      const command = ai.nextCommand();
+      if (command) commands.add(command);
+      return command;
+    };
+    const pilot = attacks ? createAI(ship, enemy, random) : { nextCommand: () => null };
+    const duel = new Duel({ ship, enemy }, { ship: pilot, enemy: { nextCommand } });
+    for (let i = 0; i < MAX_TICKS * 3 && !duel.outcome; i += 1) duel.tick();
+    return { outcome: duel.outcome, hitPoint: ship.hitPoint, commands };
+  }
+
+  it.each(['white', 'red', 'navy', 'olive'] as const)('only defends itself and can be beaten by %s', (color) => {
+    for (let seed = 1; seed <= 5; seed += 1) {
+      const { outcome, hitPoint, commands } = train(color, seed, true);
+      expect(outcome).toBe('win');
+      expect(hitPoint).toBe(Ship.MAX_HIT_POINT);
+      expect([...commands].sort()).toEqual(['avoid', 'barrier', 'stepLeft', 'stepRight', 'wait']);
+    }
+  });
+
+  it('saves the barrier and the dodge until it is under fire', () => {
+    const { outcome, commands } = train('white', 1, false);
+    expect(outcome).toBeNull();
+    expect(commands).not.toContain('barrier');
+    expect(commands).not.toContain('avoid');
+  });
 });

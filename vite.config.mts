@@ -34,7 +34,7 @@ export default defineConfig({
     rolldownOptions: {
       // The build resolves relative paths from the working directory, but the development server
       // resolves them from the root.
-      input: ['index.html', 'offline.html', 'online.html'].map((page) =>
+      input: ['index.html', 'offline.html', 'training.html', 'online.html'].map((page) =>
         resolve('src/client', page),
       ),
     },

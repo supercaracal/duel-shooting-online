@@ -50,6 +50,15 @@ abstract class AI<T extends Ship> implements Pilot {
 
   protected abstract decide(recommended: Command): Command;
 
+  /** How many bullets are close and about to hit the ship where it is now. */
+  protected countThreats(): number {
+    return this.enemy.bullets.filter(
+      ({ top, left, landingLeft }) =>
+        this.ship.distanceTo(top) < 250 &&
+        Math.abs((landingLeft ?? left) + 15 - (this.ship.left + SHIP_WIDTH / 2)) < SHIP_WIDTH,
+    ).length;
+  }
+
   /** Moves to the safest area, and attacks once the ship is there. */
   #recommend(): Command {
     const goalLeft = (this.#safestArea() + 0.5) * AREA_WIDTH - SHIP_WIDTH / 2;
@@ -125,6 +134,26 @@ export class RedAI extends AI<RedShip> {
   }
 }
 
+/** The opponent in the training mode. It never shoots, and only moves, dodges and uses its barrier. */
+export class DefensiveRedAI extends AI<RedShip> {
+  protected readonly maxWait = 5;
+
+  protected override get canFire(): boolean {
+    return false;
+  }
+
+  protected decide(recommended: Command): Command {
+    const { barrier } = this.ship;
+    const threats = this.countThreats();
+    if (threats > 0 && barrier.isReady) return 'barrier';
+    // The barrier takes the hits, so there is no need to jump away from them. Without it, dodging
+    // every time would make the ship too hard to hit.
+    const canAvoid = !barrier.isActive && this.ship.isReady('avoid');
+    if (threats > 0 && canAvoid && oneIn(this.random, 3)) return 'avoid';
+    return recommended === 'attack' ? 'wait' : recommended;
+  }
+}
+
 type Aims = readonly (readonly [AimedAttack, AimedAttack, AimedAttack])[];
 
 /** Aimed attacks to choose from, indexed by the area the enemy is in, seen from the pilot. */
@@ -164,11 +193,7 @@ export class OliveAI extends AI<OliveShip> {
   protected decide(recommended: Command): Command {
     const { barrier, isGuarding, isBursting, burstCooldown, canLaunchFunnels, funnels } = this.ship;
     if (isBursting) return recommended === 'attack' ? 'wait' : recommended;
-    const threats = this.enemy.bullets.filter(
-      ({ top, left, landingLeft }) =>
-        this.ship.distanceTo(top) < 250 &&
-        Math.abs((landingLeft ?? left) + 15 - (this.ship.left + SHIP_WIDTH / 2)) < SHIP_WIDTH,
-    ).length;
+    const threats = this.countThreats();
     if (isGuarding) {
       if (threats === 0) return canLaunchFunnels ? 'funnel' : 'guard';
       return recommended === 'attack' ? 'wait' : recommended;
