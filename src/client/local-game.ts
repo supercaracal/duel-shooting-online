@@ -58,7 +58,6 @@ function playDuel(
       ship: input ?? createAI(ship, enemy, Math.random),
       enemy: createAI(enemy, ship, Math.random),
     },
-    { isDemo },
   );
   const view = new FieldView(field, ship, enemy);
 
