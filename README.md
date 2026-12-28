@@ -74,9 +74,9 @@ Esc pauses the offline and training modes.
 | Move Right | Right Arrow | Lower right    |
 | Move Left  | Left Arrow  | Lower left     |
 | Dodge      | Down Arrow  | Lower center   |
+| Barrier    | Up Arrow    | Upper right    |
 | Attack 1   | A           | Upper left     |
 | Attack 2   | S           | Upper center   |
-| Barrier    | Up Arrow    | Upper right    |
 
 * Attack 1 and 2: hold to repeat.
 * Dodge: hold to repeat, about ten times a second.
@@ -112,11 +112,11 @@ Esc pauses the offline and training modes.
 |------------|-------------|----------------|
 | Move Right | Right Arrow | Lower right    |
 | Move Left  | Left Arrow  | Lower left     |
+| Barrier    | Up Arrow    | Lower center   |
 | Wait       | Down Arrow  | Not available  |
 | Attack 1   | A           | Upper left     |
 | Attack 2   | S           | Upper center   |
 | Attack 3   | D           | Upper right    |
-| Barrier    | Up Arrow    | Lower center   |
 
 * Attack 1: hold to repeat.
 * Attack 2: the first press sends out four drones. After that, each press makes them shoot, up to five times. Hold to repeat.
