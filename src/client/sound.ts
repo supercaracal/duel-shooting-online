@@ -4,6 +4,7 @@ import funnelGo from '../../assets/audio/funnel1.mp3';
 import funnelAttack from '../../assets/audio/funnel2.mp3';
 import hit from '../../assets/audio/hit.mp3';
 import lose from '../../assets/audio/lose.mp3';
+import machineGun from '../../assets/audio/machine_gun.mp3';
 import megaCannon from '../../assets/audio/mega.mp3';
 import avoid from '../../assets/audio/newtype.mp3';
 import type { ShipEvent } from '../game/ship.ts';
@@ -37,11 +38,13 @@ function loadSound(url: string): (options?: { volume?: number; protectedSeconds?
 
 export function loadSounds(): (name: SoundName) => void {
   const playAttack = loadSound(attack);
+  const playMachineGun = loadSound(machineGun);
   const playFunnelAttack = loadSound(funnelAttack);
   const playMegaCannon = loadSound(megaCannon);
   const sounds: Record<SoundName, () => void> = {
     barrier: loadSound(barrier),
     attack: () => playAttack({ protectedSeconds: ATTACK_PROTECTED_SECONDS }),
+    machineGun: () => playMachineGun({ protectedSeconds: ATTACK_PROTECTED_SECONDS }),
     funnelGo: loadSound(funnelGo),
     funnelAttack: () => playFunnelAttack({ volume: FUNNEL_ATTACK_VOLUME }),
     fullBurst: () => {

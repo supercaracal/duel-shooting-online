@@ -107,7 +107,11 @@ it('lets homing bullets follow equally long in both directions', () => {
 });
 
 describe('fire interval', () => {
-  it.each(['white', 'red', 'navy'] as const)('limits the %s ship', (color) => {
+  it.each([
+    ['white', 'attack'],
+    ['red', 'attack'],
+    ['navy', 'machineGun'],
+  ] as const)('limits the %s ship', (color, shot) => {
     const { events, listener } = collect();
     const ship = createShip(color, false, listener);
     const target = new WhiteShip(true);
@@ -117,7 +121,7 @@ describe('fire interval', () => {
       ship.execute('attack', target);
       ship.moveWeapons(target);
     });
-    expect(events.filter((type) => type === 'attack')).toHaveLength(3);
+    expect(events.filter((type) => type === shot)).toHaveLength(3);
   });
 
   it('is shared by all fire commands but not by the mega cannon', () => {

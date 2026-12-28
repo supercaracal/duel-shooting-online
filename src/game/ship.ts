@@ -32,6 +32,8 @@ export type ShipColor = (typeof COLORS)[number];
 /** Things that happen in the game logic, for the view to show or play. */
 export type ShipEvent =
   | { type: 'hit' | 'lose' | 'attack' | 'megaCannon' | 'funnelGo' | 'funnelAttack' | 'barrier' }
+  /** The shot of Dark Emperor. */
+  | { type: 'machineGun' }
   /** Once for each row. */
   | { type: 'fullBurst' }
   | { type: 'avoid'; fromLeft: number; toLeft: number };
@@ -329,7 +331,7 @@ export class NavyShip extends Ship {
     } else {
       return;
     }
-    this.emit({ type: 'attack' });
+    this.emit({ type: 'machineGun' });
   }
 
   #shoot(targetLeft: number): void {
