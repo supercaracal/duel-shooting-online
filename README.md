@@ -47,8 +47,6 @@ Every push to `master` deploys the demo, offline and training modes to GitHub Pa
 
 ## Ships
 
-Hold an attack key, or keep pressing the field, to fire repeatedly. A ship stops moving when it attacks.
-Holding dodge repeats it too, about ten times a second.
 Esc pauses the offline and training modes.
 
 ### White Demon
@@ -64,6 +62,9 @@ Esc pauses the offline and training modes.
 | Attack 2   | F           | Upper left     |
 | Attack 3   | M           | Upper right    |
 
+* Attack 1 and 2: hold to repeat.
+* Any attack stops the ship.
+
 ### Red Comet
 
 ![Red Comet](assets/images/red-comet.gif)
@@ -77,7 +78,10 @@ Esc pauses the offline and training modes.
 | Attack 2   | F           | Upper left     |
 | Barrier    | I           | Upper right    |
 
+* Attack 1 and 2: hold to repeat.
+* Dodge: hold to repeat, about ten times a second.
 * Barrier: press again to put it away. It recovers only while it is away.
+* Any action other than moving stops the ship.
 
 ### Dark Emperor
 
@@ -97,6 +101,9 @@ Esc pauses the offline and training modes.
 | Sub Attack 7 | C           | Not available  |
 | Sub Attack 8 | V           | Not available  |
 
+* All attacks: hold to repeat.
+* Any attack stops the ship.
+
 ### Olive Tank
 
 ![Olive Tank](assets/images/olive-tank.png)
@@ -111,6 +118,8 @@ Esc pauses the offline and training modes.
 | Barrier    | I           | Upper right    |
 | Attack 3   | M           | Lower center   |
 
-* Attack 2: the first press sends out four drones. After that, each press makes them shoot, up to five times.
+* Attack 1: hold to repeat.
+* Attack 2: the first press sends out four drones. After that, each press makes them shoot, up to five times. Hold to repeat.
 * Barrier: raises a double barrier. Press again to put it away.
 * Attack 3: fires together with the drones, and needs about four seconds between uses.
+* Any action other than moving stops the ship.
