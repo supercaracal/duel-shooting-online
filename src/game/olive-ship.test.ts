@@ -159,7 +159,7 @@ describe('barrier', () => {
     const { ship, target, tick } = createSides();
     ship.execute('barrier', target);
     tick(65);
-    hit(ship, 9);
+    hit(ship, 19);
     expect(ship.barrier.isActive).toBe(true);
     hit(ship, 1);
     expect(ship.hitPoint).toBe(100);
@@ -177,7 +177,7 @@ describe('barrier', () => {
     const { ship, target, tick } = createSides();
     ship.execute('barrier', target);
     tick(65);
-    hit(ship, 5);
+    hit(ship, 10);
     ship.execute('barrier', target);
     expect(ship.barrier.isActive).toBe(false);
     ship.execute('barrier', target);

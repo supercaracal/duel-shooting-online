@@ -11,8 +11,6 @@ export abstract class Bullet {
   left: number;
   /** True when it flies downwards, that is, when the upper ship fired it. */
   readonly isFalling: boolean;
-  /** How much thinner it makes the barrier of Red Comet. */
-  readonly barrierDamage: number = 2;
 
   constructor(top: number, left: number, isFalling: boolean) {
     this.top = top;
@@ -29,9 +27,6 @@ export abstract class Bullet {
 
 export class LinearBullet extends Bullet {
   static readonly SPEED = 10;
-
-  /** Beams wear the barrier down quickly, which gives White Demon a chance against Red Comet. */
-  override readonly barrierDamage = 4;
 
   readonly #speed: number;
 

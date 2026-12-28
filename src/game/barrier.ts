@@ -7,6 +7,8 @@ import { BULLET_SIZE, FIELD_HEIGHT } from './field.ts';
  */
 export class Barrier {
   static readonly FULL_HEIGHT = 20;
+  /** How much thinner every hit makes it, whatever the bullet. */
+  static readonly HIT_DAMAGE = 2;
   /** Ticks to recover from nothing. */
   static readonly RECOVERY_TICKS = 250;
 
@@ -44,7 +46,7 @@ export class Barrier {
     // It sticks out by 5px on both sides of the ship.
     const isCovered = bullet.left > shipLeft - 5 - BULLET_SIZE && bullet.left < shipLeft + 95;
     if (!isReached || !isCovered) return false;
-    this.height = Math.max(this.height - bullet.barrierDamage, 0);
+    this.height = Math.max(this.height - Barrier.HIT_DAMAGE, 0);
     if (this.height === 0) {
       this.isActive = false;
       this.isBroken = true;
@@ -99,7 +101,7 @@ export class DoubleBarrier {
       : nextTop < reach;
     const isCovered = bullet.left > shipLeft - 5 - BULLET_SIZE && bullet.left < shipLeft + 95;
     if (!isReached || !isCovered) return false;
-    this.strength = Math.max(this.strength - bullet.barrierDamage, 0);
+    this.strength = Math.max(this.strength - Barrier.HIT_DAMAGE, 0);
     if (this.strength === 0) {
       this.isActive = false;
       this.isBroken = true;

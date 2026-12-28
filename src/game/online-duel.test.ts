@@ -158,10 +158,10 @@ describe('OnlineDuel', () => {
     for (const barrier of step()) expect(barrier).toMatchObject({ isActive: true, height: 20 });
     // Only the owner of the ship knows about this hit.
     a.ship.receive(new LinearBullet(370, a.ship.left + 30, true), 10);
-    for (const barrier of step()) expect(barrier).toMatchObject({ isActive: false, height: 16 });
+    for (const barrier of step()) expect(barrier).toMatchObject({ isActive: false, height: 18 });
     const [own, seen] = step();
     expect(own?.isActive).toBe(true);
-    expect(own?.height).toBeGreaterThan(16);
+    expect(own?.height).toBeGreaterThan(18);
     expect(seen).toMatchObject({ isActive: true, height: own?.height });
   });
 
