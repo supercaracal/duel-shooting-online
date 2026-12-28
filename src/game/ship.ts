@@ -32,6 +32,8 @@ export type ShipColor = (typeof COLORS)[number];
 /** Things that happen in the game logic, for the view to show or play. */
 export type ShipEvent =
   | { type: 'hit' | 'lose' | 'attack' | 'megaCannon' | 'funnelGo' | 'funnelAttack' | 'barrier' }
+  /** Once for each row. */
+  | { type: 'fullBurst' }
   | { type: 'avoid'; fromLeft: number; toLeft: number };
 
 export type ShipEventListener = (ship: Ship, event: ShipEvent) => void;
@@ -460,7 +462,7 @@ export class OliveShip extends Ship {
       this.burstWait -= 1;
       return;
     }
-    if (this.burstRows === OliveShip.BURST_ROWS) this.emit({ type: 'megaCannon' });
+    this.emit({ type: 'fullBurst' });
     for (const offset of [0, ...this.funnels.map(({ burstOffset }) => burstOffset)]) {
       const left = this.muzzleLeft + offset;
       // Beside the edge of the field, a column can be entirely outside.
