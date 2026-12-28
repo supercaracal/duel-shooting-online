@@ -25,7 +25,8 @@ main {
   min-width: 0;
 }
 
-#field h1 {
+#field h1,
+#clock {
   position: absolute;
   z-index: 1;
   top: 228px;
@@ -35,6 +36,13 @@ main {
   text-align: center;
   font-size: 20px;
   color: #414141;
+}
+
+#clock {
+  top: 256px;
+  font-size: 16px;
+  /* Keeps the text from shifting every second. */
+  font-variant-numeric: tabular-nums;
 }
 
 #chat {
