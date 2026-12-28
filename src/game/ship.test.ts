@@ -155,8 +155,8 @@ describe('WhiteShip', () => {
   it.each([
     { command: 'attack', isEnemy: false, step: -10 },
     { command: 'attack', isEnemy: true, step: 10 },
-    { command: 'megaCannon', isEnemy: false, step: -13 },
-    { command: 'megaCannon', isEnemy: true, step: 13 },
+    { command: 'megaCannon', isEnemy: false, step: -15 },
+    { command: 'megaCannon', isEnemy: true, step: 15 },
   ] as const)('moves $command shots by $step', ({ command, isEnemy, step }) => {
     const ship = new WhiteShip(isEnemy);
     const target = new NavyShip(!isEnemy);
@@ -175,7 +175,7 @@ describe('RedShip', () => {
     enemy.execute('barrier', target);
     enemy.execute('attack', target);
     expect(enemy.bullets).toHaveLength(0);
-    repeat(5, () => enemy.receive(new LinearBullet(80, 30, false), -10));
+    repeat(10, () => enemy.receive(new LinearBullet(80, 30, false), -10));
     expect(enemy.hitPoint).toBe(100);
     expect(enemy.barrier).toMatchObject({ isActive: false, isBroken: true, height: 0 });
     enemy.execute('barrier', target);
@@ -183,7 +183,7 @@ describe('RedShip', () => {
   });
 
   it.each([
-    { name: 'White Demon', bullet: new LinearBullet(80, 30, false), hits: 5 },
+    { name: 'White Demon', bullet: new LinearBullet(80, 30, false), hits: 10 },
     { name: 'Red Comet', bullet: new HomingBullet(80, 30, false), hits: 10 },
     {
       name: 'Dark Emperor',
@@ -204,7 +204,7 @@ describe('RedShip', () => {
     const ship = new RedShip(true, listener);
     const target = new WhiteShip(false);
     ship.execute('barrier', target);
-    repeat(2, () => ship.receive(new LinearBullet(80, 30, false), -10));
+    repeat(4, () => ship.receive(new LinearBullet(80, 30, false), -10));
     ship.execute('barrier', target);
     expect(ship.barrier).toMatchObject({ isActive: false, isBroken: false, height: 12 });
     ship.execute('attack', target);
@@ -217,7 +217,7 @@ describe('RedShip', () => {
   it('recovers the barrier only while it is away', () => {
     const { barrier } = new RedShip(true);
     barrier.raise();
-    repeat(2, () => barrier.receive(new LinearBullet(80, 30, false), -10, 0));
+    repeat(4, () => barrier.receive(new LinearBullet(80, 30, false), -10, 0));
     repeat(100, () => barrier.tick());
     expect(barrier.height).toBe(12);
     barrier.lower();
@@ -230,7 +230,7 @@ describe('RedShip', () => {
   it('cannot raise a broken barrier until it has fully recovered', () => {
     const { barrier } = new RedShip(true);
     barrier.raise();
-    repeat(5, () => barrier.receive(new LinearBullet(80, 30, false), -10, 0));
+    repeat(10, () => barrier.receive(new LinearBullet(80, 30, false), -10, 0));
     repeat(245, () => barrier.tick());
     expect(barrier.raise()).toBe(false);
     repeat(10, () => barrier.tick());

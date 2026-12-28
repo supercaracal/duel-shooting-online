@@ -147,7 +147,7 @@ export class WhiteShip extends Ship {
   static readonly MEGA_CANNON_COOLDOWN = 250;
   static readonly MEGA_CANNON_DURATION = 29;
   /** Faster than the other shots of the ship. */
-  static readonly MEGA_CANNON_SPEED = 13;
+  static readonly MEGA_CANNON_SPEED = 15;
 
   readonly color = 'white';
   readonly fireInterval = 8;
@@ -343,7 +343,7 @@ export class OliveShip extends Ship {
   /** Each row has one bullet from the ship and one from each funnel. */
   static readonly BURST_ROWS = 5;
   static readonly BURST_INTERVAL = 5;
-  static readonly BURST_SPEED = 13;
+  static readonly BURST_SPEED = 15;
 
   readonly color = 'olive';
   readonly fireInterval = 8;

@@ -198,7 +198,7 @@ export class OliveAI extends AI<OliveShip> {
       if (threats === 0) return canLaunchFunnels ? 'funnel' : 'barrier';
       return recommended === 'attack' ? 'wait' : recommended;
     }
-    if (threats >= 3 && !barrier.isBroken && barrier.strength > 10) return 'barrier';
+    if (threats > 0 && !barrier.isBroken && barrier.strength > 10) return 'barrier';
     if (recommended !== 'attack') return recommended;
     const distance = Math.abs(areaOf(this.enemy) - areaOf(this.ship));
     if (burstCooldown === 0 && distance < 3) return 'fullBurst';
