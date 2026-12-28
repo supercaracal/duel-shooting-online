@@ -1,5 +1,6 @@
+import { LinearBullet } from './bullet.ts';
 import { type AimedAttack, type Command, type Pilot, isFire } from './command.ts';
-import { AREA_COUNT, AREA_WIDTH, FIELD_HEIGHT } from './field.ts';
+import { AREA_COUNT, AREA_WIDTH, FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
 import { type Random, oneIn, pick, randomBelow } from './random.ts';
 import {
   type NavyShip,
@@ -8,6 +9,8 @@ import {
   SHIP_WIDTH,
   type Ship,
   type WhiteShip,
+  isInColumn,
+  isWithinField,
 } from './ship.ts';
 
 const areaOf = (ship: Ship): number => Math.floor((ship.left + SHIP_WIDTH / 2) / AREA_WIDTH);
@@ -170,9 +173,51 @@ const NAVY_AIMS: Aims = [
 
 export class NavyAI extends AI<NavyShip> {
   protected readonly maxWait = 3;
+  /**
+   * Hits by a mega cannon or a full burst before the ship does nothing but get out of it. Fewer
+   * make it beat White Demon, and more let it take nearly every bullet.
+   */
+  static readonly #HITS_BEFORE_ESCAPE = 8;
+
   #lastEnemyLeft: number | null = null;
+  /** Hit points when the current mega cannon or full burst began. */
+  #hitPointBefore: number | null = null;
 
   protected decide(recommended: Command): Command {
+    return this.#escape(recommended) ?? this.#fight(recommended);
+  }
+
+  /** Null unless the ship has to get or stay out of a mega cannon or a full burst. */
+  #escape(recommended: Command): Command | null {
+    const columns = this.enemy.bullets
+      .filter((bullet) => bullet instanceof LinearBullet && bullet.isFast)
+      .map(({ left }) => left);
+    if (columns.length === 0) {
+      this.#hitPointBefore = null;
+      return null;
+    }
+    this.#hitPointBefore ??= this.ship.hitPoint;
+    if (this.#hitPointBefore - this.ship.hitPoint < NavyAI.#HITS_BEFORE_ESCAPE) return null;
+
+    const isSafeAfter = (step: Command, distance: number): boolean => {
+      const direction = (step === 'stepRight') === this.ship.isEnemy ? -1 : 1;
+      const left = this.ship.left + direction * distance;
+      return isWithinField(left) && !columns.some((column) => isInColumn(column, left));
+    };
+    if (isSafeAfter('stepLeft', 0)) {
+      if (recommended !== 'stepLeft' && recommended !== 'stepRight') return null;
+      // The ship moves on until the next command, which can take a few ticks.
+      const isSafe = [10, 20, 30].every((distance) => isSafeAfter(recommended, distance));
+      return isSafe ? null : 'attack';
+    }
+    for (let distance = 10; distance < FIELD_WIDTH; distance += 10) {
+      if (isSafeAfter('stepLeft', distance)) return 'stepLeft';
+      if (isSafeAfter('stepRight', distance)) return 'stepRight';
+    }
+    return null;
+  }
+
+  #fight(recommended: Command): Command {
     const isEnemyStill = this.enemy.left === this.#lastEnemyLeft;
     this.#lastEnemyLeft = this.enemy.left;
     // The aimed attacks anticipate a move, so they miss an enemy that stands still.

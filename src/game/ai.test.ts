@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DefensiveRedAI, createAI } from './ai.ts';
+import { LinearBullet } from './bullet.ts';
 import type { Command } from './command.ts';
 import { Duel, type Outcome } from './duel.ts';
 import { FIELD_WIDTH } from './field.ts';
@@ -62,6 +63,45 @@ it.each(['white', 'red', 'navy', 'olive'] as const)('gives neither side of two %
   }
   expect(wins / duels).toBeGreaterThan(0.35);
   expect(wins / duels).toBeLessThan(0.65);
+});
+
+describe.each(['white', 'olive'] as const)('Dark Emperor AI against the big attack of %s', (color) => {
+  it('gets out before it takes most of the bullets', () => {
+    let worst = 0;
+    for (let seed = 1; seed <= 100; seed += 1) {
+      const random = createRandom(seed);
+      const ship = createShip(color, false);
+      const enemy = createShip('navy', true);
+      const pilots = { ship: createAI(ship, enemy, random), enemy: createAI(enemy, ship, random) };
+      const duel = new Duel({ ship, enemy }, pilots);
+      let before: number | null = null;
+      for (let i = 0; i < MAX_TICKS && !duel.outcome; i += 1) {
+        duel.tick();
+        const isUnderBigAttack = ship.bullets.some(
+          (bullet) => bullet instanceof LinearBullet && bullet.isFast,
+        );
+        before = isUnderBigAttack ? (before ?? enemy.hitPoint) : null;
+        if (before !== null) worst = Math.max(worst, before - enemy.hitPoint);
+      }
+    }
+    expect(worst).toBeGreaterThan(0);
+    expect(worst).toBeLessThanOrEqual(20);
+  });
+});
+
+it('keeps White Demon ahead of Dark Emperor', () => {
+  const duels = 200;
+  let wins = 0;
+  for (let seed = 1; seed <= duels; seed += 1) {
+    const random = createRandom(seed);
+    const ship = createShip('white', false);
+    const enemy = createShip('navy', true);
+    const pilots = { ship: createAI(ship, enemy, random), enemy: createAI(enemy, ship, random) };
+    const duel = new Duel({ ship, enemy }, pilots);
+    for (let i = 0; i < MAX_TICKS && !duel.outcome; i += 1) duel.tick();
+    if (duel.outcome === 'win') wins += 1;
+  }
+  expect(wins / duels).toBeGreaterThan(0.5);
 });
 
 describe('defensive Red Comet', () => {
