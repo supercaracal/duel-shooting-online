@@ -7,6 +7,7 @@ import { PlayerInput } from './input.ts';
 import { TICK_MSEC, runLoop } from './loop.ts';
 import { showManual } from './manual.ts';
 import { allowPause } from './pause.ts';
+import { offerPlayAgain } from './play-again.ts';
 import { chooseShip } from './ship-choice.ts';
 import { loadSounds } from './sound.ts';
 import { createBlackout, createOpening } from './sprites.ts';
@@ -24,18 +25,27 @@ type Mode = 'demo' | 'offline' | 'training';
 export function startLocalGame(mode: Mode): void {
   const field = document.querySelector<HTMLElement>('#field');
   if (!field) throw new Error('#field is missing');
-  fitField(field);
+  // Only the demo has the links below the field. They are above the manual in the other modes.
+  fitField(field, document.querySelector<HTMLElement>('body > #modes') ?? undefined);
   const playSound = loadSounds();
+  const initialChildren = [...field.children];
   if (mode !== 'demo') {
+    const choose = (initial?: ShipColor): void => {
+      field.replaceChildren(...initialChildren);
+      chooseShip(field, start, initial);
+    };
     const start = (ship: ShipColor): void => {
       const enemy = mode === 'training' ? 'red' : pickEnemyColor(Math.random, ship);
-      playDuel(field, playSound, { mode, colors: { ship, enemy, ...requestedEnemy(mode) } });
+      playDuel(field, playSound, {
+        mode,
+        colors: { ship, enemy, ...requestedEnemy(mode) },
+        onEnd: () => offerPlayAgain(field, () => choose(ship)),
+      });
     };
-    chooseShip(field, start);
+    choose();
     return;
   }
 
-  const initialChildren = [...field.children];
   const playNext = (): void => {
     // Reloading the page instead would mute the demo until the next click.
     field.replaceChildren(...initialChildren);
@@ -65,7 +75,7 @@ function playDuel(
     mode,
     colors,
     onEnd,
-  }: { mode: Mode; colors: { ship: ShipColor; enemy: ShipColor }; onEnd?: () => void },
+  }: { mode: Mode; colors: { ship: ShipColor; enemy: ShipColor }; onEnd: () => void },
 ): void {
   const opening = createOpening();
   field.append(opening.root);
@@ -106,7 +116,7 @@ function playDuel(
         input?.stop();
         pause?.stop();
         loop.stop();
-        onEnd?.();
+        onEnd();
       },
     );
   }, OPENING_MSEC);

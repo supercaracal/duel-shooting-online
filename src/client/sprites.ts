@@ -289,6 +289,28 @@ export function createOutcome(outcome: Outcome): HTMLElement {
     : createMessage('You lose.', '#ff9999');
 }
 
+/** Placed right below the outcome. */
+export function createPlayAgainButton(): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = 'Play again';
+  Object.assign(button.style, {
+    ...CENTERED,
+    zIndex: '101',
+    marginTop: '145px',
+    padding: '8px 16px',
+    border: '0',
+    borderRadius: '6px',
+    backgroundColor: '#333333',
+    color: '#ffffff',
+    fontFamily: 'inherit',
+    fontSize: '18px',
+    fontWeight: '800',
+    cursor: 'pointer',
+  });
+  return button;
+}
+
 export function createForkMe(): HTMLElement {
   const link = document.createElement('a');
   link.href = 'https://github.com/supercaracal/duel-shooting-online';

@@ -9,8 +9,15 @@ const SHIPS: readonly (readonly [ShipColor, string])[] = [
   ['olive', 'Olive Tank'],
 ];
 
-/** Lets the player choose with a click, a tap, or the arrow keys and Enter. */
-export function chooseShip(field: HTMLElement, onChoose: (color: ShipColor) => void): void {
+/**
+ * Lets the player choose with a click, a tap, or the arrow keys and Enter.
+ * The initial ship has the focus at first.
+ */
+export function chooseShip(
+  field: HTMLElement,
+  onChoose: (color: ShipColor) => void,
+  initial: ShipColor = 'white',
+): void {
   const buttons = SHIPS.map(([color, name]) => {
     const button = createShipButton(createShip(color, false), name);
     button.addEventListener('focus', () => showManual(color));
@@ -29,5 +36,5 @@ export function chooseShip(field: HTMLElement, onChoose: (color: ShipColor) => v
     buttons[(index + step + buttons.length) % buttons.length]?.focus();
   });
   field.append(root);
-  buttons[0]?.focus();
+  buttons[SHIPS.findIndex(([color]) => color === initial)]?.focus();
 }

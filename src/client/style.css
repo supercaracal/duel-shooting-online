@@ -55,6 +55,22 @@ main {
   min-width: 0;
 }
 
+#modes {
+  display: flex;
+  gap: 16px;
+  padding: 8px 0;
+  font-size: 16px;
+}
+
+/* Below the field, because the demo has no manual. */
+body > #modes {
+  justify-content: center;
+}
+
+#modes a {
+  color: #9999ff;
+}
+
 #manual {
   box-sizing: border-box;
   width: 392px;
