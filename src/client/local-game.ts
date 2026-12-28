@@ -24,7 +24,8 @@ type Mode = 'demo' | 'offline' | 'training';
 export function startLocalGame(mode: Mode): void {
   const field = document.querySelector<HTMLElement>('#field');
   if (!field) throw new Error('#field is missing');
-  fitField(field);
+  // Only the demo has the links below the field. They are above the manual in the other modes.
+  fitField(field, document.querySelector<HTMLElement>('body > #modes') ?? undefined);
   const playSound = loadSounds();
   const initialChildren = [...field.children];
   if (mode !== 'demo') {
