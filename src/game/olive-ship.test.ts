@@ -201,7 +201,7 @@ describe('full burst', () => {
     expect(lefts.size).toBe(25);
     const columns = [...new Set(lefts.values())].sort((a, b) => a - b);
     expect(columns).toEqual([240, 285, 330, 375, 420]);
-    expect(count(events, 'megaCannon')).toBe(1);
+    expect(count(events, 'fullBurst')).toBe(5);
     tick(60);
     expect(ship.funnels.every(({ isStored }) => isStored)).toBe(true);
   });
