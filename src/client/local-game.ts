@@ -101,10 +101,10 @@ function playDuel(
   setTimeout(() => {
     opening.hide();
     let ticks = 0;
-    const pause = input && allowPause(field, () => input.discardCommand());
+    const pause = allowPause(field, () => input?.discardCommand());
     const loop = runLoop(
       () => {
-        if (duel.outcome || pause?.isActive) return;
+        if (duel.outcome || pause.isActive) return;
         duel.tick();
         ticks += 1;
       },
@@ -113,7 +113,7 @@ function playDuel(
         if (!duel.outcome) return;
         view.showOutcome(duel.outcome);
         input?.stop();
-        pause?.stop();
+        pause.stop();
         loop.stop();
         onEnd();
       },
