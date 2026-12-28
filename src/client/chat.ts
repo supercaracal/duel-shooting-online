@@ -39,7 +39,8 @@ export function openChat(
     button.disabled = !isEnabled;
   };
   setEnabled(true);
-  form.addEventListener('submit', (event) => {
+  const listeners = new AbortController();
+  const onSubmit = (event: SubmitEvent): void => {
     event.preventDefault();
     if (input.disabled) return;
     const text = input.value.trim();
@@ -47,9 +48,14 @@ export function openChat(
     input.value = '';
     // Returns keyboard control to the ship.
     input.blur();
-  });
+  };
+  form.addEventListener('submit', onSubmit, { signal: listeners.signal });
   return {
     show: (text) => fly(layer, text),
-    close: () => setEnabled(false),
+    close: () => {
+      setEnabled(false);
+      // The next duel opens the chat again.
+      listeners.abort();
+    },
   };
 }
