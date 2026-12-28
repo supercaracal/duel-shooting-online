@@ -15,14 +15,14 @@ import { LivingFunnel } from './living-funnel.ts';
 export const SHIP_WIDTH = 90;
 export const SHIP_HEIGHT = 60;
 
-const isWithinField = (shipLeft: number): boolean =>
+export const isWithinField = (shipLeft: number): boolean =>
   shipLeft >= 0 && shipLeft <= FIELD_WIDTH - SHIP_WIDTH;
 
 /** Bullets that overlap a part of a ship by this much or less miss it. */
 const GRAZE_WIDTH = 5;
 
 /** Whether a bullet is in the column of a ship, given the left of both. */
-const isInColumn = (bulletLeft: number, shipLeft: number): boolean =>
+export const isInColumn = (bulletLeft: number, shipLeft: number): boolean =>
   bulletLeft > shipLeft - BULLET_SIZE + GRAZE_WIDTH &&
   bulletLeft < shipLeft + SHIP_WIDTH - GRAZE_WIDTH;
 

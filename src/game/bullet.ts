@@ -35,6 +35,11 @@ export class LinearBullet extends Bullet {
     this.#speed = speed;
   }
 
+  /** True for the mega cannon and the full burst, whose bullets are faster than the others. */
+  get isFast(): boolean {
+    return this.#speed > LinearBullet.SPEED;
+  }
+
   get landingLeft(): number {
     return this.left;
   }
