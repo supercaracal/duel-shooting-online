@@ -20,6 +20,8 @@ import {
 } from './sprites.ts';
 
 const AFTERIMAGE_MSEC = 300;
+/** Hits during a flash do not start another, so that a volley does not flicker too fast. */
+const FLASH_MSEC = 200;
 const GAUGE_WIDTH = 20;
 const NAVY_GLOWS = ['#ff0000', '#ff6600', '#ffff00', '#00ff00', '#00ffff', '#0000ff', '#990099'];
 /** Each glow of the navy ship grows from 21px to 51px, one pixel per tick. */
@@ -70,9 +72,12 @@ class ShipView {
   readonly #outerBarrier = createBarrier();
   readonly #defences: HTMLElement[] = [];
   readonly #livingFunnels = new Map<LivingFunnel, HTMLElement>();
+  #hitPoint: number;
+  #flash: Animation | null = null;
 
   constructor(field: HTMLElement, ship: Ship) {
     this.#ship = ship;
+    this.#hitPoint = ship.hitPoint;
     this.#element = createShip(ship);
     field.append(this.#element.root);
     this.#bullets = new ElementPool(field, (bullet) => createBullet(bullet, ship.color));
@@ -101,6 +106,8 @@ class ShipView {
     const ship = this.#ship;
     place(this.#element.root, ship.top, ship.left);
     this.#element.setHitPoint(ship.hitPoint);
+    if (ship.hitPoint < this.#hitPoint) this.#flashShip();
+    this.#hitPoint = ship.hitPoint;
     this.#bullets.render(ship.bullets);
     if (ship instanceof WhiteShip) {
       this.#funnels.render(ship.funnels);
@@ -122,6 +129,12 @@ class ShipView {
     } else if (ticks > 0) {
       this.#renderNavyGlow(ticks - 1);
     }
+  }
+
+  /** Fades instead of getting brighter, because White Demon could not get any brighter. */
+  #flashShip(): void {
+    if (this.#flash?.playState === 'running') return;
+    this.#flash = this.#element.root.animate({ opacity: [0.3, 1] }, FLASH_MSEC);
   }
 
   #renderGauge(ratio: number, gauge = this.#gauge, offset = 0): void {
