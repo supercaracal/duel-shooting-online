@@ -13,7 +13,7 @@ This is a shooting game you can play in your browser.
 * [Training Mode](https://supercaracal.github.io/duel-shooting-online/training.html)
 * Online Mode is not hosted at the moment, but you can play it locally.
 
-Press Esc to pause the offline and training modes.
+Press Esc to pause and resume the demo, offline and training modes.
 
 ## Development
 
