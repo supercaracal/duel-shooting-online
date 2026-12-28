@@ -9,37 +9,44 @@ interface Controls {
   areas: { upper: Row; lower: Row };
 }
 
-const COMMON_KEYS = {
+const STEP_KEYS = {
   arrowright: 'stepRight',
   arrowleft: 'stepLeft',
-  arrowup: 'attack',
 } as const;
 
 const CONTROLS: Readonly<Record<ShipColor, Controls>> = {
   white: {
-    keys: { ...COMMON_KEYS, arrowdown: 'wait', f: 'funnel', m: 'megaCannon' },
+    keys: { ...STEP_KEYS, arrowdown: 'wait', a: 'attack', s: 'funnel', d: 'megaCannon' },
     areas: {
-      upper: ['funnel', 'attack', 'megaCannon'],
+      upper: ['attack', 'funnel', 'megaCannon'],
       lower: ['stepLeft', 'wait', 'stepRight'],
     },
   },
   red: {
-    keys: { ...COMMON_KEYS, i: 'barrier', f: 'funnel', n: 'avoid' },
+    keys: { ...STEP_KEYS, arrowup: 'barrier', arrowdown: 'avoid', a: 'attack', s: 'funnel' },
     areas: {
-      upper: ['funnel', 'attack', 'barrier'],
+      upper: ['attack', 'funnel', 'barrier'],
       lower: ['stepLeft', 'avoid', 'stepRight'],
     },
   },
   olive: {
-    keys: { ...COMMON_KEYS, arrowdown: 'wait', f: 'funnel', i: 'barrier', m: 'fullBurst' },
+    keys: {
+      ...STEP_KEYS,
+      arrowup: 'barrier',
+      arrowdown: 'wait',
+      a: 'attack',
+      s: 'funnel',
+      d: 'fullBurst',
+    },
     areas: {
-      upper: ['funnel', 'attack', 'barrier'],
-      lower: ['stepLeft', 'fullBurst', 'stepRight'],
+      upper: ['attack', 'funnel', 'fullBurst'],
+      lower: ['stepLeft', 'barrier', 'stepRight'],
     },
   },
   navy: {
     keys: {
-      ...COMMON_KEYS,
+      ...STEP_KEYS,
+      arrowup: 'attack',
       a: 'attack1',
       s: 'attack2',
       d: 'attack3',
@@ -119,6 +126,8 @@ export class PlayerInput implements Pilot {
     // Typing a chat message must not move the ship.
     if (event.target instanceof HTMLInputElement) return;
     const command = commandForKey(this.#ship.color, event.key);
+    // An arrow key that the ship does not use must not scroll the page.
+    if (!command && event.key.startsWith('Arrow')) event.preventDefault();
     if (event.repeat && command && (isRepeatable(command) || isToggle(command))) {
       // Held keys are repeated here instead, if at all, at the same rate for everyone.
       event.preventDefault();
