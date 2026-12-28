@@ -106,11 +106,11 @@ Esc pauses the offline and training modes.
 | Move Right | Right Arrow | Lower right    |
 | Move Left  | Left Arrow  | Lower left     |
 | Wait       | Down Arrow  | Not available  |
-| Attack     | Up Arrow    | Upper center   |
-| Funnels    | F           | Upper left     |
+| Attack 1   | Up Arrow    | Upper center   |
+| Attack 2   | F           | Upper left     |
 | Barrier    | I           | Upper right    |
-| Full Burst | M           | Lower center   |
+| Attack 3   | M           | Lower center   |
 
-* Funnels: the first press sends them out. After that, each press makes them shoot, up to five times.
+* Attack 2: the first press sends out four drones. After that, each press makes them shoot, up to five times.
 * Barrier: raises a double barrier. Press again to put it away.
-* Full Burst: fires together with the funnels, and needs about four seconds between uses.
+* Attack 3: fires together with the drones, and needs about four seconds between uses.
