@@ -58,9 +58,9 @@ Esc pauses the offline and training modes.
 | Move Right | Right Arrow | Lower right    |
 | Move Left  | Left Arrow  | Lower left     |
 | Wait       | Down Arrow  | Lower center   |
-| Attack 1   | Up Arrow    | Upper center   |
-| Attack 2   | F           | Upper left     |
-| Attack 3   | M           | Upper right    |
+| Attack 1   | A           | Upper left     |
+| Attack 2   | S           | Upper center   |
+| Attack 3   | D           | Upper right    |
 
 * Attack 1 and 2: hold to repeat.
 * Any attack stops the ship.
@@ -73,10 +73,10 @@ Esc pauses the offline and training modes.
 |------------|-------------|----------------|
 | Move Right | Right Arrow | Lower right    |
 | Move Left  | Left Arrow  | Lower left     |
-| Dodge      | N           | Lower center   |
-| Attack 1   | Up Arrow    | Upper center   |
-| Attack 2   | F           | Upper left     |
-| Barrier    | I           | Upper right    |
+| Dodge      | Down Arrow  | Lower center   |
+| Attack 1   | A           | Upper left     |
+| Attack 2   | S           | Upper center   |
+| Barrier    | Up Arrow    | Upper right    |
 
 * Attack 1 and 2: hold to repeat.
 * Dodge: hold to repeat, about ten times a second.
@@ -113,13 +113,13 @@ Esc pauses the offline and training modes.
 | Move Right | Right Arrow | Lower right    |
 | Move Left  | Left Arrow  | Lower left     |
 | Wait       | Down Arrow  | Not available  |
-| Attack 1   | Up Arrow    | Upper center   |
-| Attack 2   | F           | Upper left     |
-| Barrier    | I           | Upper right    |
-| Attack 3   | M           | Lower center   |
+| Attack 1   | A           | Upper left     |
+| Attack 2   | S           | Upper center   |
+| Attack 3   | D           | Upper right    |
+| Barrier    | Up Arrow    | Lower center   |
 
 * Attack 1: hold to repeat.
 * Attack 2: the first press sends out four drones. After that, each press makes them shoot, up to five times. Hold to repeat.
-* Barrier: raises a double barrier. Press again to put it away.
 * Attack 3: fires together with the drones, and needs about four seconds between uses.
+* Barrier: raises a double barrier. Press again to put it away.
 * Any action other than moving stops the ship.
