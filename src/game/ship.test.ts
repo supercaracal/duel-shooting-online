@@ -325,6 +325,31 @@ describe('RedShip', () => {
     expect(target.hitPoint).toBe(98);
   });
 
+  it('reloads the funnels after five attacks, and can still shoot by itself', () => {
+    const { events, listener } = collect();
+    const ship = new RedShip(false, listener);
+    const target = new WhiteShip(true);
+    const use = (command: 'attack' | 'funnel') => {
+      ship.reload = 0;
+      ship.execute(command, target);
+    };
+    const countAttacks = () => events.filter((type) => type === 'funnelAttack').length;
+    repeat(2, () => use('funnel'));
+    expect(ship.funnelAmmo).toBe(5);
+    repeat(6, () => use('funnel'));
+    expect(countAttacks()).toBe(5);
+    expect(ship.isReady('funnel')).toBe(false);
+    use('attack');
+    expect(events.at(-1)).toBe('attack');
+    repeat(RedShip.FUNNEL_COOLDOWN - 1, () => ship.moveWeapons(target));
+    use('funnel');
+    expect(countAttacks()).toBe(5);
+    ship.moveWeapons(target);
+    expect(ship.funnelAmmo).toBe(5);
+    use('funnel');
+    expect(countAttacks()).toBe(6);
+  });
+
   // The ship jumps from 300 to 210 or 390. The center is on the right.
   it.each([
     { name: 'towards the center without bullets', bullets: [], left: 390 },

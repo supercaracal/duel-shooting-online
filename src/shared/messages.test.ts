@@ -24,50 +24,32 @@ describe('parseAction', () => {
     ['too many hit points', { command: 'attack', state: { ...state, hitPoint: 101 } }, 'navy'],
     ['no reload', { command: 'attack', state: { hitPoint: 100, left: 0 } }, 'navy'],
     ['no cooldown', { command: 'attack', state }, 'white'],
-    [
-      'no barrier',
-      { command: 'attack', state: { ...state, red: { funnels: [], dodgeCooldown: 0 } } },
-      'red',
-    ],
-    [
-      'a barrier that is neither broken nor whole',
-      {
-        command: 'attack',
-        state: {
-          ...state,
-          red: { barrier: { isActive: false, height: 20 }, funnels: [], dodgeCooldown: 0 },
-        },
-      },
-      'red',
-    ],
-    [
-      'too many funnels',
-      {
-        command: 'attack',
-        state: { ...state, red: { barrier, funnels: Array(3).fill(funnel), dodgeCooldown: 0 } },
-      },
-      'red',
-    ],
-    [
-      'a broken funnel',
-      {
-        command: 'attack',
-        state: { ...state, red: { barrier, funnels: [null], dodgeCooldown: 0 } },
-      },
-      'red',
-    ],
-    [
-      'no dodge cooldown',
-      { command: 'attack', state: { ...state, red: { barrier, funnels: [] } } },
-      'red',
-    ],
-    [
-      'too long a dodge cooldown',
-      { command: 'attack', state: { ...state, red: { barrier, funnels: [], dodgeCooldown: 7 } } },
-      'red',
-    ],
   ] as const)('rejects %s', (_, data, color) => {
     expect(parseAction(data, color)).toBeNull();
+  });
+
+  const red = { barrier, funnels: [funnel], dodgeCooldown: 0, funnelAmmo: 5, funnelCooldown: 0 };
+  const parseRed = (change: object) =>
+    parseAction({ command: 'attack', state: { ...state, red: { ...red, ...change } } }, 'red');
+
+  it('accepts a sound state of Red Comet', () => {
+    expect(parseRed({})).not.toBeNull();
+  });
+
+  it.each([
+    ['no barrier', { barrier: undefined }],
+    ['a barrier that is neither broken nor whole', { barrier: { isActive: false, height: 20 } }],
+    ['too many funnels', { funnels: Array(3).fill(funnel) }],
+    ['a broken funnel', { funnels: [null] }],
+    ['no dodge cooldown', { dodgeCooldown: undefined }],
+    ['too long a dodge cooldown', { dodgeCooldown: 7 }],
+    ['no funnel ammo', { funnelAmmo: undefined }],
+    ['too much funnel ammo', { funnelAmmo: 6 }],
+    ['a fraction of funnel ammo', { funnelAmmo: 0.5 }],
+    ['no funnel cooldown', { funnelCooldown: undefined }],
+    ['too long a funnel cooldown', { funnelCooldown: 126 }],
+  ])('rejects %s of Red Comet', (_, change) => {
+    expect(parseRed(change)).toBeNull();
   });
 
   const olive = captureState(createShip('olive', false)).olive;

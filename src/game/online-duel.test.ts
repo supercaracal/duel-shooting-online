@@ -75,6 +75,8 @@ describe('OnlineDuel', () => {
           barrier: { isActive: false, height: 20, isBroken: false },
           funnels: [],
           dodgeCooldown: 0,
+          funnelAmmo: 5,
+          funnelCooldown: 0,
         },
       },
     });
@@ -97,6 +99,8 @@ describe('OnlineDuel', () => {
         barrier: { isActive: false, height: 20, isBroken: false },
         funnels: [{ ...own }],
         dodgeCooldown: 0,
+        funnelAmmo: 5,
+        funnelCooldown: 0,
       },
     };
     duel.receive({ command: 'wait', state });
@@ -136,7 +140,7 @@ describe('OnlineDuel', () => {
     const { duel, enemy } = createSide('white', 'red', () => null);
     const dodge = (left: number, dodgeCooldown: number) => {
       const barrier = { isActive: false, height: 20, isBroken: false };
-      const red = { barrier, funnels: [], dodgeCooldown };
+      const red = { barrier, funnels: [], dodgeCooldown, funnelAmmo: 5, funnelCooldown: 0 };
       duel.receive({ command: 'avoidLeft', state: { hitPoint: 100, left, reload: 0, red } });
     };
     dodge(500, 0);
@@ -145,6 +149,25 @@ describe('OnlineDuel', () => {
     // The opponent's own ship was not ready for this one.
     dodge(320, 5);
     expect(enemy.left).toBe(mirror(320));
+  });
+
+  it('shows the opponent the same funnel attacks and reloading', () => {
+    const a = createSide('red', 'white', () => 'funnel');
+    const b = createSide('white', 'red', () => null);
+    const own = a.ship as RedShip;
+    const seen = b.enemy as RedShip;
+    let reloads = 0;
+    for (let i = 0; i < 400; i += 1) {
+      const before = own.funnelAmmo;
+      a.duel.tick();
+      b.duel.tick();
+      for (const action of a.sent.splice(0)) b.duel.receive(action);
+      expect(seen.funnelAmmo).toBe(own.funnelAmmo);
+      expect(seen.funnelCooldown).toBe(own.funnelCooldown);
+      expect(seen.bullets).toHaveLength(own.bullets.length);
+      if (before === 0 && own.funnelAmmo > 0) reloads += 1;
+    }
+    expect(reloads).toBe(2);
   });
 
   it('shows the opponent a barrier that is put away and raised again', () => {

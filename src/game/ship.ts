@@ -211,6 +211,10 @@ export class RedShip extends Ship {
   static readonly MAX_FUNNELS = 2;
   /** Ticks between dodges. Separate from the fire interval, so that shooting never blocks it. */
   static readonly DODGE_INTERVAL = 6;
+  /** Attacks with both funnels before they have to reload. */
+  static readonly MAX_FUNNEL_AMMO = 5;
+  /** Ticks to reload the funnels. Two seconds. */
+  static readonly FUNNEL_COOLDOWN = 125;
 
   readonly color = 'red';
   readonly fireInterval = 12;
@@ -219,6 +223,10 @@ export class RedShip extends Ship {
   funnels: CircleFunnel[] = [];
   /** Ticks until the ship can dodge again. */
   dodgeCooldown = 0;
+  /** Attacks left. It is refilled only once it is used up. */
+  funnelAmmo = RedShip.MAX_FUNNEL_AMMO;
+  /** Ticks until the funnels are reloaded. */
+  funnelCooldown = 0;
 
   constructor(isEnemy: boolean, listener?: ShipEventListener) {
     super(isEnemy, listener);
@@ -226,11 +234,17 @@ export class RedShip extends Ship {
   }
 
   override isReady(command: Command): boolean {
-    return isDodge(command) ? this.dodgeCooldown === 0 : super.isReady(command);
+    if (isDodge(command)) return this.dodgeCooldown === 0;
+    if (command === 'funnel' && this.funnelAmmo === 0) return false;
+    return super.isReady(command);
   }
 
   override moveWeapons(target: Target): void {
     if (this.dodgeCooldown > 0) this.dodgeCooldown -= 1;
+    if (this.funnelCooldown > 0) {
+      this.funnelCooldown -= 1;
+      if (this.funnelCooldown === 0) this.funnelAmmo = RedShip.MAX_FUNNEL_AMMO;
+    }
     for (const funnel of this.funnels) funnel.move(target);
     this.barrier.tick();
     for (const defence of this.defences) defence.move(this.barrier);
@@ -293,6 +307,8 @@ export class RedShip extends Ship {
     const side = Math.abs(offset) < 1e-6 ? this.directionOf(false) : offset < 0 ? -1 : 1;
     this.#shootPincer(first, target, side);
     this.#shootPincer(second, target, side === 1 ? -1 : 1);
+    this.funnelAmmo -= 1;
+    if (this.funnelAmmo === 0) this.funnelCooldown = RedShip.FUNNEL_COOLDOWN;
     this.emit({ type: 'funnelAttack' });
   }
 

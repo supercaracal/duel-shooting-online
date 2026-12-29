@@ -89,13 +89,16 @@ describe.each(['white', 'olive'] as const)('Dark Emperor AI against the big atta
   });
 });
 
-it('keeps White Demon ahead of Dark Emperor', () => {
+it.each([
+  ['white', 'navy'],
+  ['navy', 'red'],
+] as const)('keeps the %s AI ahead of the %s one', (color, enemyColor) => {
   const duels = 200;
   let wins = 0;
   for (let seed = 1; seed <= duels; seed += 1) {
     const random = createRandom(seed);
-    const ship = createShip('white', false);
-    const enemy = createShip('navy', true);
+    const ship = createShip(color, false);
+    const enemy = createShip(enemyColor, true);
     const pilots = { ship: createAI(ship, enemy, random), enemy: createAI(enemy, ship, random) };
     const duel = new Duel({ ship, enemy }, pilots);
     for (let i = 0; i < MAX_TICKS && !duel.outcome; i += 1) duel.tick();

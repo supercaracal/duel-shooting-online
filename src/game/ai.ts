@@ -116,7 +116,7 @@ export class RedAI extends AI<RedShip> {
   protected readonly maxWait = 5;
 
   protected decide(recommended: Command): Command {
-    const { barrier, funnels, isEnemy } = this.ship;
+    const { barrier, funnels, funnelAmmo, isEnemy } = this.ship;
     if (funnels.length < 2) {
       // Places one funnel near each edge first.
       const goal = (funnels.length === 0) === isEnemy ? 1 : 6;
@@ -125,6 +125,8 @@ export class RedAI extends AI<RedShip> {
     if (recommended !== 'attack') {
       return oneIn(this.random, 6) && this.#canAvoid(recommended) ? 'avoid' : recommended;
     }
+    // It can only shoot by itself while the funnels reload, and not behind the barrier.
+    if (funnelAmmo === 0) return barrier.isActive ? 'barrier' : recommended;
     if (barrier.isReady) return 'barrier';
     if (barrier.isActive || oneIn(this.random, 13)) return 'funnel';
     return recommended;

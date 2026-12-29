@@ -79,6 +79,7 @@ Every push to `master` deploys the demo, offline and training modes to GitHub Pa
 | Attack 2   | S           | Upper center   |
 
 * Attack 1 and 2: hold to repeat.
+* Attack 2: the funnels need two seconds to reload after five attacks.
 * Dodge: hold to repeat, about ten times a second.
 * Barrier: press again to put it away. It recovers only while it is away.
 * Any action other than moving stops the ship.
