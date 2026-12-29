@@ -5,7 +5,7 @@ import { FieldView } from './field-view.ts';
 import { fitField } from './fit-field.ts';
 import { PlayerInput } from './input.ts';
 import { TICK_MSEC, runLoop } from './loop.ts';
-import { showManual } from './manual.ts';
+import { drawManualShips, showManual } from './manual.ts';
 import { allowPause } from './pause.ts';
 import { offerPlayAgain } from './play-again.ts';
 import { chooseShip } from './ship-choice.ts';
@@ -26,6 +26,7 @@ export function startLocalGame(mode: Mode): void {
   const field = document.querySelector<HTMLElement>('#field');
   if (!field) throw new Error('#field is missing');
   fitField(field);
+  drawManualShips();
   const playSound = loadSounds();
   const initialChildren = [...field.children];
   if (mode !== 'demo') {
