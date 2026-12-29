@@ -12,12 +12,12 @@ const TURN_SPEED = 0.2;
 const LAUNCH_SPEED = 7;
 const LAUNCH_INTERVAL = 5;
 const RECOIL = 4;
-/** Ticks between the shots of the four funnels, which makes a volley look less mechanical. */
+/** Ticks between the shots of the four drones, which makes a volley look less mechanical. */
 const SHOT_INTERVAL = 2;
 /** How far it darts to the side and back after each shot. */
 const DART = { right: 45, back: 14 };
 
-/** Where each funnel hovers during an attack, from the pilot's point of view. */
+/** Where each drone hovers during an attack, from the pilot's point of view. */
 const FORMATION = [
   { right: -70, back: 22 },
   { right: -190, back: -8 },
@@ -31,17 +31,17 @@ interface Carrier {
   readonly left: number;
 }
 
-export const LIVING_FUNNEL_PHASES = [
+export const LIVING_DRONE_PHASES = [
   'stored',
   'attacking',
   'guarding',
   'bursting',
   'returning',
 ] as const;
-type Phase = (typeof LIVING_FUNNEL_PHASES)[number];
+type Phase = (typeof LIVING_DRONE_PHASES)[number];
 
-/** Everything that decides how a funnel goes on, for the online mode. */
-export interface LivingFunnelState {
+/** Everything that decides how a drone goes on, for the online mode. */
+export interface LivingDroneState {
   phase: Phase;
   top: number;
   left: number;
@@ -57,24 +57,24 @@ export interface LivingFunnelState {
 }
 
 /**
- * Olive Tank's funnel. It steers towards its goal with limited speed and acceleration, and sways on
- * the way. Nothing here is random, so that both players of an online duel can see the same.
+ * The olive ship's drone. It steers towards its goal with limited speed and acceleration, and sways
+ * on the way. Nothing here is random, so that both players of an online duel can see the same.
  */
-export class LivingFunnel {
+export class LivingDrone {
   static readonly COUNT = FORMATION.length;
   static readonly MAX_AMMO = 5;
-  /** Distance between the columns of the full burst. Too narrow for a ship to slip through. */
+  /** Distance between the columns of the burst. Too narrow for a ship to slip through. */
   static readonly BURST_GAP = 45;
   static readonly MAX_LAUNCH_DELAY = 1 + LAUNCH_INTERVAL * 3;
-  static readonly MAX_SHOT_DELAY = 1 + (LivingFunnel.COUNT - 1) * SHOT_INTERVAL;
+  static readonly MAX_SHOT_DELAY = 1 + (LivingDrone.COUNT - 1) * SHOT_INTERVAL;
 
   top = 0;
   left = 0;
   /** Direction of the muzzle in radians. 0 is up, and it grows clockwise. */
   angle = 0;
   /** Shots left. It is refilled in the ship or at its place around it. */
-  ammo = LivingFunnel.MAX_AMMO;
-  /** Whether it has reached its place around the ship, for the barrier or the full burst. */
+  ammo = LivingDrone.MAX_AMMO;
+  /** Whether it has reached its place around the ship, for the barrier or the burst. */
   isOnStation = false;
   readonly #index: number;
   /** -1 for the upper ship, whose view of the field is rotated by 180 degrees. */
@@ -97,7 +97,7 @@ export class LivingFunnel {
     this.#shoulder = index < 2 ? -1 : 1;
   }
 
-  capture(): LivingFunnelState {
+  capture(): LivingDroneState {
     return {
       phase: this.#phase,
       top: this.top,
@@ -115,7 +115,7 @@ export class LivingFunnel {
   }
 
   /** The carrier is where the ship was when the state was captured. */
-  restore(state: LivingFunnelState, carrier: { readonly left: number }): void {
+  restore(state: LivingDroneState, carrier: { readonly left: number }): void {
     this.#phase = state.phase;
     this.top = state.top;
     this.left = state.left;
@@ -165,9 +165,9 @@ export class LivingFunnel {
     this.#leave('bursting');
   }
 
-  /** How far to the pilot's right of the ship's center it lines up for the full burst. */
+  /** How far to the pilot's right of the ship's center it lines up for the burst. */
   get burstOffset(): number {
-    return this.#shoulder * (1 + (this.#index % 2)) * LivingFunnel.BURST_GAP;
+    return this.#shoulder * (1 + (this.#index % 2)) * LivingDrone.BURST_GAP;
   }
 
   recall(): void {
@@ -240,7 +240,7 @@ export class LivingFunnel {
   #store(): void {
     this.#phase = 'stored';
     this.#launchDelay = 0;
-    this.ammo = LivingFunnel.MAX_AMMO;
+    this.ammo = LivingDrone.MAX_AMMO;
   }
 
   /** Swims to its place around the ship, then moves as one with it and only sways on the spot. */
@@ -253,7 +253,7 @@ export class LivingFunnel {
       this.#steer(x, y + this.#wave(0.09) * 4 * this.#orientation, STATION_ACCELERATION, 0);
     } else if (this.#steer(x, y, STATION_ACCELERATION, carrierStep) < 16) {
       this.isOnStation = true;
-      this.ammo = LivingFunnel.MAX_AMMO;
+      this.ammo = LivingDrone.MAX_AMMO;
       // From here on, the speed is relative to the ship.
       this.#speedX -= carrierStep;
     }
@@ -271,7 +271,7 @@ export class LivingFunnel {
     if (this.#phase === 'bursting') {
       return { right: this.burstOffset, front: 45, faceRight: 0, faceFront: 1 };
     }
-    // Faces the barrier between the funnels.
+    // Faces the barrier between the drones.
     const front = 45 + isOuter * DoubleBarrier.LAYER_GAP;
     return { right: 70 * this.#shoulder, front, faceRight: -this.#shoulder, faceFront: 0 };
   }
@@ -282,7 +282,7 @@ export class LivingFunnel {
     // The whole formation stays within the field, even when the target is at the edge.
     const center = Math.min(Math.max(targetX, FORMATION_REACH), FIELD_WIDTH - FORMATION_REACH);
     // Every shot sends it to the other side of its place. Neighbors dart in opposite directions.
-    const isAside = (LivingFunnel.MAX_AMMO - this.ammo) % 2 === 1;
+    const isAside = (LivingDrone.MAX_AMMO - this.ammo) % 2 === 1;
     const dart = isAside ? (this.#index % 2 === 0 ? 1 : -1) : 0;
     const x =
       center + (right + dart * DART.right + this.#wave(0.11) * 12) * this.#orientation;
@@ -310,7 +310,7 @@ export class LivingFunnel {
     return true;
   }
 
-  /** Each funnel sways in its own rhythm. */
+  /** Each drone sways in its own rhythm. */
   #wave(frequency: number): number {
     return Math.sin(this.#age * frequency * (1 + this.#index * 0.13) + this.#index * 1.9);
   }

@@ -1,11 +1,11 @@
 import type { Barrier } from './barrier.ts';
 import { FIELD_HEIGHT } from './field.ts';
 
-/** From the middle of a funnel to the middle of a bullet right in front of it. */
+/** From the middle of a drone to the middle of a bullet right in front of it. */
 const MUZZLE_DISTANCE = 30;
 
-/** White Demon's funnel: chases the target, fires once, then returns to its carrier. */
-export class SliderFunnel {
+/** The white ship's drone: chases the target, fires once, then returns to its carrier. */
+export class SliderDrone {
   readonly top: number;
   left: number;
   #isReturning = false;
@@ -28,12 +28,12 @@ export class SliderFunnel {
 }
 
 /**
- * Red Comet's funnel: circles counterclockwise around the point where it was released, and always
+ * The red ship's drone: circles counterclockwise around the point where it was released, and always
  * faces the target.
- * Both ships' funnels turn the same way, because the opponent sees the field rotated by
+ * Both ships' drones turn the same way, because the opponent sees the field rotated by
  * 180 degrees, which preserves the direction of rotation.
  */
-export class CircleFunnel {
+export class CircleDrone {
   static readonly RADIUS = 70;
   static readonly SPEED = 3;
 
@@ -54,7 +54,7 @@ export class CircleFunnel {
     this.theta = isEnemy ? 0 : 180;
     this.angle = isEnemy ? Math.PI : 0;
     this.#isEnemy = isEnemy;
-    this.#centerTop = top + (isEnemy ? CircleFunnel.RADIUS : -CircleFunnel.RADIUS);
+    this.#centerTop = top + (isEnemy ? CircleDrone.RADIUS : -CircleDrone.RADIUS);
   }
 
   /** Where a bullet leaves it. */
@@ -67,9 +67,9 @@ export class CircleFunnel {
 
   move(target: { readonly left: number }): void {
     const radian = (Math.PI / 180) * this.theta;
-    this.top = this.#centerTop - Math.cos(radian) * CircleFunnel.RADIUS;
-    this.left = this.centerLeft + Math.sin(radian) * CircleFunnel.RADIUS;
-    this.theta = (this.theta - CircleFunnel.SPEED + 360) % 360;
+    this.top = this.#centerTop - Math.cos(radian) * CircleDrone.RADIUS;
+    this.left = this.centerLeft + Math.sin(radian) * CircleDrone.RADIUS;
+    this.theta = (this.theta - CircleDrone.SPEED + 360) % 360;
     this.aimAt(target);
   }
 
@@ -81,8 +81,8 @@ export class CircleFunnel {
   }
 }
 
-/** Decoration beside Red Comet: spins while idle and faces forward behind the barrier. */
-export class DefenceFunnel {
+/** Decoration beside the red ship: spins while idle and faces forward behind the barrier. */
+export class DefenceDrone {
   readonly side: 'left' | 'right';
   readonly #activeAngle: number;
   angle: number;

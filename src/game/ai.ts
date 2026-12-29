@@ -105,8 +105,8 @@ export class WhiteAI extends AI<WhiteShip> {
   protected decide(recommended: Command): Command {
     if (recommended !== 'attack') return recommended;
     const distance = Math.abs(areaOf(this.enemy) - areaOf(this.ship));
-    if (this.ship.megaCannonCooldown === 0 && distance < 3) return 'megaCannon';
-    if (distance > 0) return 'funnel';
+    if (this.ship.heavyCannonCooldown === 0 && distance < 3) return 'heavyCannon';
+    if (distance > 0) return 'drone';
     if (oneIn(this.random, 49) && oneIn(this.random, 13)) return 'wait';
     return recommended;
   }
@@ -116,19 +116,19 @@ export class RedAI extends AI<RedShip> {
   protected readonly maxWait = 5;
 
   protected decide(recommended: Command): Command {
-    const { barrier, funnels, funnelAmmo, isEnemy } = this.ship;
-    if (funnels.length < 2) {
-      // Places one funnel near each edge first.
-      const goal = (funnels.length === 0) === isEnemy ? 1 : 6;
-      return areaOf(this.ship) === goal ? 'funnel' : 'stepLeft';
+    const { barrier, drones, droneAmmo, isEnemy } = this.ship;
+    if (drones.length < 2) {
+      // Places one drone near each edge first.
+      const goal = (drones.length === 0) === isEnemy ? 1 : 6;
+      return areaOf(this.ship) === goal ? 'drone' : 'stepLeft';
     }
     if (recommended !== 'attack') {
       return oneIn(this.random, 6) && this.#canAvoid(recommended) ? 'avoid' : recommended;
     }
-    // It can only shoot by itself while the funnels reload, and not behind the barrier.
-    if (funnelAmmo === 0) return barrier.isActive ? 'barrier' : recommended;
+    // It can only shoot by itself while the drones reload, and not behind the barrier.
+    if (droneAmmo === 0) return barrier.isActive ? 'barrier' : recommended;
     if (barrier.isReady) return 'barrier';
-    if (barrier.isActive || oneIn(this.random, 13)) return 'funnel';
+    if (barrier.isActive || oneIn(this.random, 13)) return 'drone';
     return recommended;
   }
 
@@ -176,20 +176,20 @@ const NAVY_AIMS: Aims = [
 export class NavyAI extends AI<NavyShip> {
   protected readonly maxWait = 3;
   /**
-   * Hits by a mega cannon or a full burst before the ship does nothing but get out of it. Fewer
-   * make it beat White Demon, and more let it take nearly every bullet.
+   * Hits by a heavy cannon or a burst before the ship does nothing but get out of it. Fewer
+   * make it beat the white ship, and more let it take nearly every bullet.
    */
   static readonly #HITS_BEFORE_ESCAPE = 8;
 
   #lastEnemyLeft: number | null = null;
-  /** Hit points when the current mega cannon or full burst began. */
+  /** Hit points when the current heavy cannon or burst began. */
   #hitPointBefore: number | null = null;
 
   protected decide(recommended: Command): Command {
     return this.#escape(recommended) ?? this.#fight(recommended);
   }
 
-  /** Null unless the ship has to get or stay out of a mega cannon or a full burst. */
+  /** Null unless the ship has to get or stay out of a heavy cannon or a burst. */
   #escape(recommended: Command): Command | null {
     const columns = this.enemy.bullets
       .filter((bullet) => bullet instanceof LinearBullet && bullet.isFast)
@@ -238,18 +238,18 @@ export class OliveAI extends AI<OliveShip> {
   }
 
   protected decide(recommended: Command): Command {
-    const { barrier, isGuarding, isBursting, burstCooldown, canLaunchFunnels, funnels } = this.ship;
+    const { barrier, isGuarding, isBursting, burstCooldown, canLaunchDrones, drones } = this.ship;
     if (isBursting) return recommended === 'attack' ? 'wait' : recommended;
     const threats = this.countThreats();
     if (isGuarding) {
-      if (threats === 0) return canLaunchFunnels ? 'funnel' : 'barrier';
+      if (threats === 0) return canLaunchDrones ? 'drone' : 'barrier';
       return recommended === 'attack' ? 'wait' : recommended;
     }
     if (threats > 0 && !barrier.isBroken && barrier.strength > 10) return 'barrier';
     if (recommended !== 'attack') return recommended;
     const distance = Math.abs(areaOf(this.enemy) - areaOf(this.ship));
-    if (burstCooldown === 0 && distance < 3) return 'fullBurst';
-    return canLaunchFunnels || funnels.some(({ canShoot }) => canShoot) ? 'funnel' : 'attack';
+    if (burstCooldown === 0 && distance < 3) return 'burst';
+    return canLaunchDrones || drones.some(({ canShoot }) => canShoot) ? 'drone' : 'attack';
   }
 }
 

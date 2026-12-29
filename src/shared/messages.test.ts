@@ -6,14 +6,14 @@ import { MAX_CHAT_LENGTH, parseAction, parseChat } from './messages.ts';
 describe('parseAction', () => {
   it.each(['white', 'red', 'navy', 'olive'] as const)('accepts what the %s ship sends', (color) => {
     const ship = createShip(color, false);
-    if (color === 'red') ship.execute('funnel', createShip('white', true));
+    if (color === 'red') ship.execute('drone', createShip('white', true));
     const action = { command: 'attack', state: captureState(ship) };
     expect(parseAction(action, color)).toEqual(action);
   });
 
   const state = { hitPoint: 100, left: 0, reload: 0 };
   const barrier = { isActive: false, height: 20, isBroken: false };
-  const funnel = { top: 100, left: 100, centerLeft: 100, theta: 0 };
+  const drone = { top: 100, left: 100, centerLeft: 100, theta: 0 };
   it.each([
     ['nothing', undefined, 'navy'],
     ['null', null, 'navy'],
@@ -28,51 +28,51 @@ describe('parseAction', () => {
     expect(parseAction(data, color)).toBeNull();
   });
 
-  const red = { barrier, funnels: [funnel], dodgeCooldown: 0, funnelAmmo: 5, funnelCooldown: 0 };
+  const red = { barrier, drones: [drone], dodgeCooldown: 0, droneAmmo: 5, droneCooldown: 0 };
   const parseRed = (change: object) =>
     parseAction({ command: 'attack', state: { ...state, red: { ...red, ...change } } }, 'red');
 
-  it('accepts a sound state of Red Comet', () => {
+  it('accepts a sound state of the red ship', () => {
     expect(parseRed({})).not.toBeNull();
   });
 
   it.each([
     ['no barrier', { barrier: undefined }],
     ['a barrier that is neither broken nor whole', { barrier: { isActive: false, height: 20 } }],
-    ['too many funnels', { funnels: Array(3).fill(funnel) }],
-    ['a broken funnel', { funnels: [null] }],
+    ['too many drones', { drones: Array(3).fill(drone) }],
+    ['a broken drone', { drones: [null] }],
     ['no dodge cooldown', { dodgeCooldown: undefined }],
     ['too long a dodge cooldown', { dodgeCooldown: 7 }],
-    ['no funnel ammo', { funnelAmmo: undefined }],
-    ['too much funnel ammo', { funnelAmmo: 6 }],
-    ['a fraction of funnel ammo', { funnelAmmo: 0.5 }],
-    ['no funnel cooldown', { funnelCooldown: undefined }],
-    ['too long a funnel cooldown', { funnelCooldown: 126 }],
-  ])('rejects %s of Red Comet', (_, change) => {
+    ['no drone ammo', { droneAmmo: undefined }],
+    ['too much drone ammo', { droneAmmo: 6 }],
+    ['a fraction of drone ammo', { droneAmmo: 0.5 }],
+    ['no drone cooldown', { droneCooldown: undefined }],
+    ['too long a drone cooldown', { droneCooldown: 126 }],
+  ])('rejects %s of the red ship', (_, change) => {
     expect(parseRed(change)).toBeNull();
   });
 
   const olive = captureState(createShip('olive', false)).olive;
-  const [living] = olive?.funnels ?? [];
-  const withFunnel = (change: object) => ({
+  const [living] = olive?.drones ?? [];
+  const withDrone = (change: object) => ({
     ...olive,
-    funnels: [{ ...living, ...change }, living, living, living],
+    drones: [{ ...living, ...change }, living, living, living],
   });
   it.each([
     ['nothing', undefined],
     ['no barrier', { ...olive, barrier: undefined }],
     ['too strong a barrier', { ...olive, barrier: { ...olive?.barrier, strength: 41 } }],
-    ['too few funnels', { ...olive, funnels: [living] }],
+    ['too few drones', { ...olive, drones: [living] }],
     ['too long a cooldown', { ...olive, burstCooldown: 251 }],
     ['too many rows', { ...olive, burstRows: 6 }],
     ['half a row', { ...olive, burstRows: 0.5 }],
-    ['an unknown phase', withFunnel({ phase: 'toString' })],
-    ['a funnel far away', withFunnel({ left: 1000 })],
-    ['a funnel without a speed', withFunnel({ speedX: null })],
-    ['too much ammo', withFunnel({ ammo: 6 })],
-    ['no shot delay', withFunnel({ shotDelay: undefined })],
-    ['HTML', withFunnel({ angle: '<b>0</b>' })],
-  ])('rejects %s from Olive Tank', (_, changed) => {
+    ['an unknown phase', withDrone({ phase: 'toString' })],
+    ['a drone far away', withDrone({ left: 1000 })],
+    ['a drone without a speed', withDrone({ speedX: null })],
+    ['too much ammo', withDrone({ ammo: 6 })],
+    ['no shot delay', withDrone({ shotDelay: undefined })],
+    ['HTML', withDrone({ angle: '<b>0</b>' })],
+  ])('rejects %s from the olive ship', (_, changed) => {
     const action = (value: unknown) => ({ command: 'wait', state: { ...state, olive: value } });
     expect(parseAction(action(olive), 'olive')).toEqual(action(olive));
     expect(parseAction(action(changed), 'olive')).toBeNull();

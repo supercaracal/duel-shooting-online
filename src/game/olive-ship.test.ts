@@ -27,17 +27,17 @@ const hit = (ship: OliveShip, times: number) => {
   for (let i = 0; i < times; i += 1) ship.receive(new LinearBullet(370, ship.left + 30, true), 10);
 };
 
-describe('funnel attack', () => {
-  it('waits in the middle, and shoots five times with each funnel while F is repeated', () => {
+describe('drone attack', () => {
+  it('waits in the middle, and shoots five times with each drone while F is repeated', () => {
     const { ship, target, events, tick } = createSides();
-    ship.execute('funnel', target);
+    ship.execute('drone', target);
     tick(80);
     expect(ship.bullets).toHaveLength(0);
-    expect(ship.funnels.every(({ canShoot }) => canShoot)).toBe(true);
+    expect(ship.drones.every(({ canShoot }) => canShoot)).toBe(true);
     const starts = new Map<unknown, number>();
     for (let i = 0; i < 60; i += 1) {
-      // Not after the last volley, or the funnels would leave again.
-      if (count(events, 'funnelAttack') < 5) ship.execute('funnel', target);
+      // Not after the last volley, or the drones would leave again.
+      if (count(events, 'droneAttack') < 5) ship.execute('drone', target);
       tick(1);
       for (const bullet of ship.bullets) {
         if (!starts.has(bullet)) starts.set(bullet, bullet.top);
@@ -48,34 +48,34 @@ describe('funnel attack', () => {
       expect(Math.abs(top + 15 - FIELD_HEIGHT / 2)).toBeLessThan(80);
     }
     tick(100);
-    expect(ship.funnels.every(({ isStored }) => isStored)).toBe(true);
+    expect(ship.drones.every(({ isStored }) => isStored)).toBe(true);
     expect(target.hitPoint).toBe(80);
   });
 
-  it('has to bring back funnels without ammo before the next attack', () => {
+  it('has to bring back drones without ammo before the next attack', () => {
     const { ship, target, events } = createSides();
     const emptied = new Set<unknown>();
-    for (let i = 0; i < 300 && count(events, 'funnelGo') < 2; i += 1) {
-      ship.execute('funnel', target);
+    for (let i = 0; i < 300 && count(events, 'droneLaunch') < 2; i += 1) {
+      ship.execute('drone', target);
       ship.moveWeapons(target);
-      for (const funnel of ship.funnels) if (funnel.ammo === 0) emptied.add(funnel);
+      for (const drone of ship.drones) if (drone.ammo === 0) emptied.add(drone);
     }
     expect(emptied.size).toBe(4);
-    expect(count(events, 'funnelGo')).toBe(2);
-    expect(ship.funnels.every(({ ammo }) => ammo === 5)).toBe(true);
+    expect(count(events, 'droneLaunch')).toBe(2);
+    expect(ship.drones.every(({ ammo }) => ammo === 5)).toBe(true);
   });
 
   it('does not get ammo back by switching modes on the way', () => {
     const { ship, target, tick } = createSides();
-    ship.execute('funnel', target);
+    ship.execute('drone', target);
     tick(80);
-    ship.execute('funnel', target);
+    ship.execute('drone', target);
     tick(10);
     ship.execute('barrier', target);
     tick(3);
-    ship.execute('funnel', target);
-    expect(ship.funnels.map(({ ammo }) => ammo)).toEqual([4, 4, 4, 4]);
-    expect(ship.funnels.every(({ isAttacking }) => isAttacking)).toBe(true);
+    ship.execute('drone', target);
+    expect(ship.drones.map(({ ammo }) => ammo)).toEqual([4, 4, 4, 4]);
+    expect(ship.drones.every(({ isAttacking }) => isAttacking)).toBe(true);
   });
 
   it('looks the same to the upper and lower ship', () => {
@@ -83,7 +83,7 @@ describe('funnel attack', () => {
     const lower = createSides(false);
     upper.ship.left = FIELD_WIDTH - SHIP_WIDTH - lower.ship.left;
     upper.target.left = FIELD_WIDTH - SHIP_WIDTH - lower.target.left;
-    for (const command of ['funnel', 'barrier', 'funnel'] as const) {
+    for (const command of ['drone', 'barrier', 'drone'] as const) {
       for (const { ship, target } of [upper, lower]) {
         ship.reload = 0;
         ship.execute(command, target);
@@ -91,11 +91,11 @@ describe('funnel attack', () => {
       for (let i = 0; i < 40; i += 1) {
         upper.tick(1);
         lower.tick(1);
-        upper.ship.funnels.forEach((funnel, index) => {
-          const other = lower.ship.funnels[index];
-          if (!funnel.isVisible) return;
-          expect(funnel.top).toBeCloseTo(FIELD_HEIGHT - 30 - (other?.top ?? 0));
-          expect(funnel.left).toBeCloseTo(FIELD_WIDTH - 30 - (other?.left ?? 0));
+        upper.ship.drones.forEach((drone, index) => {
+          const other = lower.ship.drones[index];
+          if (!drone.isVisible) return;
+          expect(drone.top).toBeCloseTo(FIELD_HEIGHT - 30 - (other?.top ?? 0));
+          expect(drone.left).toBeCloseTo(FIELD_WIDTH - 30 - (other?.left ?? 0));
         });
       }
     }
@@ -103,7 +103,7 @@ describe('funnel attack', () => {
 });
 
 describe('barrier', () => {
-  it('raises the barrier only once the funnels are in place', () => {
+  it('raises the barrier only once the drones are in place', () => {
     const { ship, target, events, tick } = createSides();
     ship.execute('barrier', target);
     tick(5);
@@ -125,11 +125,11 @@ describe('barrier', () => {
     expect(ship.barrier.isActive).toBe(true);
   });
 
-  it('keeps the funnels beside the barrier while the ship moves', () => {
+  it('keeps the drones beside the barrier while the ship moves', () => {
     const { ship, target, tick } = createSides();
     ship.execute('barrier', target);
     tick(80);
-    const offsets = () => ship.funnels.map(({ left }) => left - ship.left);
+    const offsets = () => ship.drones.map(({ left }) => left - ship.left);
     const before = offsets();
     for (let i = 0; i < 60; i += 1) {
       ship.left += i % 20 < 10 ? 10 : -10;
@@ -142,20 +142,20 @@ describe('barrier', () => {
 
   it('can replace an attack, and the other way round', () => {
     const { ship, target, tick } = createSides();
-    ship.execute('funnel', target);
+    ship.execute('drone', target);
     tick(20);
     ship.execute('barrier', target);
     tick(60);
     expect(ship.barrier.isActive).toBe(true);
-    ship.execute('funnel', target);
+    ship.execute('drone', target);
     expect(ship.barrier.isActive).toBe(false);
     tick(80);
-    ship.execute('funnel', target);
+    ship.execute('drone', target);
     tick(40);
     expect(target.hitPoint).toBe(96);
   });
 
-  it('takes twice as many hits as Red Comet, then has to recover fully', () => {
+  it('takes twice as many hits as the red ship, then has to recover fully', () => {
     const { ship, target, tick } = createSides();
     ship.execute('barrier', target);
     tick(65);
@@ -187,11 +187,11 @@ describe('barrier', () => {
   });
 });
 
-describe('full burst', () => {
+describe('burst', () => {
   it.each([false, true])('fires 25 bullets in five columns (upper ship: %s)', (isEnemy) => {
     const { ship, target, events, tick } = createSides(isEnemy);
     target.left = 0;
-    ship.execute('fullBurst', target);
+    ship.execute('burst', target);
     ship.execute('attack', target);
     const lefts = new Map<unknown, number>();
     for (let i = 0; i < 80; i += 1) {
@@ -201,30 +201,30 @@ describe('full burst', () => {
     expect(lefts.size).toBe(25);
     const columns = [...new Set(lefts.values())].sort((a, b) => a - b);
     expect(columns).toEqual([240, 285, 330, 375, 420]);
-    expect(count(events, 'fullBurst')).toBe(5);
+    expect(count(events, 'burst')).toBe(5);
     tick(60);
-    expect(ship.funnels.every(({ isStored }) => isStored)).toBe(true);
+    expect(ship.drones.every(({ isStored }) => isStored)).toBe(true);
   });
 
   it('needs a cooldown', () => {
     const { ship, target, events, tick } = createSides();
-    ship.execute('fullBurst', target);
+    ship.execute('burst', target);
     tick(OliveShip.BURST_COOLDOWN - 1);
-    ship.execute('fullBurst', target);
+    ship.execute('burst', target);
     expect(ship.isBursting).toBe(false);
     tick(1);
-    ship.execute('fullBurst', target);
+    ship.execute('burst', target);
     expect(ship.isBursting).toBe(true);
-    expect(count(events, 'funnelGo')).toBe(2);
+    expect(count(events, 'droneLaunch')).toBe(2);
   });
 
   it('can start from the other modes, and be given up for the barrier only', () => {
     const { ship, target, tick } = createSides();
     ship.execute('barrier', target);
     tick(65);
-    ship.execute('fullBurst', target);
+    ship.execute('burst', target);
     expect(ship.barrier.isActive).toBe(false);
-    ship.execute('funnel', target);
+    ship.execute('drone', target);
     expect(ship.isBursting).toBe(true);
     ship.execute('barrier', target);
     expect(ship.isBursting).toBe(false);

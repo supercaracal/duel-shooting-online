@@ -1,12 +1,12 @@
 import { Barrier, DoubleBarrier } from '../game/barrier.ts';
 import { COMMANDS, type Command } from '../game/command.ts';
 import { FIELD_HEIGHT, FIELD_WIDTH } from '../game/field.ts';
-import { CircleFunnel } from '../game/funnel.ts';
+import { CircleDrone } from '../game/drone.ts';
 import {
-  LIVING_FUNNEL_PHASES,
-  LivingFunnel,
-  type LivingFunnelState,
-} from '../game/living-funnel.ts';
+  LIVING_DRONE_PHASES,
+  LivingDrone,
+  type LivingDroneState,
+} from '../game/living-drone.ts';
 import {
   COLORS,
   OliveShip,
@@ -16,7 +16,7 @@ import {
   type ShipColor,
   WhiteShip,
 } from '../game/ship.ts';
-import type { FunnelState, Match, ShipAction, ShipState } from '../game/sync.ts';
+import type { DroneState, Match, ShipAction, ShipState } from '../game/sync.ts';
 
 /** There is no message for a loss: the loser simply disconnects. */
 export interface ServerToClientEvents {
@@ -41,10 +41,10 @@ export interface Entry {
 /** Longer than the fire interval of any ship. */
 const MAX_RELOAD = 60;
 
-/** How far a living funnel can stick out of the field next to a ship at the edge. */
-const LIVING_FUNNEL_MARGIN = 100;
-/** Faster than a living funnel ever gets. */
-const LIVING_FUNNEL_MAX_SPEED = 50;
+/** How far a living drone can stick out of the field next to a ship at the edge. */
+const LIVING_DRONE_MARGIN = 100;
+/** Faster than a living drone ever gets. */
+const LIVING_DRONE_MAX_SPEED = 50;
 
 export const MAX_CHAT_LENGTH = 100;
 
@@ -74,10 +74,10 @@ export function parseEntry(data: unknown): Entry | null {
 const isCommand = (value: unknown): value is Command =>
   (COMMANDS as readonly unknown[]).includes(value);
 
-function parseFunnel(data: unknown): FunnelState | null {
+function parseDrone(data: unknown): DroneState | null {
   if (!isObject(data)) return null;
   const { top, left, centerLeft, theta } = data;
-  const reach = CircleFunnel.RADIUS;
+  const reach = CircleDrone.RADIUS;
   if (
     !isBetween(top, 0, FIELD_HEIGHT) ||
     !isBetween(left, -reach, FIELD_WIDTH + reach) ||
@@ -90,40 +90,40 @@ function parseFunnel(data: unknown): FunnelState | null {
 }
 
 function parseRed(data: unknown): NonNullable<ShipState['red']> | null {
-  if (!isObject(data) || !isObject(data.barrier) || !Array.isArray(data.funnels)) return null;
-  const { dodgeCooldown, funnelAmmo, funnelCooldown } = data;
+  if (!isObject(data) || !isObject(data.barrier) || !Array.isArray(data.drones)) return null;
+  const { dodgeCooldown, droneAmmo, droneCooldown } = data;
   const { isActive, height, isBroken } = data.barrier;
   if (
     typeof isActive !== 'boolean' ||
     typeof isBroken !== 'boolean' ||
     !isBetween(height, 0, Barrier.FULL_HEIGHT) ||
     !isBetween(dodgeCooldown, 0, RedShip.DODGE_INTERVAL) ||
-    !isCount(funnelAmmo, RedShip.MAX_FUNNEL_AMMO) ||
-    !isCount(funnelCooldown, RedShip.FUNNEL_COOLDOWN) ||
-    data.funnels.length > RedShip.MAX_FUNNELS
+    !isCount(droneAmmo, RedShip.MAX_DRONE_AMMO) ||
+    !isCount(droneCooldown, RedShip.DRONE_COOLDOWN) ||
+    data.drones.length > RedShip.MAX_DRONES
   ) {
     return null;
   }
-  const funnels = data.funnels.map(parseFunnel).filter((funnel) => funnel !== null);
-  if (funnels.length !== data.funnels.length) return null;
+  const drones = data.drones.map(parseDrone).filter((drone) => drone !== null);
+  if (drones.length !== data.drones.length) return null;
   return {
     barrier: { isActive, height, isBroken },
-    funnels,
+    drones,
     dodgeCooldown,
-    funnelAmmo,
-    funnelCooldown,
+    droneAmmo,
+    droneCooldown,
   };
 }
 
-const isPhase = (value: unknown): value is LivingFunnelState['phase'] =>
-  (LIVING_FUNNEL_PHASES as readonly unknown[]).includes(value);
+const isPhase = (value: unknown): value is LivingDroneState['phase'] =>
+  (LIVING_DRONE_PHASES as readonly unknown[]).includes(value);
 
-function parseLivingFunnel(data: unknown): LivingFunnelState | null {
+function parseLivingDrone(data: unknown): LivingDroneState | null {
   if (!isObject(data)) return null;
   const { phase, top, left, angle, speedX, speedY } = data;
   const { ammo, age, launchDelay, shotDelay, hasArrived, isOnStation } = data;
-  const margin = LIVING_FUNNEL_MARGIN;
-  const maxSpeed = LIVING_FUNNEL_MAX_SPEED;
+  const margin = LIVING_DRONE_MARGIN;
+  const maxSpeed = LIVING_DRONE_MAX_SPEED;
   if (
     !isPhase(phase) ||
     !isBetween(top, -margin, FIELD_HEIGHT + margin) ||
@@ -131,10 +131,10 @@ function parseLivingFunnel(data: unknown): LivingFunnelState | null {
     !isBetween(angle, -Math.PI, Math.PI) ||
     !isBetween(speedX, -maxSpeed, maxSpeed) ||
     !isBetween(speedY, -maxSpeed, maxSpeed) ||
-    !isCount(ammo, LivingFunnel.MAX_AMMO) ||
+    !isCount(ammo, LivingDrone.MAX_AMMO) ||
     !isCount(age, Number.MAX_SAFE_INTEGER) ||
-    !isCount(launchDelay, LivingFunnel.MAX_LAUNCH_DELAY) ||
-    !(shotDelay === null || isCount(shotDelay, LivingFunnel.MAX_SHOT_DELAY)) ||
+    !isCount(launchDelay, LivingDrone.MAX_LAUNCH_DELAY) ||
+    !(shotDelay === null || isCount(shotDelay, LivingDrone.MAX_SHOT_DELAY)) ||
     typeof hasArrived !== 'boolean' ||
     typeof isOnStation !== 'boolean'
   ) {
@@ -157,7 +157,7 @@ function parseLivingFunnel(data: unknown): LivingFunnelState | null {
 }
 
 function parseOlive(data: unknown): NonNullable<ShipState['olive']> | null {
-  if (!isObject(data) || !isObject(data.barrier) || !Array.isArray(data.funnels)) return null;
+  if (!isObject(data) || !isObject(data.barrier) || !Array.isArray(data.drones)) return null;
   const { isGuarding, burstCooldown, burstRows, burstWait } = data;
   const { isActive, strength, isBroken } = data.barrier;
   if (
@@ -168,15 +168,15 @@ function parseOlive(data: unknown): NonNullable<ShipState['olive']> | null {
     !isCount(burstCooldown, OliveShip.BURST_COOLDOWN) ||
     !isCount(burstRows, OliveShip.BURST_ROWS) ||
     !isCount(burstWait, OliveShip.BURST_INTERVAL - 1) ||
-    data.funnels.length !== LivingFunnel.COUNT
+    data.drones.length !== LivingDrone.COUNT
   ) {
     return null;
   }
-  const funnels = data.funnels.map(parseLivingFunnel).filter((funnel) => funnel !== null);
-  if (funnels.length !== data.funnels.length) return null;
+  const drones = data.drones.map(parseLivingDrone).filter((drone) => drone !== null);
+  if (drones.length !== data.drones.length) return null;
   return {
     barrier: { isActive, strength, isBroken },
-    funnels,
+    drones,
     isGuarding,
     burstCooldown,
     burstRows,
@@ -199,9 +199,9 @@ export function parseAction(data: unknown, color: ShipColor): ShipAction | null 
   }
   switch (color) {
     case 'white': {
-      const cooldown = isObject(state.white) ? state.white.megaCannonCooldown : null;
-      if (!isBetween(cooldown, 0, WhiteShip.MEGA_CANNON_COOLDOWN)) return null;
-      return { command, state: { hitPoint, left, reload, white: { megaCannonCooldown: cooldown } } };
+      const cooldown = isObject(state.white) ? state.white.heavyCannonCooldown : null;
+      if (!isBetween(cooldown, 0, WhiteShip.HEAVY_CANNON_COOLDOWN)) return null;
+      return { command, state: { hitPoint, left, reload, white: { heavyCannonCooldown: cooldown } } };
     }
     case 'red': {
       const red = parseRed(state.red);

@@ -16,16 +16,16 @@ const STEP_KEYS = {
 
 const CONTROLS: Readonly<Record<ShipColor, Controls>> = {
   white: {
-    keys: { ...STEP_KEYS, arrowdown: 'wait', a: 'attack', s: 'funnel', d: 'megaCannon' },
+    keys: { ...STEP_KEYS, arrowdown: 'wait', a: 'attack', s: 'drone', d: 'heavyCannon' },
     areas: {
-      upper: ['attack', 'funnel', 'megaCannon'],
+      upper: ['attack', 'drone', 'heavyCannon'],
       lower: ['stepLeft', 'wait', 'stepRight'],
     },
   },
   red: {
-    keys: { ...STEP_KEYS, arrowup: 'barrier', arrowdown: 'avoid', a: 'attack', s: 'funnel' },
+    keys: { ...STEP_KEYS, arrowup: 'barrier', arrowdown: 'avoid', a: 'attack', s: 'drone' },
     areas: {
-      upper: ['attack', 'funnel', 'barrier'],
+      upper: ['attack', 'drone', 'barrier'],
       lower: ['stepLeft', 'avoid', 'stepRight'],
     },
   },
@@ -35,11 +35,11 @@ const CONTROLS: Readonly<Record<ShipColor, Controls>> = {
       arrowup: 'barrier',
       arrowdown: 'wait',
       a: 'attack',
-      s: 'funnel',
-      d: 'fullBurst',
+      s: 'drone',
+      d: 'burst',
     },
     areas: {
-      upper: ['attack', 'funnel', 'fullBurst'],
+      upper: ['attack', 'drone', 'burst'],
       lower: ['stepLeft', 'barrier', 'stepRight'],
     },
   },

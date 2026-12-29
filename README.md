@@ -51,7 +51,7 @@ Every push to `master` deploys the demo, offline and training modes to GitHub Pa
 
 ### White Demon
 
-![White Demon](assets/images/white-demon.gif)
+![White Demon](assets/images/white-ship.gif)
 
 | Action     | Keyboard    | Mouse or Touch |
 |------------|-------------|----------------|
@@ -67,7 +67,7 @@ Every push to `master` deploys the demo, offline and training modes to GitHub Pa
 
 ### Red Comet
 
-![Red Comet](assets/images/red-comet.gif)
+![Red Comet](assets/images/red-ship.gif)
 
 | Action     | Keyboard    | Mouse or Touch |
 |------------|-------------|----------------|
@@ -79,14 +79,14 @@ Every push to `master` deploys the demo, offline and training modes to GitHub Pa
 | Attack 2   | S           | Upper center   |
 
 * Attack 1 and 2: hold to repeat.
-* Attack 2: the funnels need two seconds to reload after five attacks.
+* Attack 2: the drones need two seconds to reload after five attacks.
 * Dodge: hold to repeat, about ten times a second.
 * Barrier: press again to put it away. It recovers only while it is away.
 * Any action other than moving stops the ship.
 
 ### Dark Emperor
 
-![Dark Emperor](assets/images/dark-emperor.gif)
+![Dark Emperor](assets/images/navy-ship.gif)
 
 | Action       | Keyboard    | Mouse or Touch |
 |--------------|-------------|----------------|
@@ -107,7 +107,7 @@ Every push to `master` deploys the demo, offline and training modes to GitHub Pa
 
 ### Olive Tank
 
-![Olive Tank](assets/images/olive-tank.png)
+![Olive Tank](assets/images/olive-ship.png)
 
 | Action     | Keyboard    | Mouse or Touch |
 |------------|-------------|----------------|

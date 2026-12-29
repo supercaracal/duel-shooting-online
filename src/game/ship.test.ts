@@ -150,43 +150,43 @@ describe('fire interval', () => {
     expect(events.filter((type) => type === shot)).toHaveLength(3);
   });
 
-  it('is shared by all fire commands but not by the mega cannon', () => {
+  it('is shared by all fire commands but not by the heavy cannon', () => {
     const { events, listener } = collect();
     const ship = new WhiteShip(false, listener);
     const target = new NavyShip(true);
-    for (const command of ['attack', 'funnel', 'megaCannon'] as const) ship.execute(command, target);
-    expect(events).toEqual(['attack', 'megaCannon']);
+    for (const command of ['attack', 'drone', 'heavyCannon'] as const) ship.execute(command, target);
+    expect(events).toEqual(['attack', 'heavyCannon']);
   });
 });
 
 describe('WhiteShip', () => {
-  it('limits the number of funnels', () => {
+  it('limits the number of drones', () => {
     const ship = new WhiteShip(false);
     repeat(9, () => {
       ship.reload = 0;
-      ship.execute('funnel', new RedShip(true));
+      ship.execute('drone', new RedShip(true));
     });
-    expect(ship.funnels).toHaveLength(5);
+    expect(ship.drones).toHaveLength(5);
   });
 
-  it('needs a cooldown after the mega cannon', () => {
+  it('needs a cooldown after the heavy cannon', () => {
     const { events, listener } = collect();
     const ship = new WhiteShip(false, listener);
     const target = new NavyShip(true);
-    ship.execute('megaCannon', target);
+    ship.execute('heavyCannon', target);
     repeat(249, () => ship.moveWeapons(target));
-    ship.execute('megaCannon', target);
-    expect(events).toEqual(['megaCannon']);
+    ship.execute('heavyCannon', target);
+    expect(events).toEqual(['heavyCannon']);
     ship.moveWeapons(target);
-    ship.execute('megaCannon', target);
-    expect(events).toEqual(['megaCannon', 'megaCannon']);
+    ship.execute('heavyCannon', target);
+    expect(events).toEqual(['heavyCannon', 'heavyCannon']);
   });
 
   it.each([
     { command: 'attack', isEnemy: false, step: -10 },
     { command: 'attack', isEnemy: true, step: 10 },
-    { command: 'megaCannon', isEnemy: false, step: -15 },
-    { command: 'megaCannon', isEnemy: true, step: 15 },
+    { command: 'heavyCannon', isEnemy: false, step: -15 },
+    { command: 'heavyCannon', isEnemy: true, step: 15 },
   ] as const)('moves $command shots by $step', ({ command, isEnemy, step }) => {
     const ship = new WhiteShip(isEnemy);
     const target = new NavyShip(!isEnemy);
@@ -213,10 +213,10 @@ describe('RedShip', () => {
   });
 
   it.each([
-    { name: 'White Demon', bullet: new LinearBullet(80, 30, false), hits: 10 },
-    { name: 'Red Comet', bullet: new PincerBullet({ top: 80, left: 30 }, 0, false, 1), hits: 10 },
+    { name: 'the white ship', bullet: new LinearBullet(80, 30, false), hits: 10 },
+    { name: 'the red ship', bullet: new PincerBullet({ top: 80, left: 30 }, 0, false, 1), hits: 10 },
     {
-      name: 'Dark Emperor',
+      name: 'the navy ship',
       bullet: new BezierBullet({ top: 80, left: 30 }, { top: 60, left: 30 }, false),
       hits: 10,
     },
@@ -268,52 +268,52 @@ describe('RedShip', () => {
     expect(barrier.height).toBe(20);
   });
 
-  it('attacks with the funnels once both are out', () => {
+  it('attacks with the drones once both are out', () => {
     const ship = new RedShip(false);
     const target = new WhiteShip(true);
-    const useFunnel = () => {
+    const useDrone = () => {
       ship.reload = 0;
-      ship.execute('funnel', target);
+      ship.execute('drone', target);
     };
-    repeat(2, useFunnel);
+    repeat(2, useDrone);
     expect(ship.bullets).toHaveLength(0);
-    useFunnel();
-    expect(ship.funnels).toHaveLength(2);
+    useDrone();
+    expect(ship.drones).toHaveLength(2);
     expect(ship.bullets).toHaveLength(2);
   });
 
-  it.each([true, false])('keeps its funnels facing the target (enemy: %s)', (isEnemy) => {
+  it.each([true, false])('keeps its drones facing the target (enemy: %s)', (isEnemy) => {
     const ship = new RedShip(isEnemy);
     const target = new WhiteShip(!isEnemy);
     ship.left = 300;
-    ship.execute('funnel', target);
-    const [funnel] = ship.funnels;
-    if (!funnel) throw new Error('No funnel');
+    ship.execute('drone', target);
+    const [drone] = ship.drones;
+    if (!drone) throw new Error('No drone');
     for (const left of [0, 300, RIGHT_EDGE]) {
       target.left = left;
       repeat(10, () => ship.moveWeapons(target));
-      const height = target.top + 30 - (funnel.top + 15);
-      const width = target.left + 45 - (funnel.left + 15);
+      const height = target.top + 30 - (drone.top + 15);
+      const width = target.left + 45 - (drone.left + 15);
       const distance = Math.hypot(width, height);
-      expect(Math.sin(funnel.angle)).toBeCloseTo(width / distance);
-      expect(-Math.cos(funnel.angle)).toBeCloseTo(height / distance);
+      expect(Math.sin(drone.angle)).toBeCloseTo(width / distance);
+      expect(-Math.cos(drone.angle)).toBeCloseTo(height / distance);
     }
   });
 
   it.each([
     [100, 500],
     [500, 100],
-  ])('swings the bullets of the funnels at %i and %i outwards', (first, second) => {
+  ])('swings the bullets of the drones at %i and %i outwards', (first, second) => {
     const ship = new RedShip(false);
     const target = new WhiteShip(true);
     target.left = 300;
     for (const left of [first, second]) {
       ship.left = left;
       ship.reload = 0;
-      ship.execute('funnel', target);
+      ship.execute('drone', target);
     }
     ship.reload = 0;
-    ship.execute('funnel', target);
+    ship.execute('drone', target);
     const starts = ship.bullets.map(({ left }) => left);
     repeat(15, () => ship.moveWeapons(target));
     ship.bullets.forEach(({ left }, index) => {
@@ -325,28 +325,28 @@ describe('RedShip', () => {
     expect(target.hitPoint).toBe(98);
   });
 
-  it('reloads the funnels after five attacks, and can still shoot by itself', () => {
+  it('reloads the drones after five attacks, and can still shoot by itself', () => {
     const { events, listener } = collect();
     const ship = new RedShip(false, listener);
     const target = new WhiteShip(true);
-    const use = (command: 'attack' | 'funnel') => {
+    const use = (command: 'attack' | 'drone') => {
       ship.reload = 0;
       ship.execute(command, target);
     };
-    const countAttacks = () => events.filter((type) => type === 'funnelAttack').length;
-    repeat(2, () => use('funnel'));
-    expect(ship.funnelAmmo).toBe(5);
-    repeat(6, () => use('funnel'));
+    const countAttacks = () => events.filter((type) => type === 'droneAttack').length;
+    repeat(2, () => use('drone'));
+    expect(ship.droneAmmo).toBe(5);
+    repeat(6, () => use('drone'));
     expect(countAttacks()).toBe(5);
-    expect(ship.isReady('funnel')).toBe(false);
+    expect(ship.isReady('drone')).toBe(false);
     use('attack');
     expect(events.at(-1)).toBe('attack');
-    repeat(RedShip.FUNNEL_COOLDOWN - 1, () => ship.moveWeapons(target));
-    use('funnel');
+    repeat(RedShip.DRONE_COOLDOWN - 1, () => ship.moveWeapons(target));
+    use('drone');
     expect(countAttacks()).toBe(5);
     ship.moveWeapons(target);
-    expect(ship.funnelAmmo).toBe(5);
-    use('funnel');
+    expect(ship.droneAmmo).toBe(5);
+    use('drone');
     expect(countAttacks()).toBe(6);
   });
 
@@ -413,6 +413,6 @@ describe('RedShip', () => {
 
 it('ignores commands for other ships', () => {
   const ship = new NavyShip(false);
-  ship.execute('megaCannon', new WhiteShip(true));
+  ship.execute('heavyCannon', new WhiteShip(true));
   expect(ship.bullets).toHaveLength(0);
 });

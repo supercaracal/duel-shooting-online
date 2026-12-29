@@ -2,8 +2,8 @@ import type { Bullet } from './bullet.ts';
 import { BULLET_SIZE, FIELD_HEIGHT } from './field.ts';
 
 /**
- * Red Comet's I-Field. It gets thinner with every hit. It can be put away at any time, but keeps its
- * damage, and recovers only while it is away.
+ * The red ship's barrier. It gets thinner with every hit. It can be put away at any time, but keeps
+ * its damage, and recovers only while it is away.
  */
 export class Barrier {
   static readonly FULL_HEIGHT = 20;
@@ -56,15 +56,15 @@ export class Barrier {
 }
 
 /**
- * Olive Tank's barrier: two layers, each as strong as the one of Red Comet. It recovers in the
- * same way, but only while it is allowed to rest.
+ * The olive ship's barrier: two layers, each as strong as the one of the red ship. It recovers in
+ * the same way, but only while it is allowed to rest.
  */
 export class DoubleBarrier {
   static readonly LAYER_HEIGHT = Barrier.FULL_HEIGHT;
   static readonly FULL_STRENGTH = DoubleBarrier.LAYER_HEIGHT * 2;
   /** Distance between the two layers. */
   static readonly LAYER_GAP = 28;
-  /** Recovers from nothing in the same time as the one of Red Comet. */
+  /** Recovers from nothing in the same time as the one of the red ship. */
   static readonly RECOVERY = DoubleBarrier.FULL_STRENGTH / Barrier.RECOVERY_TICKS;
 
   isActive = false;

@@ -5,7 +5,7 @@ export const FIELD_HEIGHT = 480;
 /** Width and height of a bullet. Its top and left are those of this box. */
 export const BULLET_SIZE = 30;
 
-/** The areas that the AI moves between and that Dark Emperor aims at. */
+/** The areas that the AI moves between and that the navy ship aims at. */
 export const AREA_COUNT = 8;
 export const AREA_WIDTH = FIELD_WIDTH / AREA_COUNT;
 

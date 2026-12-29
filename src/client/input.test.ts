@@ -7,7 +7,7 @@ describe('commandForKey', () => {
   it.each([
     ['white', 'ArrowDown', 'wait'],
     ['white', 'A', 'attack'],
-    ['white', 'd', 'megaCannon'],
+    ['white', 'd', 'heavyCannon'],
     ['white', 'ArrowUp', null],
     ['red', 'ArrowUp', 'barrier'],
     ['red', 'ArrowDown', 'avoid'],
@@ -18,7 +18,7 @@ describe('commandForKey', () => {
     ['navy', 'm', null],
     ['olive', 'ArrowUp', 'barrier'],
     ['olive', 'ArrowDown', 'wait'],
-    ['olive', 'd', 'fullBurst'],
+    ['olive', 'd', 'burst'],
     ['white', 'constructor', null],
   ] as const)('%s: %s is %s', (color, key, command) => {
     expect(commandForKey(color, key)).toBe(command);
@@ -28,12 +28,12 @@ describe('commandForKey', () => {
 describe('commandForPosition', () => {
   it.each([
     ['white', 10, 10, 'attack'],
-    ['white', 360, 10, 'funnel'],
+    ['white', 360, 10, 'drone'],
     ['white', 360, 470, 'wait'],
     ['red', 700, 10, 'barrier'],
     ['red', 360, 470, 'avoid'],
     ['navy', 700, 10, 'stepRight'],
-    ['olive', 700, 10, 'fullBurst'],
+    ['olive', 700, 10, 'burst'],
     ['olive', 360, 470, 'barrier'],
     ['navy', 777, 10, null],
     ['navy', 10, -1, null],
@@ -133,7 +133,7 @@ describe('PlayerInput', () => {
     input = new PlayerInput(createShip('white', false), field);
     press({ key: 's' });
     input.nextCommand();
-    expect(input.nextCommand()).toBe('funnel');
+    expect(input.nextCommand()).toBe('drone');
     target.dispatchEvent(createEvent());
     expect(input.nextCommand()).toBeNull();
   });

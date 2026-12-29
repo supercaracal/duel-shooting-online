@@ -1,7 +1,7 @@
 import { type Command, isStep } from './command.ts';
 import { FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
-import { CircleFunnel } from './funnel.ts';
-import type { LivingFunnelState } from './living-funnel.ts';
+import { CircleDrone } from './drone.ts';
+import type { LivingDroneState } from './living-drone.ts';
 import {
   OliveShip,
   RedShip,
@@ -12,9 +12,9 @@ import {
   WhiteShip,
 } from './ship.ts';
 
-const FUNNEL_SIZE = 30;
+const DRONE_SIZE = 30;
 
-export interface FunnelState {
+export interface DroneState {
   top: number;
   left: number;
   centerLeft: number;
@@ -27,17 +27,17 @@ export interface ShipState {
   left: number;
   /** Sent because commands can arrive closer together than they were given. */
   reload: number;
-  white?: { megaCannonCooldown: number };
+  white?: { heavyCannonCooldown: number };
   red?: {
     barrier: { isActive: boolean; height: number; isBroken: boolean };
-    funnels: FunnelState[];
+    drones: DroneState[];
     dodgeCooldown: number;
-    funnelAmmo: number;
-    funnelCooldown: number;
+    droneAmmo: number;
+    droneCooldown: number;
   };
   olive?: {
     barrier: { isActive: boolean; strength: number; isBroken: boolean };
-    funnels: LivingFunnelState[];
+    drones: LivingDroneState[];
     isGuarding: boolean;
     burstCooldown: number;
     burstRows: number;
@@ -59,23 +59,23 @@ export interface Match {
 export function captureState(ship: Ship): ShipState {
   const { hitPoint, left, reload } = ship;
   if (ship instanceof WhiteShip) {
-    return { hitPoint, left, reload, white: { megaCannonCooldown: ship.megaCannonCooldown } };
+    return { hitPoint, left, reload, white: { heavyCannonCooldown: ship.heavyCannonCooldown } };
   }
   if (ship instanceof RedShip) {
     const { isActive, height, isBroken } = ship.barrier;
-    const funnels = ship.funnels.map(({ top, left, centerLeft, theta }) => ({
+    const drones = ship.drones.map(({ top, left, centerLeft, theta }) => ({
       top,
       left,
       centerLeft,
       theta,
     }));
-    const { dodgeCooldown, funnelAmmo, funnelCooldown } = ship;
+    const { dodgeCooldown, droneAmmo, droneCooldown } = ship;
     const red = {
       barrier: { isActive, height, isBroken },
-      funnels,
+      drones,
       dodgeCooldown,
-      funnelAmmo,
-      funnelCooldown,
+      droneAmmo,
+      droneCooldown,
     };
     return { hitPoint, left, reload, red };
   }
@@ -84,7 +84,7 @@ export function captureState(ship: Ship): ShipState {
     const { isGuarding, burstCooldown, burstRows, burstWait } = ship;
     const olive = {
       barrier: { isActive, strength, isBroken },
-      funnels: ship.funnels.map((funnel) => funnel.capture()),
+      drones: ship.drones.map((drone) => drone.capture()),
       isGuarding,
       burstCooldown,
       burstRows,
@@ -105,41 +105,41 @@ export function applyState(enemy: Ship, { command, state }: ShipAction): void {
   // Correcting the position in the middle of a move would make the ship jitter.
   if (!isStep(command)) enemy.left = FIELD_WIDTH - SHIP_WIDTH - state.left;
   if (enemy instanceof WhiteShip && state.white) {
-    enemy.megaCannonCooldown = state.white.megaCannonCooldown;
+    enemy.heavyCannonCooldown = state.white.heavyCannonCooldown;
   } else if (enemy instanceof RedShip && state.red) {
-    const { dodgeCooldown, funnelAmmo, funnelCooldown } = state.red;
-    Object.assign(enemy, { dodgeCooldown, funnelAmmo, funnelCooldown });
+    const { dodgeCooldown, droneAmmo, droneCooldown } = state.red;
+    Object.assign(enemy, { dodgeCooldown, droneAmmo, droneCooldown });
     Object.assign(enemy.barrier, state.red.barrier);
-    enemy.funnels = state.red.funnels.map((funnel, index) =>
+    enemy.drones = state.red.drones.map((drone, index) =>
       Object.assign(
-        // Reused, because the view keeps one element per funnel.
-        enemy.funnels[index] ?? new CircleFunnel(SHIP_HEIGHT, 0, true),
+        // Reused, because the view keeps one element per drone.
+        enemy.drones[index] ?? new CircleDrone(SHIP_HEIGHT, 0, true),
         {
-          top: FIELD_HEIGHT - FUNNEL_SIZE - funnel.top,
-          left: FIELD_WIDTH - FUNNEL_SIZE - funnel.left,
-          centerLeft: FIELD_WIDTH - FUNNEL_SIZE - funnel.centerLeft,
-          theta: (funnel.theta + 180) % 360,
+          top: FIELD_HEIGHT - DRONE_SIZE - drone.top,
+          left: FIELD_WIDTH - DRONE_SIZE - drone.left,
+          centerLeft: FIELD_WIDTH - DRONE_SIZE - drone.centerLeft,
+          theta: (drone.theta + 180) % 360,
         },
       ),
     );
   } else if (enemy instanceof OliveShip && state.olive) {
-    const { barrier, funnels, isGuarding, burstCooldown, burstRows, burstWait } = state.olive;
+    const { barrier, drones, isGuarding, burstCooldown, burstRows, burstWait } = state.olive;
     Object.assign(enemy.barrier, barrier);
     Object.assign(enemy, { isGuarding, burstCooldown, burstRows, burstWait });
     const carrier = { left: FIELD_WIDTH - SHIP_WIDTH - state.left };
-    for (const [index, funnel] of funnels.entries()) {
-      enemy.funnels[index]?.restore(rotateLivingFunnel(funnel), carrier);
+    for (const [index, drone] of drones.entries()) {
+      enemy.drones[index]?.restore(rotateLivingDrone(drone), carrier);
     }
   }
 }
 
-function rotateLivingFunnel(funnel: LivingFunnelState): LivingFunnelState {
+function rotateLivingDrone(drone: LivingDroneState): LivingDroneState {
   return {
-    ...funnel,
-    top: FIELD_HEIGHT - FUNNEL_SIZE - funnel.top,
-    left: FIELD_WIDTH - FUNNEL_SIZE - funnel.left,
-    angle: funnel.angle + Math.PI,
-    speedX: -funnel.speedX,
-    speedY: -funnel.speedY,
+    ...drone,
+    top: FIELD_HEIGHT - DRONE_SIZE - drone.top,
+    left: FIELD_WIDTH - DRONE_SIZE - drone.left,
+    angle: drone.angle + Math.PI,
+    speedX: -drone.speedX,
+    speedY: -drone.speedY,
   };
 }
