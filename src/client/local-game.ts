@@ -1,6 +1,7 @@
 import { DefensiveRedAI, createAI } from '../game/ai.ts';
 import { Duel, pickEnemyColor, pickShipColors } from '../game/duel.ts';
 import { COLORS, type ShipColor, type ShipEventListener, createShip } from '../game/ship.ts';
+import { showClock } from './clock.ts';
 import { FieldView } from './field-view.ts';
 import { fitField } from './fit-field.ts';
 import { PlayerInput } from './input.ts';
@@ -26,6 +27,7 @@ export function startLocalGame(mode: Mode): void {
   const field = document.querySelector<HTMLElement>('#field');
   if (!field) throw new Error('#field is missing');
   fitField(field);
+  showClock(field);
   drawManualShips();
   const playSound = loadSounds();
   const initialChildren = [...field.children];

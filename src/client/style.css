@@ -39,7 +39,7 @@ main {
 }
 
 #clock {
-  top: 256px;
+  top: 276px;
   font-size: 16px;
   /* Keeps the text from shifting every second. */
   font-variant-numeric: tabular-nums;

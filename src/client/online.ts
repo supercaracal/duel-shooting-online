@@ -5,6 +5,7 @@ import { type ShipColor, type ShipEventListener, createShip } from '../game/ship
 import type { Match } from '../game/sync.ts';
 import type { ClientToServerEvents, Entry, ServerToClientEvents } from '../shared/messages.ts';
 import { openChat } from './chat.ts';
+import { showClock } from './clock.ts';
 import { FieldView } from './field-view.ts';
 import { fitField } from './fit-field.ts';
 import { PlayerInput } from './input.ts';
@@ -30,6 +31,7 @@ const field = find('#field');
 const chatForm = find<HTMLFormElement>('#chat');
 const duelists = find('#duelists');
 fitField(field, chatForm);
+showClock(field);
 drawManualShips();
 
 const playSound = loadSounds();

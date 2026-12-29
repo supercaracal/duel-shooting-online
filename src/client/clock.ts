@@ -6,6 +6,14 @@ export function formatTime(date: Date): string {
   return `${day.join('-')} ${time.join(':')}`;
 }
 
+/** Adds the current time below the title of the field. */
+export function showClock(field: HTMLElement): void {
+  const clock = document.createElement('time');
+  clock.id = 'clock';
+  field.append(clock);
+  runClock(clock);
+}
+
 /** Keeps the element showing the current time. */
 export function runClock(element: HTMLElement): void {
   const now = new Date();
