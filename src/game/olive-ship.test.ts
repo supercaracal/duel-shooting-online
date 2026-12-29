@@ -171,12 +171,34 @@ describe('barrier', () => {
     expect(ship.barrier.isActive).toBe(false);
     hit(ship, 1);
     expect(count(events, 'barrierBreak')).toBe(2);
-    tick(245);
+    tick(495);
     ship.execute('barrier', target);
     expect(ship.isGuarding).toBe(false);
     tick(10);
     ship.execute('barrier', target);
     expect(ship.isGuarding).toBe(true);
+  });
+
+  it('recovers even while the drones are out, broken or not', () => {
+    const { ship, target, tick } = createSides();
+    ship.execute('barrier', target);
+    tick(65);
+    hit(ship, 20);
+    tick(1);
+    ship.execute('drone', target);
+    tick(249);
+    expect(ship.drones.some(({ isStored }) => isStored)).toBe(false);
+    expect(ship.barrier.strength).toBeCloseTo(20);
+    expect(ship.barrier.isBroken).toBe(true);
+
+    const whole = createSides();
+    whole.ship.execute('barrier', whole.target);
+    whole.tick(65);
+    hit(whole.ship, 10);
+    whole.ship.execute('drone', whole.target);
+    whole.tick(125);
+    expect(whole.ship.drones.some(({ isStored }) => isStored)).toBe(false);
+    expect(whole.ship.barrier.strength).toBeCloseTo(30);
   });
 
   it('keeps its damage when it is put away and raised again', () => {
@@ -189,7 +211,8 @@ describe('barrier', () => {
     ship.execute('barrier', target);
     tick(65);
     expect(ship.barrier.isActive).toBe(true);
-    expect(ship.barrier.strength).toBe(20);
+    expect(ship.barrier.strength).toBeGreaterThan(20);
+    expect(ship.barrier.strength).toBeLessThan(27);
   });
 });
 

@@ -242,14 +242,18 @@ export class OliveAI extends AI<OliveShip> {
     if (isBursting) return recommended === 'attack' ? 'wait' : recommended;
     const threats = this.countThreats();
     if (isGuarding) {
-      if (threats === 0) return canLaunchDrones ? 'drone' : 'barrier';
+      // Staying behind the barrier for longer than it takes to line up would cost too many attacks.
+      if (canLaunchDrones) return 'drone';
+      if (threats === 0) return 'barrier';
       return recommended === 'attack' ? 'wait' : recommended;
     }
-    if (threats > 0 && !barrier.isBroken && barrier.strength > 10) return 'barrier';
+    // Calling back drones that are ready to shoot would waste their attack.
+    const canShootDrones = drones.some(({ canShoot }) => canShoot);
+    if (threats > 0 && !barrier.isBroken && !canShootDrones) return 'barrier';
     if (recommended !== 'attack') return recommended;
     const distance = Math.abs(areaOf(this.enemy) - areaOf(this.ship));
     if (burstCooldown === 0 && distance < 3) return 'burst';
-    return canLaunchDrones || drones.some(({ canShoot }) => canShoot) ? 'drone' : 'attack';
+    return canLaunchDrones || canShootDrones ? 'drone' : 'attack';
   }
 }
 
