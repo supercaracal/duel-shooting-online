@@ -16,22 +16,24 @@ afterEach(() => {
 });
 
 it('pauses and resumes the demo with Escape', () => {
-  const field = document.querySelector('#field');
+  // Without the clock, which keeps running during a pause.
+  const readField = () =>
+    [...document.querySelectorAll('#field > :not(#clock)')].map((el) => el.textContent).join();
   const pressEscape = () =>
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
 
   startLocalGame('demo');
   vi.advanceTimersByTime(3500);
   pressEscape();
-  const paused = field?.textContent;
+  const paused = readField();
   expect(paused).toContain('Paused');
   vi.advanceTimersByTime(2000);
   // Includes the elapsed seconds.
-  expect(field?.textContent).toBe(paused);
+  expect(readField()).toBe(paused);
 
   pressEscape();
-  const resumed = field?.textContent;
+  const resumed = readField();
   expect(resumed).not.toContain('Paused');
   vi.advanceTimersByTime(2000);
-  expect(field?.textContent).not.toBe(resumed);
+  expect(readField()).not.toBe(resumed);
 });
