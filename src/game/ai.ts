@@ -56,9 +56,9 @@ abstract class AI<T extends Ship> implements Pilot {
   /** How many bullets are close and about to hit the ship where it is now. */
   protected countThreats(): number {
     return this.enemy.bullets.filter(
-      ({ top, left, landingLeft }) =>
+      ({ top, landingLeft }) =>
         this.ship.distanceTo(top) < 250 &&
-        Math.abs((landingLeft ?? left) + 15 - (this.ship.left + SHIP_WIDTH / 2)) < SHIP_WIDTH,
+        Math.abs(landingLeft + 15 - (this.ship.left + SHIP_WIDTH / 2)) < SHIP_WIDTH,
     ).length;
   }
 
@@ -78,8 +78,8 @@ abstract class AI<T extends Ship> implements Pilot {
    */
   #safestArea(): number {
     const risks = new Array<number>(AREA_COUNT).fill(0);
-    for (const { top, left, landingLeft } of this.enemy.bullets) {
-      const center = (landingLeft ?? left) + 15;
+    for (const { top, landingLeft } of this.enemy.bullets) {
+      const center = landingLeft + 15;
       const area = Math.min(Math.floor(center / AREA_WIDTH), AREA_COUNT - 1);
       const risk = risks[area];
       if (risk === undefined) continue;

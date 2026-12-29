@@ -102,8 +102,8 @@ describe('OnlineDuel', () => {
     duel.receive({ command: 'wait', state });
     for (let i = 0; i < 20; i += 1) {
       const [seen] = (enemy as RedShip).funnels;
-      own.move();
-      seen?.move();
+      own.move(enemy);
+      seen?.move(duel.ship);
       expect(seen?.top).toBeCloseTo(480 - 30 - own.top);
       expect(seen?.left).toBeCloseTo(FIELD_WIDTH - 30 - own.left);
     }

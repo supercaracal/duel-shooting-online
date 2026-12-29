@@ -1,4 +1,8 @@
 import type { Barrier } from './barrier.ts';
+import { FIELD_HEIGHT } from './field.ts';
+
+/** From the middle of a funnel to the middle of a bullet right in front of it. */
+const MUZZLE_DISTANCE = 30;
 
 /** White Demon's funnel: chases the target, fires once, then returns to its carrier. */
 export class SliderFunnel {
@@ -24,7 +28,8 @@ export class SliderFunnel {
 }
 
 /**
- * Red Comet's funnel: circles counterclockwise around the point where it was released.
+ * Red Comet's funnel: circles counterclockwise around the point where it was released, and always
+ * faces the target.
  * Both ships' funnels turn the same way, because the opponent sees the field rotated by
  * 180 degrees, which preserves the direction of rotation.
  */
@@ -37,21 +42,42 @@ export class CircleFunnel {
   centerLeft: number;
   /** Degrees. 0 is the top of the circle. */
   theta: number;
+  /** Direction of the muzzle in radians. 0 is up, and it grows clockwise. */
+  angle: number;
   readonly #centerTop: number;
+  readonly #isEnemy: boolean;
 
   constructor(top: number, left: number, isEnemy: boolean) {
     this.top = top;
     this.left = left;
     this.centerLeft = left;
     this.theta = isEnemy ? 0 : 180;
+    this.angle = isEnemy ? Math.PI : 0;
+    this.#isEnemy = isEnemy;
     this.#centerTop = top + (isEnemy ? CircleFunnel.RADIUS : -CircleFunnel.RADIUS);
   }
 
-  move(): void {
+  /** Where a bullet leaves it. */
+  get muzzle(): { top: number; left: number } {
+    return {
+      top: this.top - Math.cos(this.angle) * MUZZLE_DISTANCE,
+      left: this.left + Math.sin(this.angle) * MUZZLE_DISTANCE,
+    };
+  }
+
+  move(target: { readonly left: number }): void {
     const radian = (Math.PI / 180) * this.theta;
     this.top = this.#centerTop - Math.cos(radian) * CircleFunnel.RADIUS;
     this.left = this.centerLeft + Math.sin(radian) * CircleFunnel.RADIUS;
     this.theta = (this.theta - CircleFunnel.SPEED + 360) % 360;
+    this.aimAt(target);
+  }
+
+  aimAt(target: { readonly left: number }): void {
+    // From middle to middle. A ship is 90px wide and 60px high.
+    const x = target.left + 45 - (this.left + 15);
+    const y = (this.#isEnemy ? FIELD_HEIGHT - 30 : 30) - (this.top + 15);
+    this.angle = Math.atan2(x, -y);
   }
 }
 
