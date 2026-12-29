@@ -9,8 +9,8 @@ import {
 } from './bullet.ts';
 import { type Command, type DodgeCommand, isDodge, isFire, isStep } from './command.ts';
 import { AREA_COUNT, AREA_WIDTH, BULLET_SIZE, FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
-import { CircleFunnel, DefenceFunnel, SliderFunnel } from './funnel.ts';
-import { LivingFunnel } from './living-funnel.ts';
+import { CircleDrone, DefenceDrone, SliderDrone } from './drone.ts';
+import { LivingDrone } from './living-drone.ts';
 
 export const SHIP_WIDTH = 90;
 export const SHIP_HEIGHT = 60;
@@ -31,11 +31,11 @@ export type ShipColor = (typeof COLORS)[number];
 
 /** Things that happen in the game logic, for the view to show or play. */
 export type ShipEvent =
-  | { type: 'hit' | 'lose' | 'attack' | 'megaCannon' | 'funnelGo' | 'funnelAttack' | 'barrier' }
-  /** The shot of Dark Emperor. */
+  | { type: 'hit' | 'lose' | 'attack' | 'heavyCannon' | 'droneLaunch' | 'droneAttack' | 'barrier' }
+  /** The shot of the navy ship. */
   | { type: 'machineGun' }
   /** Once for each row. */
-  | { type: 'fullBurst' }
+  | { type: 'burst' }
   | { type: 'avoid'; fromLeft: number; toLeft: number };
 
 export type ShipEventListener = (ship: Ship, event: ShipEvent) => void;
@@ -78,7 +78,7 @@ export abstract class Ship implements Target {
     }
   }
 
-  /** False while the fire interval, or the dodge interval of Red Comet, has not passed yet. */
+  /** False while the fire interval, or the dodge interval of the red ship, has not passed yet. */
   isReady(command: Command): boolean {
     return !isFire(command) || this.reload === 0;
   }
@@ -145,37 +145,36 @@ export abstract class Ship implements Target {
   }
 }
 
-/** White Demon */
 export class WhiteShip extends Ship {
-  static readonly MAX_FUNNELS = 5;
-  static readonly MEGA_CANNON_COOLDOWN = 250;
-  static readonly MEGA_CANNON_DURATION = 29;
+  static readonly MAX_DRONES = 5;
+  static readonly HEAVY_CANNON_COOLDOWN = 250;
+  static readonly HEAVY_CANNON_DURATION = 29;
   /** Faster than the other shots of the ship. */
-  static readonly MEGA_CANNON_SPEED = 15;
+  static readonly HEAVY_CANNON_SPEED = 15;
 
   readonly color = 'white';
   readonly fireInterval = 8;
-  funnels: SliderFunnel[] = [];
-  megaCannonCooldown = 0;
-  #megaCannonRemaining = 0;
+  drones: SliderDrone[] = [];
+  heavyCannonCooldown = 0;
+  #heavyCannonRemaining = 0;
 
   override moveWeapons(target: Target): void {
-    if (this.megaCannonCooldown > 0) this.megaCannonCooldown -= 1;
-    if (this.#megaCannonRemaining > 0) {
-      if (this.#megaCannonRemaining % 3 === 0) {
+    if (this.heavyCannonCooldown > 0) this.heavyCannonCooldown -= 1;
+    if (this.#heavyCannonRemaining > 0) {
+      if (this.#heavyCannonRemaining % 3 === 0) {
         for (const offset of [0, 30, 60]) {
-          this.#shoot(this.muzzleTop, this.left + offset, WhiteShip.MEGA_CANNON_SPEED);
+          this.#shoot(this.muzzleTop, this.left + offset, WhiteShip.HEAVY_CANNON_SPEED);
         }
       }
-      this.#megaCannonRemaining -= 1;
+      this.#heavyCannonRemaining -= 1;
     }
     super.moveWeapons(target);
-    // After the bullets, so that a bullet fired by a funnel starts moving in the next tick.
-    this.funnels = this.funnels.filter((funnel) => {
-      const state = funnel.move(this.left, target.left);
+    // After the bullets, so that a bullet fired by a drone starts moving in the next tick.
+    this.drones = this.drones.filter((drone) => {
+      const state = drone.move(this.left, target.left);
       if (state === 'fired') {
-        this.#shoot(funnel.top + (this.isEnemy ? 30 : -30), funnel.left);
-        this.emit({ type: 'funnelAttack' });
+        this.#shoot(drone.top + (this.isEnemy ? 30 : -30), drone.left);
+        this.emit({ type: 'droneAttack' });
       }
       return state !== 'returned';
     });
@@ -187,16 +186,16 @@ export class WhiteShip extends Ship {
         this.#shoot(this.muzzleTop, this.muzzleLeft);
         this.emit({ type: 'attack' });
         break;
-      case 'funnel':
-        if (this.funnels.length >= WhiteShip.MAX_FUNNELS) return;
-        this.funnels.push(new SliderFunnel(this.muzzleTop, this.muzzleLeft));
-        this.emit({ type: 'funnelGo' });
+      case 'drone':
+        if (this.drones.length >= WhiteShip.MAX_DRONES) return;
+        this.drones.push(new SliderDrone(this.muzzleTop, this.muzzleLeft));
+        this.emit({ type: 'droneLaunch' });
         break;
-      case 'megaCannon':
-        if (this.megaCannonCooldown > 0) return;
-        this.megaCannonCooldown = WhiteShip.MEGA_CANNON_COOLDOWN;
-        this.#megaCannonRemaining = WhiteShip.MEGA_CANNON_DURATION;
-        this.emit({ type: 'megaCannon' });
+      case 'heavyCannon':
+        if (this.heavyCannonCooldown > 0) return;
+        this.heavyCannonCooldown = WhiteShip.HEAVY_CANNON_COOLDOWN;
+        this.#heavyCannonRemaining = WhiteShip.HEAVY_CANNON_DURATION;
+        this.emit({ type: 'heavyCannon' });
         break;
     }
   }
@@ -206,46 +205,45 @@ export class WhiteShip extends Ship {
   }
 }
 
-/** Red Comet */
 export class RedShip extends Ship {
-  static readonly MAX_FUNNELS = 2;
+  static readonly MAX_DRONES = 2;
   /** Ticks between dodges. Separate from the fire interval, so that shooting never blocks it. */
   static readonly DODGE_INTERVAL = 6;
-  /** Attacks with both funnels before they have to reload. */
-  static readonly MAX_FUNNEL_AMMO = 5;
-  /** Ticks to reload the funnels. Two seconds. */
-  static readonly FUNNEL_COOLDOWN = 125;
+  /** Attacks with both drones before they have to reload. */
+  static readonly MAX_DRONE_AMMO = 5;
+  /** Ticks to reload the drones. Two seconds. */
+  static readonly DRONE_COOLDOWN = 125;
 
   readonly color = 'red';
   readonly fireInterval = 12;
   readonly barrier = new Barrier();
-  readonly defences: readonly DefenceFunnel[];
-  funnels: CircleFunnel[] = [];
+  readonly defences: readonly DefenceDrone[];
+  drones: CircleDrone[] = [];
   /** Ticks until the ship can dodge again. */
   dodgeCooldown = 0;
   /** Attacks left. It is refilled only once it is used up. */
-  funnelAmmo = RedShip.MAX_FUNNEL_AMMO;
-  /** Ticks until the funnels are reloaded. */
-  funnelCooldown = 0;
+  droneAmmo = RedShip.MAX_DRONE_AMMO;
+  /** Ticks until the drones are reloaded. */
+  droneCooldown = 0;
 
   constructor(isEnemy: boolean, listener?: ShipEventListener) {
     super(isEnemy, listener);
-    this.defences = [new DefenceFunnel('left', isEnemy), new DefenceFunnel('right', isEnemy)];
+    this.defences = [new DefenceDrone('left', isEnemy), new DefenceDrone('right', isEnemy)];
   }
 
   override isReady(command: Command): boolean {
     if (isDodge(command)) return this.dodgeCooldown === 0;
-    if (command === 'funnel' && this.funnelAmmo === 0) return false;
+    if (command === 'drone' && this.droneAmmo === 0) return false;
     return super.isReady(command);
   }
 
   override moveWeapons(target: Target): void {
     if (this.dodgeCooldown > 0) this.dodgeCooldown -= 1;
-    if (this.funnelCooldown > 0) {
-      this.funnelCooldown -= 1;
-      if (this.funnelCooldown === 0) this.funnelAmmo = RedShip.MAX_FUNNEL_AMMO;
+    if (this.droneCooldown > 0) {
+      this.droneCooldown -= 1;
+      if (this.droneCooldown === 0) this.droneAmmo = RedShip.MAX_DRONE_AMMO;
     }
-    for (const funnel of this.funnels) funnel.move(target);
+    for (const drone of this.drones) drone.move(target);
     this.barrier.tick();
     for (const defence of this.defences) defence.move(this.barrier);
     super.moveWeapons(target);
@@ -274,8 +272,8 @@ export class RedShip extends Ship {
         this.bullets.push(new LinearBullet(this.muzzleTop, this.muzzleLeft, this.isEnemy));
         this.emit({ type: 'attack' });
         break;
-      case 'funnel':
-        this.#useFunnel(target);
+      case 'drone':
+        this.#useDrone(target);
         break;
       case 'barrier':
         if (this.barrier.isActive) this.barrier.lower();
@@ -291,25 +289,25 @@ export class RedShip extends Ship {
     }
   }
 
-  /** Releases a funnel, or attacks with all of them once they are out. */
-  #useFunnel(target: Ship): void {
-    if (this.funnels.length < RedShip.MAX_FUNNELS) {
-      const funnel = new CircleFunnel(this.muzzleTop, this.muzzleLeft, this.isEnemy);
-      funnel.aimAt(target);
-      this.funnels.push(funnel);
-      this.emit({ type: 'funnelGo' });
+  /** Releases a drone, or attacks with all of them once they are out. */
+  #useDrone(target: Ship): void {
+    if (this.drones.length < RedShip.MAX_DRONES) {
+      const drone = new CircleDrone(this.muzzleTop, this.muzzleLeft, this.isEnemy);
+      drone.aimAt(target);
+      this.drones.push(drone);
+      this.emit({ type: 'droneLaunch' });
       return;
     }
-    const [first, second] = this.funnels;
+    const [first, second] = this.drones;
     if (!first || !second) return;
     // Outwards. If both are in line, rounding must not decide, or each screen could differ.
     const offset = first.left - second.left;
     const side = Math.abs(offset) < 1e-6 ? this.directionOf(false) : offset < 0 ? -1 : 1;
     this.#shootPincer(first, target, side);
     this.#shootPincer(second, target, side === 1 ? -1 : 1);
-    this.funnelAmmo -= 1;
-    if (this.funnelAmmo === 0) this.funnelCooldown = RedShip.FUNNEL_COOLDOWN;
-    this.emit({ type: 'funnelAttack' });
+    this.droneAmmo -= 1;
+    if (this.droneAmmo === 0) this.droneCooldown = RedShip.DRONE_COOLDOWN;
+    this.emit({ type: 'droneAttack' });
   }
 
   /** Jumps by the width of the ship. */
@@ -333,14 +331,13 @@ export class RedShip extends Ship {
     return risk;
   }
 
-  #shootPincer(funnel: CircleFunnel, target: Ship, side: -1 | 1): void {
-    // The funnel may have been corrected since it last moved in the online mode.
-    funnel.aimAt(target);
-    this.bullets.push(new PincerBullet(funnel.muzzle, target.left, this.isEnemy, side));
+  #shootPincer(drone: CircleDrone, target: Ship, side: -1 | 1): void {
+    // The drone may have been corrected since it last moved in the online mode.
+    drone.aimAt(target);
+    this.bullets.push(new PincerBullet(drone.muzzle, target.left, this.isEnemy, side));
   }
 }
 
-/** Dark Emperor */
 export class NavyShip extends Ship {
   readonly color = 'navy';
   readonly fireInterval = 8;
@@ -366,10 +363,9 @@ export class NavyShip extends Ship {
   }
 }
 
-/** Olive Tank */
 export class OliveShip extends Ship {
   static readonly BURST_COOLDOWN = 250;
-  /** Each row has one bullet from the ship and one from each funnel. */
+  /** Each row has one bullet from the ship and one from each drone. */
   static readonly BURST_ROWS = 5;
   static readonly BURST_INTERVAL = 5;
   static readonly BURST_SPEED = 15;
@@ -377,29 +373,29 @@ export class OliveShip extends Ship {
   readonly color = 'olive';
   readonly fireInterval = 8;
   readonly barrier = new DoubleBarrier();
-  readonly funnels: readonly LivingFunnel[];
-  /** True from the command on, although the barrier comes up only once the funnels are in place. */
+  readonly drones: readonly LivingDrone[];
+  /** True from the command on, although the barrier comes up only once the drones are in place. */
   isGuarding = false;
   burstCooldown = 0;
-  /** Rows of the full burst that are left. */
+  /** Rows of the burst that are left. */
   burstRows = 0;
   /** Ticks until the next row. */
   burstWait = 0;
 
   constructor(isEnemy: boolean, listener?: ShipEventListener) {
     super(isEnemy, listener);
-    this.funnels = Array.from(
-      { length: LivingFunnel.COUNT },
-      (_, index) => new LivingFunnel(index, isEnemy),
+    this.drones = Array.from(
+      { length: LivingDrone.COUNT },
+      (_, index) => new LivingDrone(index, isEnemy),
     );
   }
 
-  /** Whether an attack can start. Funnels that are out of ammo have to come back first. */
-  get canLaunchFunnels(): boolean {
-    return this.funnels.every(({ ammo, isAttacking }) => ammo > 0 && !isAttacking);
+  /** Whether an attack can start. Drones that are out of ammo have to come back first. */
+  get canLaunchDrones(): boolean {
+    return this.drones.every(({ ammo, isAttacking }) => ammo > 0 && !isAttacking);
   }
 
-  /** Also true while the funnels are still lining up for it. */
+  /** Also true while the drones are still lining up for it. */
   get isBursting(): boolean {
     return this.burstRows > 0;
   }
@@ -407,13 +403,13 @@ export class OliveShip extends Ship {
   override moveWeapons(target: Target): void {
     super.moveWeapons(target);
     if (this.burstCooldown > 0) this.burstCooldown -= 1;
-    this.barrier.tick(this.funnels.every(({ isStored }) => isStored));
+    this.barrier.tick(this.drones.every(({ isStored }) => isStored));
     if (this.isGuarding && this.barrier.isBroken) this.#stopGuarding();
-    for (const funnel of this.funnels) {
-      if (!funnel.move(this, target)) continue;
-      this.bullets.push(new AimedBullet(funnel, target.left, this.isEnemy));
+    for (const drone of this.drones) {
+      if (!drone.move(this, target)) continue;
+      this.bullets.push(new AimedBullet(drone, target.left, this.isEnemy));
     }
-    if (!this.funnels.every(({ isOnStation }) => isOnStation)) return;
+    if (!this.drones.every(({ isOnStation }) => isOnStation)) return;
     if (this.isBursting) {
       this.#burst();
     } else if (this.isGuarding && !this.barrier.isActive) {
@@ -435,41 +431,41 @@ export class OliveShip extends Ship {
         this.bullets.push(new LinearBullet(this.muzzleTop, this.muzzleLeft, this.isEnemy));
         this.emit({ type: 'attack' });
         break;
-      case 'funnel':
-        this.#useFunnels();
+      case 'drone':
+        this.#useDrones();
         break;
       case 'barrier':
         if (this.isGuarding) this.#stopGuarding();
         else this.#startGuarding();
         break;
-      case 'fullBurst':
+      case 'burst':
         this.#startBurst();
         break;
     }
   }
 
-  /** Sends the funnels out, or shoots with all that are in place. */
-  #useFunnels(): void {
-    const ready = this.funnels.filter(({ canShoot }) => canShoot);
+  /** Sends the drones out, or shoots with all that are in place. */
+  #useDrones(): void {
+    const ready = this.drones.filter(({ canShoot }) => canShoot);
     if (ready.length > 0) {
-      for (const funnel of ready) funnel.shoot();
-      this.emit({ type: 'funnelAttack' });
+      for (const drone of ready) drone.shoot();
+      this.emit({ type: 'droneAttack' });
       return;
     }
-    if (this.isBursting || !this.canLaunchFunnels) return;
+    if (this.isBursting || !this.canLaunchDrones) return;
     this.isGuarding = false;
     this.barrier.lower();
-    for (const funnel of this.funnels) funnel.attack();
-    this.emit({ type: 'funnelGo' });
+    for (const drone of this.drones) drone.attack();
+    this.emit({ type: 'droneLaunch' });
   }
 
   #startGuarding(): void {
     if (this.barrier.isBroken) return;
-    // Gives up the rest of a full burst.
+    // Gives up the rest of a burst.
     this.burstRows = 0;
     this.isGuarding = true;
-    for (const funnel of this.funnels) funnel.guard();
-    this.emit({ type: 'funnelGo' });
+    for (const drone of this.drones) drone.guard();
+    this.emit({ type: 'droneLaunch' });
   }
 
   #startBurst(): void {
@@ -479,8 +475,8 @@ export class OliveShip extends Ship {
     this.burstWait = 0;
     this.isGuarding = false;
     this.barrier.lower();
-    for (const funnel of this.funnels) funnel.lineUp();
-    this.emit({ type: 'funnelGo' });
+    for (const drone of this.drones) drone.lineUp();
+    this.emit({ type: 'droneLaunch' });
   }
 
   /** Fires one row at a time, in columns that move with the ship. */
@@ -489,8 +485,8 @@ export class OliveShip extends Ship {
       this.burstWait -= 1;
       return;
     }
-    this.emit({ type: 'fullBurst' });
-    for (const offset of [0, ...this.funnels.map(({ burstOffset }) => burstOffset)]) {
+    this.emit({ type: 'burst' });
+    for (const offset of [0, ...this.drones.map(({ burstOffset }) => burstOffset)]) {
       const left = this.muzzleLeft + offset;
       // Beside the edge of the field, a column can be entirely outside.
       if (left <= -BULLET_SIZE || left >= FIELD_WIDTH) continue;
@@ -500,13 +496,13 @@ export class OliveShip extends Ship {
     }
     this.burstRows -= 1;
     this.burstWait = OliveShip.BURST_INTERVAL - 1;
-    if (this.burstRows === 0) for (const funnel of this.funnels) funnel.recall();
+    if (this.burstRows === 0) for (const drone of this.drones) drone.recall();
   }
 
   #stopGuarding(): void {
     this.isGuarding = false;
     this.barrier.lower();
-    for (const funnel of this.funnels) funnel.recall();
+    for (const drone of this.drones) drone.recall();
   }
 }
 

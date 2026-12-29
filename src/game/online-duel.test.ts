@@ -73,10 +73,10 @@ describe('OnlineDuel', () => {
         reload: 0,
         red: {
           barrier: { isActive: false, height: 20, isBroken: false },
-          funnels: [],
+          drones: [],
           dodgeCooldown: 0,
-          funnelAmmo: 5,
-          funnelCooldown: 0,
+          droneAmmo: 5,
+          droneCooldown: 0,
         },
       },
     });
@@ -85,27 +85,27 @@ describe('OnlineDuel', () => {
     expect(enemy.bullets).toHaveLength(1);
   });
 
-  it('rotates the funnels of the enemy by 180 degrees', () => {
+  it('rotates the drones of the enemy by 180 degrees', () => {
     const { duel, enemy } = createSide('white', 'red', () => null);
     const pilot = new RedShip(false);
-    pilot.execute('funnel', enemy);
-    const [own] = pilot.funnels;
-    if (!own) throw new Error('No funnel');
+    pilot.execute('drone', enemy);
+    const [own] = pilot.drones;
+    if (!own) throw new Error('No drone');
     const state = {
       hitPoint: 100,
       left: pilot.left,
       reload: 0,
       red: {
         barrier: { isActive: false, height: 20, isBroken: false },
-        funnels: [{ ...own }],
+        drones: [{ ...own }],
         dodgeCooldown: 0,
-        funnelAmmo: 5,
-        funnelCooldown: 0,
+        droneAmmo: 5,
+        droneCooldown: 0,
       },
     };
     duel.receive({ command: 'wait', state });
     for (let i = 0; i < 20; i += 1) {
-      const [seen] = (enemy as RedShip).funnels;
+      const [seen] = (enemy as RedShip).drones;
       own.move(enemy);
       seen?.move(duel.ship);
       expect(seen?.top).toBeCloseTo(480 - 30 - own.top);
@@ -140,7 +140,7 @@ describe('OnlineDuel', () => {
     const { duel, enemy } = createSide('white', 'red', () => null);
     const dodge = (left: number, dodgeCooldown: number) => {
       const barrier = { isActive: false, height: 20, isBroken: false };
-      const red = { barrier, funnels: [], dodgeCooldown, funnelAmmo: 5, funnelCooldown: 0 };
+      const red = { barrier, drones: [], dodgeCooldown, droneAmmo: 5, droneCooldown: 0 };
       duel.receive({ command: 'avoidLeft', state: { hitPoint: 100, left, reload: 0, red } });
     };
     dodge(500, 0);
@@ -151,21 +151,21 @@ describe('OnlineDuel', () => {
     expect(enemy.left).toBe(mirror(320));
   });
 
-  it('shows the opponent the same funnel attacks and reloading', () => {
-    const a = createSide('red', 'white', () => 'funnel');
+  it('shows the opponent the same drone attacks and reloading', () => {
+    const a = createSide('red', 'white', () => 'drone');
     const b = createSide('white', 'red', () => null);
     const own = a.ship as RedShip;
     const seen = b.enemy as RedShip;
     let reloads = 0;
     for (let i = 0; i < 400; i += 1) {
-      const before = own.funnelAmmo;
+      const before = own.droneAmmo;
       a.duel.tick();
       b.duel.tick();
       for (const action of a.sent.splice(0)) b.duel.receive(action);
-      expect(seen.funnelAmmo).toBe(own.funnelAmmo);
-      expect(seen.funnelCooldown).toBe(own.funnelCooldown);
+      expect(seen.droneAmmo).toBe(own.droneAmmo);
+      expect(seen.droneCooldown).toBe(own.droneCooldown);
       expect(seen.bullets).toHaveLength(own.bullets.length);
-      if (before === 0 && own.funnelAmmo > 0) reloads += 1;
+      if (before === 0 && own.droneAmmo > 0) reloads += 1;
     }
     expect(reloads).toBe(2);
   });
@@ -194,22 +194,22 @@ describe('OnlineDuel', () => {
     expect(seen.barrier).toEqual(own.barrier);
     expect(seen.burstRows).toBe(own.burstRows);
     expect(seen.bullets).toHaveLength(own.bullets.length);
-    for (const [index, funnel] of own.funnels.entries()) {
-      const other = seen.funnels[index];
-      expect(other?.isVisible).toBe(funnel.isVisible);
-      expect(other?.ammo).toBe(funnel.ammo);
-      if (!funnel.isVisible) continue;
-      expect(other?.top).toBeCloseTo(FIELD_HEIGHT - 30 - funnel.top);
-      expect(other?.left).toBeCloseTo(FIELD_WIDTH - 30 - funnel.left);
-      expect(Math.cos((other?.angle ?? 0) - funnel.angle)).toBeCloseTo(-1);
+    for (const [index, drone] of own.drones.entries()) {
+      const other = seen.drones[index];
+      expect(other?.isVisible).toBe(drone.isVisible);
+      expect(other?.ammo).toBe(drone.ammo);
+      if (!drone.isVisible) continue;
+      expect(other?.top).toBeCloseTo(FIELD_HEIGHT - 30 - drone.top);
+      expect(other?.left).toBeCloseTo(FIELD_WIDTH - 30 - drone.left);
+      expect(Math.cos((other?.angle ?? 0) - drone.angle)).toBeCloseTo(-1);
     }
   };
 
   it.each([
-    ['its funnels', ['funnel', 'stepLeft', 'funnel', 'wait', 'funnel']],
+    ['its drones', ['drone', 'stepLeft', 'drone', 'wait', 'drone']],
     ['its barrier', ['barrier', 'stepLeft', 'stepRight', 'wait', 'barrier']],
-    ['the full burst', ['fullBurst', 'stepLeft', 'wait', 'attack', 'funnel']],
-  ] as const)('shows the opponent %s of Olive Tank', (_, commands) => {
+    ['the burst', ['burst', 'stepLeft', 'wait', 'attack', 'drone']],
+  ] as const)('shows the opponent %s of the olive ship', (_, commands) => {
     let next: Command | null = null;
     const a = createSide('olive', 'navy', () => next);
     const b = createSide('navy', 'olive', () => null);
@@ -227,10 +227,10 @@ describe('OnlineDuel', () => {
     }
   });
 
-  it('corrects everything about Olive Tank with a single command', () => {
+  it('corrects everything about the olive ship with a single command', () => {
     const own = new OliveShip(false);
     const target = createShip('navy', true);
-    own.execute('fullBurst', target);
+    own.execute('burst', target);
     for (let i = 0; i < 40; i += 1) own.moveWeapons(target);
     own.barrier.strength = 12;
     expect(own.isBursting).toBe(true);
@@ -246,11 +246,11 @@ describe('OnlineDuel', () => {
     expect(own.isBursting).toBe(false);
   });
 
-  it('never sends a state of Olive Tank that the server rejects', () => {
+  it('never sends a state of the olive ship that the server rejects', () => {
     const random = createRandom(7);
     const target = createShip('navy', true);
     const ship = new OliveShip(false);
-    const commands = ['stepLeft', 'stepRight', 'funnel', 'barrier', 'fullBurst'] as const;
+    const commands = ['stepLeft', 'stepRight', 'drone', 'barrier', 'burst'] as const;
     for (let i = 0; i < 20_000; i += 1) {
       ship.move();
       ship.moveWeapons(target);

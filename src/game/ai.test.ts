@@ -57,7 +57,7 @@ it.each(['white', 'red', 'navy', 'olive'] as const)('gives neither side of two %
     const enemy = createShip(color, true);
     const pilots = { ship: createAI(ship, enemy, random), enemy: createAI(enemy, ship, random) };
     const duel = new Duel({ ship, enemy }, pilots);
-    // Two Red Comets often need about as long as MAX_TICKS.
+    // Two red ships often need about as long as MAX_TICKS.
     for (let i = 0; i < MAX_TICKS * 3 && !duel.outcome; i += 1) duel.tick();
     if (duel.outcome === 'win') wins += 1;
   }
@@ -65,7 +65,7 @@ it.each(['white', 'red', 'navy', 'olive'] as const)('gives neither side of two %
   expect(wins / duels).toBeLessThan(0.65);
 });
 
-describe.each(['white', 'olive'] as const)('Dark Emperor AI against the big attack of %s', (color) => {
+describe.each(['white', 'olive'] as const)('navy AI against the big attack of %s', (color) => {
   it('gets out before it takes most of the bullets', () => {
     let worst = 0;
     for (let seed = 1; seed <= 100; seed += 1) {
@@ -107,7 +107,7 @@ it.each([
   expect(wins / duels).toBeGreaterThan(0.5);
 });
 
-describe('defensive Red Comet', () => {
+describe('defensive red ship', () => {
   /** Runs a duel against it and returns the outcome and every command it gave. */
   function train(color: ShipColor, seed: number, attacks: boolean) {
     const random = createRandom(seed);

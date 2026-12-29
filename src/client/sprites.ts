@@ -38,7 +38,7 @@ const SHIP_COLORS: Readonly<Record<ShipColor, string>> = {
 
 /** Olive hardly stands out from the background without a brighter glow. */
 const OLIVE_GLOW = '#d8d860';
-const OLIVE_FUNNEL_GLOW = '#f0d49a';
+const OLIVE_DRONE_GLOW = '#f0d49a';
 
 export interface ShipElement {
   root: HTMLElement;
@@ -145,16 +145,16 @@ export function createBullet(bullet: Bullet, shipColor: ShipColor): HTMLElement 
   return createDiv({ position: 'absolute', zIndex: '6', width: '30px', height: '30px' }, core);
 }
 
-const FUNNEL_COLORS = {
+const DRONE_COLORS = {
   slider: { color: '#9999ff', glow: '#9999ff' },
   circle: { color: '#ff9900', glow: '#ff9900' },
   defence: { color: '#ff9900', glow: '#ff9900' },
-  living: { color: '#877348', glow: OLIVE_FUNNEL_GLOW },
+  living: { color: '#877348', glow: OLIVE_DRONE_GLOW },
 } as const;
 
 /** The barrel points down for the enemy, and up otherwise. */
-export function createFunnel(kind: keyof typeof FUNNEL_COLORS, isEnemy: boolean): HTMLElement {
-  const { color, glow } = FUNNEL_COLORS[kind];
+export function createDrone(kind: keyof typeof DRONE_COLORS, isEnemy: boolean): HTMLElement {
+  const { color, glow } = DRONE_COLORS[kind];
   const common: Style = { backgroundColor: color, boxShadow: `0 0 10px ${glow}` };
   const barrel = createDiv({
     ...common,

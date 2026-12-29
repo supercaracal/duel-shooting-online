@@ -15,11 +15,11 @@ export const COMMANDS = [
   'attack6',
   'attack7',
   'attack8',
-  'funnel',
-  'megaCannon',
-  // Raise the barrier of Red Comet or Olive Tank, or put it away.
+  'drone',
+  'heavyCannon',
+  // Raise the barrier of the red ship or the olive ship, or put it away.
   'barrier',
-  'fullBurst',
+  'burst',
   // The ship picks the safer side by itself. The other two say which side it picked.
   'avoid',
   'avoidLeft',
@@ -32,11 +32,11 @@ export interface Pilot {
   nextCommand(): Command | null;
 }
 
-export type FireCommand = 'attack' | AimedAttack | 'funnel';
+export type FireCommand = 'attack' | AimedAttack | 'drone';
 
-/** Commands that share the fire interval of the ship. The mega cannon has its own cooldown. */
+/** Commands that share the fire interval of the ship. The heavy cannon has its own cooldown. */
 export function isFire(command: Command): command is FireCommand {
-  return command.startsWith('attack') || command === 'funnel';
+  return command.startsWith('attack') || command === 'drone';
 }
 
 /** Commands that undo themselves when given twice, so holding a key must not repeat them. */
@@ -44,7 +44,7 @@ export function isToggle(command: Command): command is 'barrier' {
   return command === 'barrier';
 }
 
-/** Commands that share the dodge interval of Red Comet. */
+/** Commands that share the dodge interval of the red ship. */
 export function isDodge(command: Command): command is 'avoid' | DodgeCommand {
   return command.startsWith('avoid');
 }

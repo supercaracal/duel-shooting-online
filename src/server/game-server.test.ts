@@ -44,10 +44,10 @@ const redWait = {
     ...wait.state,
     red: {
       barrier: { isActive: false, height: 20, isBroken: false },
-      funnels: [],
+      drones: [],
       dodgeCooldown: 0,
-      funnelAmmo: 5,
-      funnelCooldown: 0,
+      droneAmmo: 5,
+      droneCooldown: 0,
     },
   },
 };

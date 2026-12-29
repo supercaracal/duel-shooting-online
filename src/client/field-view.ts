@@ -1,8 +1,8 @@
 import { Barrier, DoubleBarrier } from '../game/barrier.ts';
 import type { Bullet } from '../game/bullet.ts';
 import type { Outcome } from '../game/duel.ts';
-import { type CircleFunnel, SliderFunnel } from '../game/funnel.ts';
-import type { LivingFunnel } from '../game/living-funnel.ts';
+import { type CircleDrone, SliderDrone } from '../game/drone.ts';
+import type { LivingDrone } from '../game/living-drone.ts';
 import { NavyShip, OliveShip, RedShip, type Ship, WhiteShip } from '../game/ship.ts';
 import {
   type ShipElement,
@@ -11,7 +11,7 @@ import {
   createBarrier,
   createBullet,
   createForkMe,
-  createFunnel,
+  createDrone,
   createGauge,
   createOutcome,
   createShip,
@@ -23,7 +23,7 @@ const AFTERIMAGE_MSEC = 300;
 /** Hits during a flash do not start another, so that a volley does not flicker too fast. */
 const FLASH_MSEC = 200;
 const GAUGE_WIDTH = 20;
-/** Of the funnels of Red Comet while they reload. */
+/** Of the drones of the red ship while they reload. */
 const RELOADING_OPACITY = 0.35;
 const NAVY_GLOWS = ['#ff0000', '#ff6600', '#ffff00', '#00ff00', '#00ffff', '#0000ff', '#990099'];
 /** Each glow of the navy ship grows from 21px to 51px, one pixel per tick. */
@@ -68,14 +68,14 @@ class ShipView {
   readonly #ship: Ship;
   readonly #element: ShipElement;
   readonly #bullets: ElementPool<Bullet>;
-  readonly #funnels: ElementPool<SliderFunnel | CircleFunnel>;
+  readonly #drones: ElementPool<SliderDrone | CircleDrone>;
   readonly #gauge: HTMLElement;
-  /** Only for Olive Tank, which has two gauges. */
+  /** Only for the olive ship, which has two gauges. */
   readonly #burstGauge = createGauge('#ff0099');
   readonly #barrier = createBarrier();
   readonly #outerBarrier = createBarrier();
   readonly #defences: HTMLElement[] = [];
-  readonly #livingFunnels = new Map<LivingFunnel, HTMLElement>();
+  readonly #livingDrones = new Map<LivingDrone, HTMLElement>();
   #hitPoint: number;
   #flash: Animation | null = null;
 
@@ -85,24 +85,24 @@ class ShipView {
     this.#element = createShip(ship);
     field.append(this.#element.root);
     this.#bullets = new ElementPool(field, (bullet) => createBullet(bullet, ship.color));
-    this.#funnels = new ElementPool(field, (funnel) =>
-      funnel instanceof SliderFunnel
-        ? createFunnel('slider', ship.isEnemy)
+    this.#drones = new ElementPool(field, (drone) =>
+      drone instanceof SliderDrone
+        ? createDrone('slider', ship.isEnemy)
         : // Rotated as a whole, so that the barrel always starts upwards.
-          createFunnel('circle', false),
+          createDrone('circle', false),
     );
     this.#gauge = createGauge(ship instanceof WhiteShip ? '#ff0099' : '#99ff00');
     if (!(ship instanceof NavyShip)) field.append(this.#gauge);
     if (ship instanceof RedShip) {
-      this.#defences = ship.defences.map(() => createFunnel('defence', ship.isEnemy));
+      this.#defences = ship.defences.map(() => createDrone('defence', ship.isEnemy));
       field.append(this.#barrier, ...this.#defences);
     }
     if (ship instanceof OliveShip) {
       field.append(this.#barrier, this.#outerBarrier, this.#burstGauge);
-      for (const funnel of ship.funnels) {
+      for (const drone of ship.drones) {
         // Rotated as a whole, so that the barrel always starts upwards.
-        const element = createFunnel('living', false);
-        this.#livingFunnels.set(funnel, element);
+        const element = createDrone('living', false);
+        this.#livingDrones.set(drone, element);
         field.append(element);
       }
     }
@@ -117,10 +117,10 @@ class ShipView {
     this.#hitPoint = ship.hitPoint;
     this.#bullets.render(ship.bullets);
     if (ship instanceof WhiteShip) {
-      this.#funnels.render(ship.funnels);
-      this.#renderGauge(ship.megaCannonCooldown / WhiteShip.MEGA_CANNON_COOLDOWN);
+      this.#drones.render(ship.drones);
+      this.#renderGauge(ship.heavyCannonCooldown / WhiteShip.HEAVY_CANNON_COOLDOWN);
     } else if (ship instanceof RedShip) {
-      this.#funnels.render(ship.funnels, ship.funnelAmmo === 0 ? RELOADING_OPACITY : 1);
+      this.#drones.render(ship.drones, ship.droneAmmo === 0 ? RELOADING_OPACITY : 1);
       this.#renderGauge(1 - ship.barrier.height / Barrier.FULL_HEIGHT);
       this.#renderBarrier(ship);
       this.#renderDefences(ship);
@@ -128,17 +128,17 @@ class ShipView {
       this.#renderGauge(1 - ship.barrier.strength / DoubleBarrier.FULL_STRENGTH);
       this.#renderGauge(ship.burstCooldown / OliveShip.BURST_COOLDOWN, this.#burstGauge, 9);
       this.#renderDoubleBarrier(ship);
-      for (const [funnel, element] of this.#livingFunnels) {
-        element.hidden = !funnel.isVisible;
-        place(element, funnel.top, funnel.left);
-        element.style.transform = `rotate(${funnel.angle}rad)`;
+      for (const [drone, element] of this.#livingDrones) {
+        element.hidden = !drone.isVisible;
+        place(element, drone.top, drone.left);
+        element.style.transform = `rotate(${drone.angle}rad)`;
       }
     } else if (ticks > 0) {
       this.#renderNavyGlow(ticks - 1);
     }
   }
 
-  /** Fades instead of getting brighter, because White Demon could not get any brighter. */
+  /** Fades instead of getting brighter, because the white ship could not get any brighter. */
   #flashShip(): void {
     if (this.#flash?.playState === 'running') return;
     this.#flash = this.#element.root.animate({ opacity: [0.3, 1] }, FLASH_MSEC);
@@ -160,7 +160,7 @@ class ShipView {
     this.#renderLayer(this.#outerBarrier, outer, DoubleBarrier.LAYER_GAP);
   }
 
-  /** The gap is the distance from where the barrier of Red Comet is. */
+  /** The gap is the distance from where the barrier of the red ship is. */
   #renderLayer(element: HTMLElement, height: number, gap: number): void {
     element.hidden = height <= 0;
     if (height <= 0) return;
