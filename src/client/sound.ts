@@ -11,8 +11,8 @@ import type { ShipEvent } from '../game/ship.ts';
 
 type SoundName = ShipEvent['type'];
 
-/** The files are about equally loud, but this high-pitched sound stands out. */
-const FUNNEL_ATTACK_VOLUME = 0.7;
+/** The files are about equally loud, but the sounds of the funnels stand out. */
+const FUNNEL_VOLUME = 0.5;
 /** How long rapid fire waits before the sound of the shot starts over. */
 const ATTACK_PROTECTED_SECONDS = 0.5;
 /** Longer than a full burst, so that its rows share one set of sounds. */
@@ -38,14 +38,15 @@ function loadSound(url: string): (options?: { volume?: number; protectedSeconds?
 export function loadSounds(): (name: SoundName) => void {
   const playAttack = loadSound(attack);
   const playMachineGun = loadSound(machineGun);
+  const playFunnelGo = loadSound(funnelGo);
   const playFunnelAttack = loadSound(funnelAttack);
   const playMegaCannon = loadSound(megaCannon);
   const sounds: Record<SoundName, () => void> = {
     barrier: loadSound(barrier),
     attack: () => playAttack({ protectedSeconds: ATTACK_PROTECTED_SECONDS }),
     machineGun: () => playMachineGun({ protectedSeconds: ATTACK_PROTECTED_SECONDS }),
-    funnelGo: loadSound(funnelGo),
-    funnelAttack: () => playFunnelAttack({ volume: FUNNEL_ATTACK_VOLUME }),
+    funnelGo: () => playFunnelGo({ volume: FUNNEL_VOLUME }),
+    funnelAttack: () => playFunnelAttack({ volume: FUNNEL_VOLUME }),
     fullBurst: () => {
       const options = { volume: BURST_VOLUME, protectedSeconds: BURST_PROTECTED_SECONDS };
       playAttack(options);
