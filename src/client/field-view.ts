@@ -23,6 +23,8 @@ const AFTERIMAGE_MSEC = 300;
 /** Hits during a flash do not start another, so that a volley does not flicker too fast. */
 const FLASH_MSEC = 200;
 const GAUGE_WIDTH = 20;
+/** Of the funnels of Red Comet while they reload. */
+const RELOADING_OPACITY = 0.35;
 const NAVY_GLOWS = ['#ff0000', '#ff6600', '#ffff00', '#00ff00', '#00ffff', '#0000ff', '#990099'];
 /** Each glow of the navy ship grows from 21px to 51px, one pixel per tick. */
 const NAVY_GLOW_TICKS = 31;
@@ -43,7 +45,7 @@ class ElementPool<T extends { top: number; left: number; angle?: number }> {
     this.#create = create;
   }
 
-  render(items: readonly T[]): void {
+  render(items: readonly T[], opacity = 1): void {
     const next = new Map<T, HTMLElement>();
     for (const item of items) {
       let element = this.#elements.get(item);
@@ -54,6 +56,7 @@ class ElementPool<T extends { top: number; left: number; angle?: number }> {
       this.#elements.delete(item);
       place(element, item.top, item.left);
       if (item.angle !== undefined) element.style.transform = `rotate(${item.angle}rad)`;
+      element.style.opacity = `${opacity}`;
       next.set(item, element);
     }
     for (const element of this.#elements.values()) element.remove();
@@ -117,7 +120,7 @@ class ShipView {
       this.#funnels.render(ship.funnels);
       this.#renderGauge(ship.megaCannonCooldown / WhiteShip.MEGA_CANNON_COOLDOWN);
     } else if (ship instanceof RedShip) {
-      this.#funnels.render(ship.funnels);
+      this.#funnels.render(ship.funnels, ship.funnelAmmo === 0 ? RELOADING_OPACITY : 1);
       this.#renderGauge(1 - ship.barrier.height / Barrier.FULL_HEIGHT);
       this.#renderBarrier(ship);
       this.#renderDefences(ship);

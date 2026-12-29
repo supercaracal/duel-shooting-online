@@ -32,6 +32,8 @@ export interface ShipState {
     barrier: { isActive: boolean; height: number; isBroken: boolean };
     funnels: FunnelState[];
     dodgeCooldown: number;
+    funnelAmmo: number;
+    funnelCooldown: number;
   };
   olive?: {
     barrier: { isActive: boolean; strength: number; isBroken: boolean };
@@ -67,8 +69,14 @@ export function captureState(ship: Ship): ShipState {
       centerLeft,
       theta,
     }));
-    const { dodgeCooldown } = ship;
-    const red = { barrier: { isActive, height, isBroken }, funnels, dodgeCooldown };
+    const { dodgeCooldown, funnelAmmo, funnelCooldown } = ship;
+    const red = {
+      barrier: { isActive, height, isBroken },
+      funnels,
+      dodgeCooldown,
+      funnelAmmo,
+      funnelCooldown,
+    };
     return { hitPoint, left, reload, red };
   }
   if (ship instanceof OliveShip) {
@@ -99,7 +107,8 @@ export function applyState(enemy: Ship, { command, state }: ShipAction): void {
   if (enemy instanceof WhiteShip && state.white) {
     enemy.megaCannonCooldown = state.white.megaCannonCooldown;
   } else if (enemy instanceof RedShip && state.red) {
-    enemy.dodgeCooldown = state.red.dodgeCooldown;
+    const { dodgeCooldown, funnelAmmo, funnelCooldown } = state.red;
+    Object.assign(enemy, { dodgeCooldown, funnelAmmo, funnelCooldown });
     Object.assign(enemy.barrier, state.red.barrier);
     enemy.funnels = state.red.funnels.map((funnel, index) =>
       Object.assign(
