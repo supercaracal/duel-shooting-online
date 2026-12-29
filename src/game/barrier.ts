@@ -9,7 +9,7 @@ export class Barrier {
   static readonly FULL_HEIGHT = 20;
   /** How much thinner every hit makes it, whatever the bullet. */
   static readonly HIT_DAMAGE = 2;
-  /** Ticks to recover from nothing. */
+  /** Ticks to recover from nothing. Four seconds. */
   static readonly RECOVERY_TICKS = 250;
 
   isActive = false;
@@ -57,15 +57,15 @@ export class Barrier {
 
 /**
  * The olive ship's barrier: two layers, each as strong as the one of the red ship. It recovers in
- * the same way, but only while it is allowed to rest.
+ * the same way, wherever the drones are.
  */
 export class DoubleBarrier {
   static readonly LAYER_HEIGHT = Barrier.FULL_HEIGHT;
   static readonly FULL_STRENGTH = DoubleBarrier.LAYER_HEIGHT * 2;
   /** Distance between the two layers. */
   static readonly LAYER_GAP = 28;
-  /** Recovers from nothing in the same time as the one of the red ship. */
-  static readonly RECOVERY = DoubleBarrier.FULL_STRENGTH / Barrier.RECOVERY_TICKS;
+  /** Ticks to recover from nothing. Each layer takes as long as the one of the red ship. */
+  static readonly RECOVERY_TICKS = Barrier.RECOVERY_TICKS * 2;
 
   isActive = false;
   strength = DoubleBarrier.FULL_STRENGTH;
@@ -86,9 +86,10 @@ export class DoubleBarrier {
     this.isActive = false;
   }
 
-  tick(isResting: boolean): void {
-    if (this.isActive || !(isResting || this.isBroken)) return;
-    this.strength = Math.min(this.strength + DoubleBarrier.RECOVERY, DoubleBarrier.FULL_STRENGTH);
+  tick(): void {
+    if (this.isActive) return;
+    const step = DoubleBarrier.FULL_STRENGTH / DoubleBarrier.RECOVERY_TICKS;
+    this.strength = Math.min(this.strength + step, DoubleBarrier.FULL_STRENGTH);
     if (this.strength === DoubleBarrier.FULL_STRENGTH) this.isBroken = false;
   }
 

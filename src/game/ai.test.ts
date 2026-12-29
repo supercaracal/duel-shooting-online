@@ -4,7 +4,7 @@ import { LinearBullet } from './bullet.ts';
 import type { Command } from './command.ts';
 import { Duel, type Outcome } from './duel.ts';
 import { FIELD_WIDTH } from './field.ts';
-import { RedShip, SHIP_WIDTH, Ship, type ShipColor, createShip } from './ship.ts';
+import { OliveShip, RedShip, SHIP_WIDTH, Ship, type ShipColor, createShip } from './ship.ts';
 import { createRandom } from './testing.ts';
 
 const MAX_TICKS = 10_000;
@@ -106,6 +106,35 @@ it.each([
   }
   expect(wins / duels).toBeGreaterThan(0.5);
 });
+
+it.each(['white', 'red', 'navy'] as const)(
+  'keeps the olive AI and the %s one close, and the barrier in use to the end',
+  (color) => {
+    const duels = 100;
+    let wins = 0;
+    let lateTicks = 0;
+    let lateBarrierTicks = 0;
+    for (let seed = 1; seed <= duels; seed += 1) {
+      const random = createRandom(seed);
+      const ship = new OliveShip(false);
+      const enemy = createShip(color, true);
+      const pilots = { ship: createAI(ship, enemy, random), enemy: createAI(enemy, ship, random) };
+      const duel = new Duel({ ship, enemy }, pilots);
+      const history: boolean[] = [];
+      for (let i = 0; i < MAX_TICKS * 3 && !duel.outcome; i += 1) {
+        duel.tick();
+        history.push(ship.barrier.isActive);
+      }
+      if (duel.outcome === 'win') wins += 1;
+      const late = history.slice(history.length / 2);
+      lateTicks += late.length;
+      lateBarrierTicks += late.filter(Boolean).length;
+    }
+    expect(wins / duels).toBeGreaterThan(0.2);
+    expect(wins / duels).toBeLessThan(0.8);
+    expect(lateBarrierTicks / lateTicks).toBeGreaterThan(0.08);
+  },
+);
 
 describe('defensive red ship', () => {
   /** Runs a duel against it and returns the outcome and every command it gave. */

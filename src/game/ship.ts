@@ -407,7 +407,7 @@ export class OliveShip extends Ship {
   override moveWeapons(target: Target): void {
     super.moveWeapons(target);
     if (this.burstCooldown > 0) this.burstCooldown -= 1;
-    this.barrier.tick(this.drones.every(({ isStored }) => isStored));
+    this.barrier.tick();
     if (this.isGuarding && this.barrier.isBroken) this.#stopGuarding();
     for (const drone of this.drones) {
       if (!drone.move(this, target)) continue;

@@ -122,5 +122,5 @@ Every push to `master` deploys the demo, offline and training modes to GitHub Pa
 * Attack 1: hold to repeat.
 * Attack 2: the first press sends out four drones. After that, each press makes them shoot, up to five times. Hold to repeat.
 * Attack 3: fires together with the drones, and needs about four seconds between uses.
-* Barrier: raises a double barrier. Press again to put it away.
+* Barrier: raises a double barrier. Press again to put it away. It recovers only while it is away.
 * Any action other than moving stops the ship.
