@@ -1,5 +1,6 @@
 import attack from '../../assets/audio/attack.mp3';
 import barrier from '../../assets/audio/barrier.mp3';
+import barrierBreak from '../../assets/audio/barrier_breaking.mp3';
 import avoid from '../../assets/audio/dodge.mp3';
 import droneAttack from '../../assets/audio/drone_attack.mp3';
 import droneLaunch from '../../assets/audio/drone_launch.mp3';
@@ -43,6 +44,7 @@ export function loadSounds(): (name: SoundName) => void {
   const playHeavyCannon = loadSound(heavyCannon);
   const sounds: Record<SoundName, () => void> = {
     barrier: loadSound(barrier),
+    barrierBreak: loadSound(barrierBreak),
     attack: () => playAttack({ protectedSeconds: ATTACK_PROTECTED_SECONDS }),
     machineGun: () => playMachineGun({ protectedSeconds: ATTACK_PROTECTED_SECONDS }),
     droneLaunch: () => playDroneLaunch({ volume: DRONE_VOLUME }),

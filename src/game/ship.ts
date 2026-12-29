@@ -32,6 +32,8 @@ export type ShipColor = (typeof COLORS)[number];
 /** Things that happen in the game logic, for the view to show or play. */
 export type ShipEvent =
   | { type: 'hit' | 'lose' | 'attack' | 'heavyCannon' | 'droneLaunch' | 'droneAttack' | 'barrier' }
+  /** A barrier, or one layer of a double one, has taken its last hit. Not when it is put away. */
+  | { type: 'barrierBreak' }
   /** The shot of the navy ship. */
   | { type: 'machineGun' }
   /** Once for each row. */
@@ -260,9 +262,11 @@ export class RedShip extends Ship {
   }
 
   override receive(bullet: Bullet, verticalStep: number): boolean {
-    return (
-      this.barrier.receive(bullet, verticalStep, this.left) || super.receive(bullet, verticalStep)
-    );
+    if (!this.barrier.receive(bullet, verticalStep, this.left)) {
+      return super.receive(bullet, verticalStep);
+    }
+    if (this.barrier.isBroken) this.emit({ type: 'barrierBreak' });
+    return true;
   }
 
   protected act(command: Command, target: Ship): void {
@@ -419,9 +423,13 @@ export class OliveShip extends Ship {
   }
 
   override receive(bullet: Bullet, verticalStep: number): boolean {
-    return (
-      this.barrier.receive(bullet, verticalStep, this.left) || super.receive(bullet, verticalStep)
-    );
+    const hadOuter = this.barrier.layerHeights[1] > 0;
+    if (!this.barrier.receive(bullet, verticalStep, this.left)) {
+      return super.receive(bullet, verticalStep);
+    }
+    const hasLostOuter = hadOuter && this.barrier.layerHeights[1] === 0;
+    if (hasLostOuter || this.barrier.isBroken) this.emit({ type: 'barrierBreak' });
+    return true;
   }
 
   protected act(command: Command): void {

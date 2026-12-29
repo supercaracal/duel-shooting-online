@@ -156,15 +156,21 @@ describe('barrier', () => {
   });
 
   it('takes twice as many hits as the red ship, then has to recover fully', () => {
-    const { ship, target, tick } = createSides();
+    const { ship, target, events, tick } = createSides();
     ship.execute('barrier', target);
     tick(65);
-    hit(ship, 19);
+    hit(ship, 9);
+    expect(count(events, 'barrierBreak')).toBe(0);
+    hit(ship, 1);
+    expect(count(events, 'barrierBreak')).toBe(1);
+    hit(ship, 9);
     expect(ship.barrier.isActive).toBe(true);
+    expect(count(events, 'barrierBreak')).toBe(1);
     hit(ship, 1);
     expect(ship.hitPoint).toBe(100);
     expect(ship.barrier.isActive).toBe(false);
     hit(ship, 1);
+    expect(count(events, 'barrierBreak')).toBe(2);
     tick(245);
     ship.execute('barrier', target);
     expect(ship.isGuarding).toBe(false);

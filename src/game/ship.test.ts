@@ -229,6 +229,20 @@ describe('RedShip', () => {
     expect(barrier.isActive).toBe(false);
   });
 
+  it('reports once that the barrier has broken, but not that it was put away', () => {
+    const { events, listener } = collect();
+    const ship = new RedShip(true, listener);
+    const target = new WhiteShip(false);
+    const hit = () => ship.receive(new LinearBullet(80, 30, false), -10);
+    ship.execute('barrier', target);
+    repeat(9, hit);
+    ship.execute('barrier', target);
+    ship.execute('barrier', target);
+    expect(events).not.toContain('barrierBreak');
+    repeat(2, hit);
+    expect(events.filter((type) => type === 'barrierBreak')).toHaveLength(1);
+  });
+
   it('can put the barrier away to attack, but keeps the damage', () => {
     const { events, listener } = collect();
     const ship = new RedShip(true, listener);
