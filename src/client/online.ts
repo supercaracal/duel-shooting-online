@@ -9,7 +9,7 @@ import { FieldView } from './field-view.ts';
 import { fitField } from './fit-field.ts';
 import { PlayerInput } from './input.ts';
 import { TICK_MSEC, runLoop } from './loop.ts';
-import { showManual } from './manual.ts';
+import { drawManualShips, showManual } from './manual.ts';
 import { offerPlayAgain } from './play-again.ts';
 import { chooseShip } from './ship-choice.ts';
 import { loadSounds } from './sound.ts';
@@ -30,6 +30,7 @@ const field = find('#field');
 const chatForm = find<HTMLFormElement>('#chat');
 const duelists = find('#duelists');
 fitField(field, chatForm);
+drawManualShips();
 
 const playSound = loadSounds();
 const initialChildren = [...field.children];

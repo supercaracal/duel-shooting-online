@@ -35,7 +35,7 @@ export default defineConfig({
     {
       name: 'include-manual',
       transformIndexHtml: {
-        // Runs before Vite resolves the URLs, so that the images in the manual are bundled too.
+        // Runs before Vite resolves the URLs, because the development server needs other ones.
         order: 'pre',
         handler: (html, { server }) => {
           const page = html.replace('<!-- manual -->', () =>

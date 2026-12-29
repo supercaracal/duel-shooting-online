@@ -15,7 +15,7 @@ body {
 main {
   display: flex;
   align-items: flex-start;
-  /* As wide as the space between the field and the manual, which keeps the field centered. */
+  /* As wide as the space between the field and the manual, for when the field has no room to spare. */
   padding-left: 16px;
 }
 
@@ -90,10 +90,14 @@ main {
   cursor: pointer;
 }
 
-#manual img {
-  display: block;
+#manual .ship {
+  width: 90px;
+  height: 60px;
   margin: 8px 0;
+  /* Leaves room for the glow. */
+  padding: 10px;
   border-radius: 6px;
+  background-color: #585858;
 }
 
 #manual th {
