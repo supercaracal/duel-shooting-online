@@ -11,15 +11,14 @@ import type { ShipEvent } from '../game/ship.ts';
 
 type SoundName = ShipEvent['type'];
 
+/** The files are about equally loud, but this high-pitched sound stands out. */
 const FUNNEL_ATTACK_VOLUME = 0.7;
 /** How long rapid fire waits before the sound of the shot starts over. */
 const ATTACK_PROTECTED_SECONDS = 0.5;
 /** Longer than a full burst, so that its rows share one set of sounds. */
 const BURST_PROTECTED_SECONDS = 0.5;
 /** A full burst plays three sounds at once. At full volume, their sum would distort. */
-const BURST_ATTACK_VOLUME = 0.7;
-const BURST_FUNNEL_VOLUME = 0.5;
-const BURST_MEGA_CANNON_VOLUME = 0.5;
+const BURST_VOLUME = 0.7;
 
 /**
  * A sound never overlaps itself. Playing it again starts it over,
@@ -48,10 +47,10 @@ export function loadSounds(): (name: SoundName) => void {
     funnelGo: loadSound(funnelGo),
     funnelAttack: () => playFunnelAttack({ volume: FUNNEL_ATTACK_VOLUME }),
     fullBurst: () => {
-      const protectedSeconds = BURST_PROTECTED_SECONDS;
-      playAttack({ volume: BURST_ATTACK_VOLUME, protectedSeconds });
-      playFunnelAttack({ volume: BURST_FUNNEL_VOLUME, protectedSeconds });
-      playMegaCannon({ volume: BURST_MEGA_CANNON_VOLUME, protectedSeconds });
+      const options = { volume: BURST_VOLUME, protectedSeconds: BURST_PROTECTED_SECONDS };
+      playAttack(options);
+      playFunnelAttack(options);
+      playMegaCannon(options);
     },
     hit: loadSound(hit),
     lose: loadSound(lose),
