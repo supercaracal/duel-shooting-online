@@ -1,5 +1,5 @@
 import { Barrier } from '../game/barrier.ts';
-import { BezierBullet, type Bullet, HomingBullet } from '../game/bullet.ts';
+import { BezierBullet, type Bullet } from '../game/bullet.ts';
 import type { Outcome } from '../game/duel.ts';
 import { FIELD_HEIGHT, FIELD_WIDTH } from '../game/field.ts';
 import { SHIP_HEIGHT, SHIP_WIDTH, type Ship, type ShipColor } from '../game/ship.ts';
@@ -127,7 +127,7 @@ export function createAfterimage(ship: Ship): HTMLElement {
 
 function bulletColor(bullet: Bullet, shipColor: ShipColor): string {
   if (shipColor === 'olive') return '#65bbe9';
-  if (bullet instanceof HomingBullet) return '#ff55ff';
+  if (shipColor === 'red') return '#ff55ff';
   if (bullet instanceof BezierBullet) return '#ffff33';
   return '#55ff55';
 }

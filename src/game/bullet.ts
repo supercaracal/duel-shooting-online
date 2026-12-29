@@ -18,8 +18,8 @@ export abstract class Bullet {
     this.isFalling = isFalling;
   }
 
-  /** Where it will reach the target's end of the field. Null while it can still turn. */
-  abstract get landingLeft(): number | null;
+  /** Where it will reach the target's end of the field. */
+  abstract get landingLeft(): number;
 
   /** Returns false when the bullet must be removed. */
   abstract move(target: Target): boolean;
@@ -49,32 +49,6 @@ export class LinearBullet extends Bullet {
     if (target.receive(this, step)) return false;
     this.top += step;
     return true;
-  }
-}
-
-/** Follows the target slowly, then flies straight and faster once past the middle of the field. */
-export class HomingBullet extends Bullet {
-  get landingLeft(): number | null {
-    return this.#isPastMiddle ? this.left : null;
-  }
-
-  move(target: Target): boolean {
-    const step = this.isFalling ? 5 : -5;
-    if (target.receive(this, step)) return false;
-    if (this.#isPastMiddle) {
-      this.top += step * 3;
-      return true;
-    }
-    this.top += step;
-    if (this.left < target.left) this.left += 10;
-    else if (this.left > target.left + 60) this.left -= 10;
-    return true;
-  }
-
-  get #isPastMiddle(): boolean {
-    // Measured at the rear end, so that it follows equally long in both directions.
-    const rear = this.isFalling ? this.top : FIELD_HEIGHT - BULLET_SIZE - this.top;
-    return rear > FIELD_HEIGHT / 2;
   }
 }
 
@@ -141,5 +115,52 @@ export class AimedBullet extends Bullet {
     this.top += this.#topStep;
     this.left += this.#leftStep;
     return this.left > -BULLET_SIZE && this.left < FIELD_WIDTH;
+  }
+}
+
+/**
+ * Swings out to one side and comes back in to where the target was when it was fired. Two of them on
+ * opposite sides close in on the target like pincers.
+ */
+export class PincerBullet extends Bullet {
+  static readonly SPEED = 10;
+  /** How far it swings out from the straight line. */
+  static readonly BULGE = 80;
+
+  readonly landingLeft: number;
+  readonly #startTop: number;
+  readonly #startLeft: number;
+  readonly #height: number;
+  readonly #bulge: number;
+  #count = 0;
+
+  /** The side is -1 to swing out to the left of the field, and 1 to the right. */
+  constructor(
+    start: { top: number; left: number },
+    targetLeft: number,
+    isFalling: boolean,
+    side: -1 | 1,
+  ) {
+    super(start.top, start.left, isFalling);
+    this.#startTop = start.top;
+    this.#startLeft = start.left;
+    // Around the middle of a ship, like AimedBullet.
+    this.#height = (isFalling ? FIELD_HEIGHT - BULLET_SIZE - 45 : 45) - start.top;
+    this.#bulge = side * PincerBullet.BULGE;
+    this.landingLeft = targetLeft + 30;
+  }
+
+  move(target: Target): boolean {
+    const step = this.isFalling ? PincerBullet.SPEED : -PincerBullet.SPEED;
+    if (target.receive(this, step)) return false;
+    this.#count += 1;
+    // 1 once it reaches the target. After that it flies on, past the other bullet.
+    const progress = (step * this.#count) / this.#height;
+    this.top = this.#startTop + step * this.#count;
+    this.left =
+      this.#startLeft +
+      (this.landingLeft - this.#startLeft) * progress +
+      this.#bulge * Math.sin(Math.PI * progress);
+    return true;
   }
 }

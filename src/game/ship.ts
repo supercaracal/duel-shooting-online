@@ -3,8 +3,8 @@ import {
   AimedBullet,
   BezierBullet,
   type Bullet,
-  HomingBullet,
   LinearBullet,
+  PincerBullet,
   type Target,
 } from './bullet.ts';
 import { type Command, type DodgeCommand, isDodge, isFire, isStep } from './command.ts';
@@ -231,7 +231,7 @@ export class RedShip extends Ship {
 
   override moveWeapons(target: Target): void {
     if (this.dodgeCooldown > 0) this.dodgeCooldown -= 1;
-    for (const funnel of this.funnels) funnel.move();
+    for (const funnel of this.funnels) funnel.move(target);
     this.barrier.tick();
     for (const defence of this.defences) defence.move(this.barrier);
     super.moveWeapons(target);
@@ -257,11 +257,11 @@ export class RedShip extends Ship {
     switch (command) {
       case 'attack':
         if (this.barrier.isActive) return;
-        this.#shoot(this.muzzleTop, this.muzzleLeft);
+        this.bullets.push(new LinearBullet(this.muzzleTop, this.muzzleLeft, this.isEnemy));
         this.emit({ type: 'attack' });
         break;
       case 'funnel':
-        this.#useFunnel();
+        this.#useFunnel(target);
         break;
       case 'barrier':
         if (this.barrier.isActive) this.barrier.lower();
@@ -278,13 +278,21 @@ export class RedShip extends Ship {
   }
 
   /** Releases a funnel, or attacks with all of them once they are out. */
-  #useFunnel(): void {
+  #useFunnel(target: Ship): void {
     if (this.funnels.length < RedShip.MAX_FUNNELS) {
-      this.funnels.push(new CircleFunnel(this.muzzleTop, this.muzzleLeft, this.isEnemy));
+      const funnel = new CircleFunnel(this.muzzleTop, this.muzzleLeft, this.isEnemy);
+      funnel.aimAt(target);
+      this.funnels.push(funnel);
       this.emit({ type: 'funnelGo' });
       return;
     }
-    for (const { top, left } of this.funnels) this.#shoot(top + (this.isEnemy ? 30 : -30), left);
+    const [first, second] = this.funnels;
+    if (!first || !second) return;
+    // Outwards. If both are in line, rounding must not decide, or each screen could differ.
+    const offset = first.left - second.left;
+    const side = Math.abs(offset) < 1e-6 ? this.directionOf(false) : offset < 0 ? -1 : 1;
+    this.#shootPincer(first, target, side);
+    this.#shootPincer(second, target, side === 1 ? -1 : 1);
     this.emit({ type: 'funnelAttack' });
   }
 
@@ -303,15 +311,16 @@ export class RedShip extends Ship {
     if (!isWithinField(left)) return Infinity;
     let risk = 0;
     for (const { top, landingLeft } of bullets) {
-      // A bullet that can still turn follows the ship to either side.
-      if (landingLeft === null || !isInColumn(landingLeft, left)) continue;
+      if (!isInColumn(landingLeft, left)) continue;
       risk += 1 / (SHIP_HEIGHT + this.distanceTo(top));
     }
     return risk;
   }
 
-  #shoot(top: number, left: number): void {
-    this.bullets.push(new HomingBullet(top, left, this.isEnemy));
+  #shootPincer(funnel: CircleFunnel, target: Ship, side: -1 | 1): void {
+    // The funnel may have been corrected since it last moved in the online mode.
+    funnel.aimAt(target);
+    this.bullets.push(new PincerBullet(funnel.muzzle, target.left, this.isEnemy, side));
   }
 }
 

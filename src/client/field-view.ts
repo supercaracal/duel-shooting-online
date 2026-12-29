@@ -33,7 +33,7 @@ function randomDarkColor(): string {
 }
 
 /** Keeps one element for each object that comes and goes during a duel. */
-class ElementPool<T extends { top: number; left: number }> {
+class ElementPool<T extends { top: number; left: number; angle?: number }> {
   readonly #field: HTMLElement;
   readonly #create: (item: T) => HTMLElement;
   #elements = new Map<T, HTMLElement>();
@@ -53,6 +53,7 @@ class ElementPool<T extends { top: number; left: number }> {
       }
       this.#elements.delete(item);
       place(element, item.top, item.left);
+      if (item.angle !== undefined) element.style.transform = `rotate(${item.angle}rad)`;
       next.set(item, element);
     }
     for (const element of this.#elements.values()) element.remove();
@@ -82,7 +83,10 @@ class ShipView {
     field.append(this.#element.root);
     this.#bullets = new ElementPool(field, (bullet) => createBullet(bullet, ship.color));
     this.#funnels = new ElementPool(field, (funnel) =>
-      createFunnel(funnel instanceof SliderFunnel ? 'slider' : 'circle', ship.isEnemy),
+      funnel instanceof SliderFunnel
+        ? createFunnel('slider', ship.isEnemy)
+        : // Rotated as a whole, so that the barrel always starts upwards.
+          createFunnel('circle', false),
     );
     this.#gauge = createGauge(ship instanceof WhiteShip ? '#ff0099' : '#99ff00');
     if (!(ship instanceof NavyShip)) field.append(this.#gauge);
