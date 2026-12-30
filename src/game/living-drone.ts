@@ -26,6 +26,10 @@ const FORMATION = [
 ] as const;
 const FORMATION_REACH = 215;
 
+/** The center of a formation, moved so far that all of it stays within the field. */
+const keepWithinField = (center: number, reach: number): number =>
+  Math.min(Math.max(center, reach), FIELD_WIDTH - reach);
+
 interface Carrier {
   readonly top: number;
   readonly left: number;
@@ -63,8 +67,13 @@ export interface LivingDroneState {
 export class LivingDrone {
   static readonly COUNT = FORMATION.length;
   static readonly MAX_AMMO = 5;
-  /** Distance between the columns of the burst. Too narrow for a ship to slip through. */
+  /**
+   * Distance between the drones during the burst, with the ship in the middle. Even without the
+   * ship in between, two of them are too close together for a ship to slip through.
+   */
   static readonly BURST_GAP = 45;
+  /** From the center of the drones to the outer side of the outer ones during the burst. */
+  static readonly BURST_REACH = LivingDrone.BURST_GAP * 2 + SIZE / 2;
   static readonly MAX_LAUNCH_DELAY = 1 + LAUNCH_INTERVAL * 3;
   static readonly MAX_SHOT_DELAY = 1 + (LivingDrone.COUNT - 1) * SHOT_INTERVAL;
 
@@ -165,11 +174,6 @@ export class LivingDrone {
     this.#leave('bursting');
   }
 
-  /** How far to the pilot's right of the ship's center it lines up for the burst. */
-  get burstOffset(): number {
-    return this.#shoulder * (1 + (this.#index % 2)) * LivingDrone.BURST_GAP;
-  }
-
   recall(): void {
     if (this.isStored) return;
     if (this.#launchDelay > 0) this.#store();
@@ -198,7 +202,7 @@ export class LivingDrone {
         return this.#attackMove(target);
       case 'guarding':
       case 'bursting':
-        this.#stationMove(carrier, carrierStep);
+        this.#stationMove(carrier, carrier.left - carrierStep);
         return false;
       default: {
         const distance = this.#steer(shoulder.x, shoulder.y, ACCELERATION * 1.5, carrierStep);
@@ -244,18 +248,24 @@ export class LivingDrone {
   }
 
   /** Swims to its place around the ship, then moves as one with it and only sways on the spot. */
-  #stationMove(carrier: Carrier, carrierStep: number): void {
+  #stationMove(carrier: Carrier, lastCarrierLeft: number): void {
     const { right, front, faceRight, faceFront } = this.#station;
-    const x = carrier.left + 45 + right * this.#orientation;
+    const center = this.#stationCenter(carrier.left);
+    const centerStep = center - this.#stationCenter(lastCarrierLeft);
+    const x = center + right * this.#orientation;
     const y = carrier.top + 30 - front * this.#orientation;
     if (this.isOnStation) {
-      this.#place(this.#x + carrierStep, this.#y);
+      this.#place(this.#x + centerStep, this.#y);
       this.#steer(x, y + this.#wave(0.09) * 4 * this.#orientation, STATION_ACCELERATION, 0);
-    } else if (this.#steer(x, y, STATION_ACCELERATION, carrierStep) < 16) {
+    } else if (this.#steer(x, y, STATION_ACCELERATION, centerStep) < 16) {
       this.isOnStation = true;
       this.ammo = LivingDrone.MAX_AMMO;
-      // From here on, the speed is relative to the ship.
-      this.#speedX -= carrierStep;
+      // From here on, the speed is relative to the center.
+      this.#speedX -= centerStep;
+    }
+    // It can still overshoot its place a little.
+    if (this.isOnStation && this.#phase === 'bursting') {
+      this.#place(keepWithinField(this.#x, SIZE / 2), this.#y);
     }
     // Looks around a little.
     const nod = this.isOnStation ? this.#wave(0.06) * 0.15 : 0;
@@ -265,11 +275,18 @@ export class LivingDrone {
     );
   }
 
-  /** Relative to the center of the ship, from the pilot's point of view. */
+  /** The middle of the ship. For the burst, the drones stop at the edge while the ship goes on. */
+  #stationCenter(carrierLeft: number): number {
+    const center = carrierLeft + 45;
+    return this.#phase === 'bursting' ? keepWithinField(center, LivingDrone.BURST_REACH) : center;
+  }
+
+  /** Relative to the center above, from the pilot's point of view. */
   get #station(): { right: number; front: number; faceRight: number; faceFront: number } {
     const isOuter = this.#index % 2;
     if (this.#phase === 'bursting') {
-      return { right: this.burstOffset, front: 45, faceRight: 0, faceFront: 1 };
+      const right = this.#shoulder * (1 + isOuter) * LivingDrone.BURST_GAP;
+      return { right, front: 45, faceRight: 0, faceFront: 1 };
     }
     // Faces the barrier between the drones.
     const front = 45 + isOuter * DoubleBarrier.LAYER_GAP;
@@ -280,7 +297,7 @@ export class LivingDrone {
     const { right, back } = FORMATION[this.#index] ?? FORMATION[0];
     const targetX = target.left + 45;
     // The whole formation stays within the field, even when the target is at the edge.
-    const center = Math.min(Math.max(targetX, FORMATION_REACH), FIELD_WIDTH - FORMATION_REACH);
+    const center = keepWithinField(targetX, FORMATION_REACH);
     // Every shot sends it to the other side of its place. Neighbors dart in opposite directions.
     const isAside = (LivingDrone.MAX_AMMO - this.ammo) % 2 === 1;
     const dart = isAside ? (this.#index % 2 === 0 ? 1 : -1) : 0;

@@ -256,7 +256,7 @@ export class OliveAI extends AI<OliveShip> {
     const distance = Math.abs(areaOf(this.enemy) - areaOf(this.ship));
     if (burstCooldown === 0 && distance < 3) return 'burst';
     // Mixes in shots of its own. Volleys in quick succession would beat the other ships too often.
-    if (drones.some(({ canShoot }) => canShoot) && oneIn(this.random, 3)) return 'drone';
+    if (drones.some(({ canShoot }) => canShoot) && oneIn(this.random, 4)) return 'drone';
     if (canLaunchDrones) return 'drone';
     return isGuarding ? 'barrier' : 'attack';
   }

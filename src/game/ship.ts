@@ -487,20 +487,16 @@ export class OliveShip extends Ship {
     this.emit({ type: 'droneLaunch' });
   }
 
-  /** Fires one row at a time, in columns that move with the ship. */
+  /** Fires one row at a time, from wherever the ship and the drones are. */
   #burst(): void {
     if (this.burstWait > 0) {
       this.burstWait -= 1;
       return;
     }
     this.emit({ type: 'burst' });
-    for (const offset of [0, ...this.drones.map(({ burstOffset }) => burstOffset)]) {
-      const left = this.muzzleLeft + offset;
-      // Beside the edge of the field, a column can be entirely outside.
-      if (left <= -BULLET_SIZE || left >= FIELD_WIDTH) continue;
-      this.bullets.push(
-        new LinearBullet(this.muzzleTop, left, this.isEnemy, OliveShip.BURST_SPEED),
-      );
+    const muzzle = { top: this.muzzleTop, left: this.muzzleLeft };
+    for (const { top, left } of [muzzle, ...this.drones]) {
+      this.bullets.push(new LinearBullet(top, left, this.isEnemy, OliveShip.BURST_SPEED));
     }
     this.burstRows -= 1;
     this.burstWait = OliveShip.BURST_INTERVAL - 1;
