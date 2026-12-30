@@ -48,7 +48,11 @@ export interface ShipElement {
 
 export function createShip({ color: shipColor, isEnemy, hitPoint }: Ship): ShipElement {
   const color = SHIP_COLORS[shipColor];
-  const common: Style = { height: px(SHIP_HEIGHT / 2), backgroundColor: color, borderRadius: '6px' };
+  const common: Style = {
+    height: px(SHIP_HEIGHT / 2),
+    backgroundColor: color,
+    borderRadius: '6px',
+  };
   const body = createDiv(
     {
       ...common,

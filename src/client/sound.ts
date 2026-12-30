@@ -25,7 +25,9 @@ const BURST_VOLUME = 0.7;
  * A sound never overlaps itself. Playing it again starts it over,
  * but does nothing if less than `protectedSeconds` of it have played.
  */
-function loadSound(url: string): (options?: { volume?: number; protectedSeconds?: number }) => void {
+function loadSound(
+  url: string,
+): (options?: { volume?: number; protectedSeconds?: number }) => void {
   const audio = new Audio(url);
   return ({ volume = 1, protectedSeconds = 0 } = {}) => {
     if (!audio.paused && audio.currentTime < protectedSeconds) return;

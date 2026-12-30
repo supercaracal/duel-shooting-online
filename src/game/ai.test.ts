@@ -212,7 +212,10 @@ describe('white AI', () => {
   function react(
     distance: number,
     random: Random,
-    { isEnemyStill = false, prepare }: { isEnemyStill?: boolean; prepare?: (ship: WhiteShip) => void } = {},
+    {
+      isEnemyStill = false,
+      prepare,
+    }: { isEnemyStill?: boolean; prepare?: (ship: WhiteShip) => void } = {},
   ) {
     const ship = new WhiteShip(false);
     const enemy = createShip('navy', true);
@@ -394,58 +397,67 @@ describe('red AI', () => {
 });
 
 describe('olive AI', () => {
-  it.each(['white', 'red', 'navy'] as const)('beats %s, with its barrier in use to the end', (color) => {
-    const duels = 100;
-    let wins = 0;
-    let lateTicks = 0;
-    let lateBarrierTicks = 0;
-    for (let seed = 1; seed <= duels; seed += 1) {
-      const { ship, duel } = createDuel('olive', color, seed);
-      const history: boolean[] = [];
-      for (let i = 0; i < MAX_TICKS * 3 && !duel.outcome; i += 1) {
-        duel.tick();
-        history.push((ship as OliveShip).barrier.isActive);
+  it.each(['white', 'red', 'navy'] as const)(
+    'beats %s, with its barrier in use to the end',
+    (color) => {
+      const duels = 100;
+      let wins = 0;
+      let lateTicks = 0;
+      let lateBarrierTicks = 0;
+      for (let seed = 1; seed <= duels; seed += 1) {
+        const { ship, duel } = createDuel('olive', color, seed);
+        const history: boolean[] = [];
+        for (let i = 0; i < MAX_TICKS * 3 && !duel.outcome; i += 1) {
+          duel.tick();
+          history.push((ship as OliveShip).barrier.isActive);
+        }
+        if (duel.outcome === 'win') wins += 1;
+        const lateHistory = history.slice(history.length / 2);
+        lateTicks += lateHistory.length;
+        lateBarrierTicks += lateHistory.filter(Boolean).length;
       }
-      if (duel.outcome === 'win') wins += 1;
-      const lateHistory = history.slice(history.length / 2);
-      lateTicks += lateHistory.length;
-      lateBarrierTicks += lateHistory.filter(Boolean).length;
-    }
-    expect(wins / duels).toBeGreaterThan(0.8);
-    expect(lateBarrierTicks / lateTicks).toBeGreaterThan(0.05);
-  });
+      expect(wins / duels).toBeGreaterThan(0.8);
+      expect(lateBarrierTicks / lateTicks).toBeGreaterThan(0.05);
+    },
+  );
 
-  it.each(['white', 'red', 'navy'] as const)('keeps moving behind the barrier against %s', (color) => {
-    let guardTicks = 0;
-    let stillTicks = 0;
-    for (let seed = 1; seed <= DUELS; seed += 1) {
-      const { ship, duel } = createDuel('olive', color, seed);
-      for (let i = 0; i < MAX_TICKS && !duel.outcome; i += 1) {
-        const { left } = ship;
-        duel.tick();
-        if (!(ship as OliveShip).isGuarding) continue;
-        guardTicks += 1;
-        if (ship.left === left) stillTicks += 1;
+  it.each(['white', 'red', 'navy'] as const)(
+    'keeps moving behind the barrier against %s',
+    (color) => {
+      let guardTicks = 0;
+      let stillTicks = 0;
+      for (let seed = 1; seed <= DUELS; seed += 1) {
+        const { ship, duel } = createDuel('olive', color, seed);
+        for (let i = 0; i < MAX_TICKS && !duel.outcome; i += 1) {
+          const { left } = ship;
+          duel.tick();
+          if (!(ship as OliveShip).isGuarding) continue;
+          guardTicks += 1;
+          if (ship.left === left) stillTicks += 1;
+        }
       }
-    }
-    expect(guardTicks).toBeGreaterThan(0);
-    expect(stillTicks / guardTicks).toBeLessThan(0.5);
-  });
+      expect(guardTicks).toBeGreaterThan(0);
+      expect(stillTicks / guardTicks).toBeLessThan(0.5);
+    },
+  );
 
-  it.each(COLORS)('never stays behind the barrier for longer than a second and a half against %s', (color) => {
-    let longest = 0;
-    for (let seed = 1; seed <= DUELS; seed += 1) {
-      const { ship, duel } = createDuel('olive', color, seed);
-      let ticks = 0;
-      for (let i = 0; i < MAX_TICKS && !duel.outcome; i += 1) {
-        duel.tick();
-        ticks = (ship as OliveShip).barrier.isActive ? ticks + 1 : 0;
-        longest = Math.max(longest, ticks);
+  it.each(COLORS)(
+    'never stays behind the barrier for longer than a second and a half against %s',
+    (color) => {
+      let longest = 0;
+      for (let seed = 1; seed <= DUELS; seed += 1) {
+        const { ship, duel } = createDuel('olive', color, seed);
+        let ticks = 0;
+        for (let i = 0; i < MAX_TICKS && !duel.outcome; i += 1) {
+          duel.tick();
+          ticks = (ship as OliveShip).barrier.isActive ? ticks + 1 : 0;
+          longest = Math.max(longest, ticks);
+        }
       }
-    }
-    expect(longest).toBeGreaterThan(30);
-    expect(longest).toBeLessThanOrEqual(94);
-  });
+      expect(longest).toBeGreaterThan(30);
+      expect(longest).toBeLessThanOrEqual(94);
+    },
+  );
 
   it('raises the barrier against a bullet it has noticed, however far away', () => {
     expect(reactToBullet(new OliveShip(false), sharp, CLOSE)).toBe('barrier');

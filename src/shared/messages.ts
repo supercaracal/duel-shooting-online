@@ -2,11 +2,7 @@ import { Barrier, DoubleBarrier } from '../game/barrier.ts';
 import { COMMANDS, type Command } from '../game/command.ts';
 import { FIELD_HEIGHT, FIELD_WIDTH } from '../game/field.ts';
 import { CircleDrone } from '../game/drone.ts';
-import {
-  LIVING_DRONE_PHASES,
-  LivingDrone,
-  type LivingDroneState,
-} from '../game/living-drone.ts';
+import { LIVING_DRONE_PHASES, LivingDrone, type LivingDroneState } from '../game/living-drone.ts';
 import {
   COLORS,
   OliveShip,
@@ -201,7 +197,10 @@ export function parseAction(data: unknown, color: ShipColor): ShipAction | null 
     case 'white': {
       const cooldown = isObject(state.white) ? state.white.heavyCannonCooldown : null;
       if (!isBetween(cooldown, 0, WhiteShip.HEAVY_CANNON_COOLDOWN)) return null;
-      return { command, state: { hitPoint, left, reload, white: { heavyCannonCooldown: cooldown } } };
+      return {
+        command,
+        state: { hitPoint, left, reload, white: { heavyCannonCooldown: cooldown } },
+      };
     }
     case 'red': {
       const red = parseRed(state.red);

@@ -32,7 +32,8 @@ async function connect(ship: ShipColor = 'white') {
   clients.push(client);
   const received: [event: string, data?: unknown][] = [];
   client.onAny((event: string, data?: unknown) => received.push([event, data]));
-  const all = (event: string) => received.filter(([name]) => name === event).map(([, data]) => data);
+  const all = (event: string) =>
+    received.filter(([name]) => name === event).map(([, data]) => data);
   await expect.poll(() => all('duelists').length).toBeGreaterThan(0);
   return { client, all };
 }

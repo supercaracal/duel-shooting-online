@@ -1,11 +1,5 @@
 import { Barrier, DoubleBarrier } from './barrier.ts';
-import {
-  AimedBullet,
-  BezierBullet,
-  type Bullet,
-  LinearBullet,
-  type Target,
-} from './bullet.ts';
+import { AimedBullet, BezierBullet, type Bullet, LinearBullet, type Target } from './bullet.ts';
 import { type Command, type DodgeCommand, isDodge, isFire, isStep } from './command.ts';
 import { AREA_COUNT, AREA_WIDTH, BULLET_SIZE, FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
 import { CircleDrone, DefenceDrone, SliderDrone } from './drone.ts';
