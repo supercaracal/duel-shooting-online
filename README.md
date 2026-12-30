@@ -50,20 +50,20 @@ Every push to `master` deploys the demo, offline and training modes to GitHub Pa
 
 ## Ships
 
-| Ship         | Firepower | Coverage | Defense |
-| ------------ | --------- | -------- | ------- |
-| White Demon  | ★★★★☆     | ★★★☆☆    | ★★☆☆☆   |
-| Red Comet    | ★★★☆☆     | ★★☆☆☆    | ★★★★☆   |
-| Dark Emperor | ★★☆☆☆     | ★★★★★    | ★★☆☆☆   |
-| Olive Tank   | ★★★★★     | ★★★★☆    | ★★★★★   |
+| Ship        | Firepower | Coverage | Defense |
+| ----------- | --------- | -------- | ------- |
+| Snow White  | ★★★★☆     | ★★★☆☆    | ★★☆☆☆   |
+| Rose Red    | ★★★☆☆     | ★★☆☆☆    | ★★★★☆   |
+| Dark Navy   | ★★☆☆☆     | ★★★★★    | ★★☆☆☆   |
+| Olive Green | ★★★★★     | ★★★★☆    | ★★★★★   |
 
 - Firepower: how many bullets it can send at an enemy in front of it. Every bullet does the same damage.
 - Coverage: how much of the field its attacks can reach from one place.
 - Defense: barriers and dodging. Every ship can take the same number of hits.
 
-### White Demon
+### Snow White
 
-![White Demon](assets/images/white-ship.svg)
+![Snow White](assets/images/white-ship.svg)
 
 | Action     | Keyboard    | Mouse or Touch |
 | ---------- | ----------- | -------------- |
@@ -77,9 +77,9 @@ Every push to `master` deploys the demo, offline and training modes to GitHub Pa
 - Attack 1 and 2: hold to repeat.
 - Any attack stops the ship.
 
-### Red Comet
+### Rose Red
 
-![Red Comet](assets/images/red-ship.svg)
+![Rose Red](assets/images/red-ship.svg)
 
 | Action     | Keyboard    | Mouse or Touch |
 | ---------- | ----------- | -------------- |
@@ -96,9 +96,9 @@ Every push to `master` deploys the demo, offline and training modes to GitHub Pa
 - Barrier: press again to put it away. It recovers only once it is broken, not when you put it away.
 - Any action other than moving stops the ship.
 
-### Dark Emperor
+### Dark Navy
 
-![Dark Emperor](assets/images/navy-ship.svg)
+![Dark Navy](assets/images/navy-ship.svg)
 
 | Action       | Keyboard    | Mouse or Touch |
 | ------------ | ----------- | -------------- |
@@ -117,9 +117,9 @@ Every push to `master` deploys the demo, offline and training modes to GitHub Pa
 - All attacks: hold to repeat.
 - Any attack stops the ship.
 
-### Olive Tank
+### Olive Green
 
-![Olive Tank](assets/images/olive-ship.svg)
+![Olive Green](assets/images/olive-ship.svg)
 
 | Action     | Keyboard    | Mouse or Touch |
 | ---------- | ----------- | -------------- |

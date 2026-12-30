@@ -3,10 +3,10 @@ import { showManual } from './manual.ts';
 import { createShipButton, createShipChoice } from './sprites.ts';
 
 const SHIPS: readonly (readonly [ShipColor, string])[] = [
-  ['white', 'White Demon'],
-  ['red', 'Red Comet'],
-  ['navy', 'Dark Emperor'],
-  ['olive', 'Olive Tank'],
+  ['white', 'Snow White'],
+  ['red', 'Rose Red'],
+  ['navy', 'Dark Navy'],
+  ['olive', 'Olive Green'],
 ];
 
 /**
