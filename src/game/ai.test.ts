@@ -136,6 +136,55 @@ it.each(['white', 'red', 'navy'] as const)(
   },
 );
 
+describe('olive AI', () => {
+  it.each(['white', 'red', 'navy'] as const)('keeps moving behind the barrier against %s', (color) => {
+    let guardTicks = 0;
+    let stillTicks = 0;
+    for (let seed = 1; seed <= 20; seed += 1) {
+      const random = createRandom(seed);
+      const ship = new OliveShip(false);
+      const enemy = createShip(color, true);
+      const pilots = { ship: createAI(ship, enemy, random), enemy: createAI(enemy, ship, random) };
+      const duel = new Duel({ ship, enemy }, pilots);
+      for (let i = 0; i < MAX_TICKS && !duel.outcome; i += 1) {
+        const { left } = ship;
+        duel.tick();
+        if (!ship.isGuarding) continue;
+        guardTicks += 1;
+        if (ship.left === left) stillTicks += 1;
+      }
+    }
+    expect(guardTicks).toBeGreaterThan(0);
+    expect(stillTicks / guardTicks).toBeLessThan(0.5);
+  });
+
+  /** The first command with one bullet of a white ship on its way to the given left. */
+  function react(bulletTop: number, bulletLeft: number, prepare?: (ship: OliveShip) => void) {
+    const ship = new OliveShip(false);
+    const enemy = createShip('white', true);
+    ship.left = 340;
+    enemy.left = 340;
+    prepare?.(ship);
+    enemy.bullets.push(new LinearBullet(bulletTop, bulletLeft, true));
+    return createAI(ship, enemy, createRandom(1)).nextCommand();
+  }
+
+  it('steps out of the way of a bullet while there is time', () => {
+    expect(react(200, 370)).toMatch(/^step/);
+  });
+
+  it('raises the barrier when it is too late to dodge', () => {
+    expect(react(380, 370)).toBe('barrier');
+  });
+
+  it('does not call back drones that are on the attack', () => {
+    const launch = (ship: OliveShip) => {
+      for (const drone of ship.drones) drone.attack();
+    };
+    expect(react(380, 370, launch)).not.toBe('barrier');
+  });
+});
+
 describe('defensive red ship', () => {
   /** Runs a duel against it and returns the outcome and every command it gave. */
   function train(color: ShipColor, seed: number, attacks: boolean) {
