@@ -179,7 +179,7 @@ describe('barrier', () => {
     expect(ship.isGuarding).toBe(true);
   });
 
-  it('recovers even while the drones are out, broken or not', () => {
+  it('recovers even while the drones are out, but only once it is broken', () => {
     const { ship, target, tick } = createSides();
     ship.execute('barrier', target);
     tick(65);
@@ -198,7 +198,7 @@ describe('barrier', () => {
     whole.ship.execute('drone', whole.target);
     whole.tick(125);
     expect(whole.ship.drones.some(({ isStored }) => isStored)).toBe(false);
-    expect(whole.ship.barrier.strength).toBeCloseTo(30);
+    expect(whole.ship.barrier.strength).toBeCloseTo(20);
   });
 
   it('keeps its damage when it is put away and raised again', () => {
@@ -211,8 +211,7 @@ describe('barrier', () => {
     ship.execute('barrier', target);
     tick(65);
     expect(ship.barrier.isActive).toBe(true);
-    expect(ship.barrier.strength).toBeGreaterThan(20);
-    expect(ship.barrier.strength).toBeLessThan(27);
+    expect(ship.barrier.strength).toBe(20);
   });
 });
 

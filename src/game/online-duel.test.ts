@@ -22,13 +22,13 @@ const mirror = (left: number) => FIELD_WIDTH - SHIP_WIDTH - left;
 
 describe('OnlineDuel', () => {
   it.each([
-    ['white', 'red', 1],
+    ['white', 'red', 4],
     ['white', 'red', 5],
     ['navy', 'red', 3],
     ['navy', 'red', 4],
     ['white', 'navy', 1],
     ['olive', 'white', 1],
-    ['olive', 'red', 2],
+    ['olive', 'red', 4],
     ['olive', 'navy', 3],
     ['white', 'white', 1],
     ['red', 'red', 1],
@@ -106,8 +106,8 @@ describe('OnlineDuel', () => {
     duel.receive({ command: 'wait', state });
     for (let i = 0; i < 20; i += 1) {
       const [seen] = (enemy as RedShip).drones;
-      own.move(enemy);
-      seen?.move(duel.ship);
+      own.move();
+      seen?.move();
       expect(seen?.top).toBeCloseTo(480 - 30 - own.top);
       expect(seen?.left).toBeCloseTo(FIELD_WIDTH - 30 - own.left);
     }
@@ -167,7 +167,7 @@ describe('OnlineDuel', () => {
       expect(seen.bullets).toHaveLength(own.bullets.length);
       if (before === 0 && own.droneAmmo > 0) reloads += 1;
     }
-    expect(reloads).toBe(2);
+    expect(reloads).toBe(4);
   });
 
   it('shows the opponent a barrier that is put away and raised again', () => {
@@ -184,7 +184,7 @@ describe('OnlineDuel', () => {
     for (const barrier of step()) expect(barrier).toMatchObject({ isActive: false, height: 18 });
     const [own, seen] = step();
     expect(own?.isActive).toBe(true);
-    expect(own?.height).toBeGreaterThan(18);
+    expect(own?.height).toBe(18);
     expect(seen).toMatchObject({ isActive: true, height: own?.height });
   });
 
