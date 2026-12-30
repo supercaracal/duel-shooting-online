@@ -109,9 +109,7 @@ it('keeps the white AI ahead of the navy one', () => {
   expectAhead('white', 'navy');
 });
 
-// The red ship has been too strong since it got the same fire interval as the others.
-// To be enabled again once the ships are rebalanced.
-it.skip('keeps the navy AI ahead of the red one', () => {
+it('keeps the navy AI ahead of the red one', () => {
   expectAhead('navy', 'red');
 });
 
@@ -143,6 +141,28 @@ it.each(['white', 'red', 'navy'] as const)(
     expect(lateBarrierTicks / lateTicks).toBeGreaterThan(0.08);
   },
 );
+
+describe('navy AI', () => {
+  /** The first command with the red ship far away and its drones in the given state. */
+  function react(droneCooldown: number) {
+    const ship = createShip('navy', false);
+    const enemy = new RedShip(true);
+    // The center of an area, so that there is no need to line up first.
+    ship.left = 682;
+    enemy.left = 50;
+    enemy.droneCooldown = droneCooldown;
+    return createAI(ship, enemy, createRandom(1)).nextCommand();
+  }
+
+  it('stays away from the red ship while its drones reload', () => {
+    expect(react(RedShip.DRONE_COOLDOWN)).toMatch(/^attack/);
+  });
+
+  it('approaches it before the drones are back, and while they are ready', () => {
+    expect(react(30)).toBe('stepLeft');
+    expect(react(0)).toBe('stepLeft');
+  });
+});
 
 describe('olive AI', () => {
   it.each(['white', 'red', 'navy'] as const)('keeps moving behind the barrier against %s', (color) => {
