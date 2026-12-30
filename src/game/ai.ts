@@ -4,7 +4,7 @@ import { AREA_COUNT, AREA_WIDTH, FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
 import { type Random, oneIn, pick, randomBelow } from './random.ts';
 import {
   type NavyShip,
-  type OliveShip,
+  OliveShip,
   type RedShip,
   SHIP_WIDTH,
   type Ship,
@@ -53,12 +53,12 @@ abstract class AI<T extends Ship> implements Pilot {
 
   protected abstract decide(recommended: Command): Command;
 
-  /** How many bullets are close and about to hit the ship where it is now. */
-  protected countThreats(): number {
+  /** How many bullets are close and will land within the given distance of the ship's center. */
+  protected countThreats(reach = SHIP_WIDTH): number {
     return this.enemy.bullets.filter(
       ({ top, landingLeft }) =>
         this.ship.distanceTo(top) < 250 &&
-        Math.abs(landingLeft + 15 - (this.ship.left + SHIP_WIDTH / 2)) < SHIP_WIDTH,
+        Math.abs(landingLeft + 15 - (this.ship.left + SHIP_WIDTH / 2)) < reach,
     ).length;
   }
 
@@ -232,6 +232,10 @@ export class NavyAI extends AI<NavyShip> {
 
 export class OliveAI extends AI<OliveShip> {
   protected readonly maxWait = 3;
+  /** How many ticks ahead it checks whether a bullet will hit. The barrier needs time to come up. */
+  static readonly #FORESIGHT = 25;
+  /** Wider than the ship, so that it does not put the barrier away between two volleys. */
+  static readonly #GUARD_REACH = SHIP_WIDTH * 1.5;
 
   protected override get canFire(): boolean {
     return !this.ship.isGuarding && !this.ship.isBursting;
@@ -240,20 +244,36 @@ export class OliveAI extends AI<OliveShip> {
   protected decide(recommended: Command): Command {
     const { barrier, isGuarding, isBursting, burstCooldown, canLaunchDrones, drones } = this.ship;
     if (isBursting) return recommended === 'attack' ? 'wait' : recommended;
-    const threats = this.countThreats();
-    if (isGuarding) {
-      // Staying behind the barrier for longer than it takes to line up would cost too many attacks.
-      if (canLaunchDrones) return 'drone';
-      if (threats === 0) return 'barrier';
-      return recommended === 'attack' ? 'wait' : recommended;
-    }
-    // Calling back drones that are ready to shoot would waste their attack.
-    const canShootDrones = drones.some(({ canShoot }) => canShoot);
-    if (threats > 0 && !barrier.isBroken && !canShootDrones) return 'barrier';
+    // Calling back drones that are on the attack would waste it, and leave the ship standing still
+    // while it sends them out and calls them back over and over.
+    const isAttacking = drones.some((drone) => drone.isAttacking);
+    const canGuard = !isGuarding && !barrier.isBroken && !isAttacking;
+    if (canGuard && !this.#canDodge(recommended)) return 'barrier';
+    // The barrier moves with the ship, so it goes on dodging behind it.
     if (recommended !== 'attack') return recommended;
+    if (isGuarding && this.countThreats(OliveAI.#GUARD_REACH) > 0) return 'wait';
+    // From here on, the ship is safe. Both attacks with the drones put the barrier away.
     const distance = Math.abs(areaOf(this.enemy) - areaOf(this.ship));
     if (burstCooldown === 0 && distance < 3) return 'burst';
-    return canLaunchDrones || canShootDrones ? 'drone' : 'attack';
+    // Mixes in shots of its own. Volleys in quick succession would beat the other ships too often.
+    if (drones.some(({ canShoot }) => canShoot) && oneIn(this.random, 3)) return 'drone';
+    if (canLaunchDrones) return 'drone';
+    return isGuarding ? 'barrier' : 'attack';
+  }
+
+  /** Whether the ship gets out of the way of every bullet in time if it does as recommended. */
+  #canDodge(recommended: Command): boolean {
+    const isStepping = recommended === 'stepLeft' || recommended === 'stepRight';
+    const direction = (recommended === 'stepRight') === this.ship.isEnemy ? -1 : 1;
+    return !this.enemy.bullets.some((bullet) => {
+      const isFast = bullet instanceof LinearBullet && bullet.isFast;
+      const speed = isFast ? OliveShip.BURST_SPEED : LinearBullet.SPEED;
+      const ticks = this.ship.distanceTo(bullet.top) / speed;
+      if (ticks > OliveAI.#FORESIGHT) return false;
+      const next = this.ship.left + (isStepping ? direction * 10 * ticks : 0);
+      const left = Math.min(Math.max(next, 0), FIELD_WIDTH - SHIP_WIDTH);
+      return isInColumn(bullet.landingLeft, left);
+    });
   }
 }
 
