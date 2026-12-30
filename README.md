@@ -40,6 +40,7 @@ $ npm run dev:server # Game server (only needed for the online mode)
 ```
 
 ```
+$ npm run format
 $ npm run lint
 $ npm run typecheck
 $ npm test
