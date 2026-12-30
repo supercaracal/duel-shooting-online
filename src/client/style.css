@@ -100,6 +100,10 @@ main {
   background-color: #585858;
 }
 
+#manual .ratings {
+  margin-bottom: 8px;
+}
+
 #manual th {
   background-color: #333333;
 }
