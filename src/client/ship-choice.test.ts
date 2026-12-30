@@ -18,7 +18,7 @@ const press = (key: string) =>
 
 it('reports the clicked ship and goes away', () => {
   const buttons = [...field.querySelectorAll('button')];
-  buttons.find(({ textContent }) => textContent.includes('Olive Tank'))?.click();
+  buttons.find(({ textContent }) => textContent.includes('Olive Green'))?.click();
   expect(onChoose.mock.calls).toEqual([['olive']]);
   expect(field.childElementCount).toBe(0);
 });
@@ -33,10 +33,10 @@ it('opens the manual of the ship that has the focus', () => {
 });
 
 it('moves the focus with the arrow keys and wraps around', () => {
-  expect(document.activeElement?.textContent).toContain('White Demon');
+  expect(document.activeElement?.textContent).toContain('Snow White');
   press('ArrowRight');
-  expect(document.activeElement?.textContent).toContain('Red Comet');
+  expect(document.activeElement?.textContent).toContain('Rose Red');
   press('ArrowLeft');
   press('ArrowLeft');
-  expect(document.activeElement?.textContent).toContain('Olive Tank');
+  expect(document.activeElement?.textContent).toContain('Olive Green');
 });
