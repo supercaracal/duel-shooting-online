@@ -228,7 +228,8 @@ export class LivingDrone {
 
   #leave(phase: 'attacking' | 'guarding' | 'bursting'): void {
     if (this.isStored) {
-      this.#launchDelay = 1 + (this.#index % 2) * LAUNCH_INTERVAL * 2 + (this.#index >> 1) * LAUNCH_INTERVAL;
+      this.#launchDelay =
+        1 + (this.#index % 2) * LAUNCH_INTERVAL * 2 + (this.#index >> 1) * LAUNCH_INTERVAL;
       this.#age = 0;
       // Slips out sideways before it turns towards its goal.
       this.#speedX = LAUNCH_SPEED * this.#shoulder * this.#orientation;
@@ -301,8 +302,7 @@ export class LivingDrone {
     // Every shot sends it to the other side of its place. Neighbors dart in opposite directions.
     const isAside = (LivingDrone.MAX_AMMO - this.ammo) % 2 === 1;
     const dart = isAside ? (this.#index % 2 === 0 ? 1 : -1) : 0;
-    const x =
-      center + (right + dart * DART.right + this.#wave(0.11) * 12) * this.#orientation;
+    const x = center + (right + dart * DART.right + this.#wave(0.11) * 12) * this.#orientation;
     const goalY = FIELD_HEIGHT / 2 + (back + dart * DART.back) * this.#orientation;
     this.#steer(x, goalY + this.#wave(0.083) * 10 * this.#orientation, ACCELERATION, 0);
     const targetY = this.#orientation === 1 ? 60 : FIELD_HEIGHT - 60;

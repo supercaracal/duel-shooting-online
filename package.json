@@ -8,6 +8,8 @@
     "dev:server": "node --watch src/server/main.ts",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
+    "format": "biome format --write",
+    "format:check": "biome format",
     "lint": "biome lint --error-on-warnings",
     "test": "vitest run"
   },

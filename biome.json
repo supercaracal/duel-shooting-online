@@ -4,7 +4,13 @@
     "includes": ["**", "!!dist", "!!.claude"]
   },
   "formatter": {
-    "enabled": false
+    "indentStyle": "space",
+    "lineWidth": 100
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single"
+    }
   },
   "assist": {
     "enabled": false

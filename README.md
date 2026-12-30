@@ -8,10 +8,10 @@ This is a shooting game you can play in your browser.
 
 ## Playground
 
-* [Demo Mode](https://supercaracal.github.io/duel-shooting-online/)
-* [Offline Mode](https://supercaracal.github.io/duel-shooting-online/offline.html)
-* [Training Mode](https://supercaracal.github.io/duel-shooting-online/training.html)
-* Online Mode is not hosted at the moment, but you can play it locally.
+- [Demo Mode](https://supercaracal.github.io/duel-shooting-online/)
+- [Offline Mode](https://supercaracal.github.io/duel-shooting-online/offline.html)
+- [Training Mode](https://supercaracal.github.io/duel-shooting-online/training.html)
+- Online Mode is not hosted at the moment, but you can play it locally.
 
 Press Esc to pause and resume the demo, offline and training modes.
 
@@ -40,6 +40,7 @@ $ npm run dev:server # Game server (only needed for the online mode)
 ```
 
 ```
+$ npm run format
 $ npm run lint
 $ npm run typecheck
 $ npm test
@@ -50,22 +51,22 @@ Every push to `master` deploys the demo, offline and training modes to GitHub Pa
 ## Ships
 
 | Ship         | Firepower | Coverage | Defense |
-|--------------|-----------|----------|---------|
+| ------------ | --------- | -------- | ------- |
 | White Demon  | ★★★★☆     | ★★★☆☆    | ★★☆☆☆   |
 | Red Comet    | ★★★☆☆     | ★★☆☆☆    | ★★★★☆   |
 | Dark Emperor | ★★☆☆☆     | ★★★★★    | ★★☆☆☆   |
 | Olive Tank   | ★★★★★     | ★★★★☆    | ★★★★★   |
 
-* Firepower: how many bullets it can send at an enemy in front of it. Every bullet does the same damage.
-* Coverage: how much of the field its attacks can reach from one place.
-* Defense: barriers and dodging. Every ship can take the same number of hits.
+- Firepower: how many bullets it can send at an enemy in front of it. Every bullet does the same damage.
+- Coverage: how much of the field its attacks can reach from one place.
+- Defense: barriers and dodging. Every ship can take the same number of hits.
 
 ### White Demon
 
 ![White Demon](assets/images/white-ship.svg)
 
 | Action     | Keyboard    | Mouse or Touch |
-|------------|-------------|----------------|
+| ---------- | ----------- | -------------- |
 | Move Right | Right Arrow | Lower right    |
 | Move Left  | Left Arrow  | Lower left     |
 | Wait       | Down Arrow  | Lower center   |
@@ -73,15 +74,15 @@ Every push to `master` deploys the demo, offline and training modes to GitHub Pa
 | Attack 2   | S           | Upper center   |
 | Attack 3   | D           | Upper right    |
 
-* Attack 1 and 2: hold to repeat.
-* Any attack stops the ship.
+- Attack 1 and 2: hold to repeat.
+- Any attack stops the ship.
 
 ### Red Comet
 
 ![Red Comet](assets/images/red-ship.svg)
 
 | Action     | Keyboard    | Mouse or Touch |
-|------------|-------------|----------------|
+| ---------- | ----------- | -------------- |
 | Move Right | Right Arrow | Lower right    |
 | Move Left  | Left Arrow  | Lower left     |
 | Dodge      | Down Arrow  | Lower center   |
@@ -89,18 +90,18 @@ Every push to `master` deploys the demo, offline and training modes to GitHub Pa
 | Attack 1   | A           | Upper left     |
 | Attack 2   | S           | Upper center   |
 
-* Attack 1 and 2: hold to repeat.
-* Attack 2: the drones need one second to reload after five attacks.
-* Dodge: hold to repeat, about ten times a second.
-* Barrier: press again to put it away. It recovers only once it is broken, not when you put it away.
-* Any action other than moving stops the ship.
+- Attack 1 and 2: hold to repeat.
+- Attack 2: the drones need one second to reload after five attacks.
+- Dodge: hold to repeat, about ten times a second.
+- Barrier: press again to put it away. It recovers only once it is broken, not when you put it away.
+- Any action other than moving stops the ship.
 
 ### Dark Emperor
 
 ![Dark Emperor](assets/images/navy-ship.svg)
 
 | Action       | Keyboard    | Mouse or Touch |
-|--------------|-------------|----------------|
+| ------------ | ----------- | -------------- |
 | Move Right   | Right Arrow | Right area     |
 | Move Left    | Left Arrow  | Left area      |
 | Main Attack  | Up Arrow    | Middle area    |
@@ -113,15 +114,15 @@ Every push to `master` deploys the demo, offline and training modes to GitHub Pa
 | Sub Attack 7 | C           | Not available  |
 | Sub Attack 8 | V           | Not available  |
 
-* All attacks: hold to repeat.
-* Any attack stops the ship.
+- All attacks: hold to repeat.
+- Any attack stops the ship.
 
 ### Olive Tank
 
 ![Olive Tank](assets/images/olive-ship.svg)
 
 | Action     | Keyboard    | Mouse or Touch |
-|------------|-------------|----------------|
+| ---------- | ----------- | -------------- |
 | Move Right | Right Arrow | Lower right    |
 | Move Left  | Left Arrow  | Lower left     |
 | Barrier    | Up Arrow    | Lower center   |
@@ -130,8 +131,8 @@ Every push to `master` deploys the demo, offline and training modes to GitHub Pa
 | Attack 2   | S           | Upper center   |
 | Attack 3   | D           | Upper right    |
 
-* Attack 1: hold to repeat.
-* Attack 2: the first press sends out four drones. After that, each press makes them shoot, up to five times. Hold to repeat.
-* Attack 3: fires together with the drones, and needs about four seconds between uses.
-* Barrier: raises a double barrier. Press again to put it away. It recovers only once it is broken, not when you put it away.
-* Any action other than moving stops the ship.
+- Attack 1: hold to repeat.
+- Attack 2: the first press sends out four drones. After that, each press makes them shoot, up to five times. Hold to repeat.
+- Attack 3: fires together with the drones, and needs about four seconds between uses.
+- Barrier: raises a double barrier. Press again to put it away. It recovers only once it is broken, not when you put it away.
+- Any action other than moving stops the ship.

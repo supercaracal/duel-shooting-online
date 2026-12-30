@@ -174,11 +174,7 @@ abstract class AI<T extends Ship> implements Pilot {
   protected riskFrom(left: number, delay = 0): number {
     const stayRisk = this.#riskOf(left, 0, 0, delay);
     if (stayRisk === 0) return 0;
-    return Math.min(
-      stayRisk,
-      this.#riskOfStep(left, -1, delay),
-      this.#riskOfStep(left, 1, delay),
-    );
+    return Math.min(stayRisk, this.#riskOfStep(left, -1, delay), this.#riskOfStep(left, 1, delay));
   }
 
   /** Far enough away to make use of the whole width. */
@@ -214,7 +210,8 @@ abstract class AI<T extends Ship> implements Pilot {
   #look(): Outlook {
     const { left, isEnemy } = this.ship;
     const { direction } = this;
-    const stepTo = (side: -1 | 1): StepCommand => ((side === 1) === isEnemy ? 'stepLeft' : 'stepRight');
+    const stepTo = (side: -1 | 1): StepCommand =>
+      (side === 1) === isEnemy ? 'stepLeft' : 'stepRight';
     const stayRisk = this.#riskOf(left, 0, 0, 0);
     const back = direction === 1 ? -1 : 1;
     let best: Pick<Outlook, 'risk' | 'move'> = {

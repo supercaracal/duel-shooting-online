@@ -19,8 +19,7 @@ it('pauses and resumes the demo with Escape', () => {
   // Without the clock, which keeps running during a pause.
   const readField = () =>
     [...document.querySelectorAll('#field > :not(#clock)')].map((el) => el.textContent).join();
-  const pressEscape = () =>
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+  const pressEscape = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
 
   startLocalGame('demo');
   vi.advanceTimersByTime(3500);

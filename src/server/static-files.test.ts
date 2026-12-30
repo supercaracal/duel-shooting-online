@@ -35,24 +35,22 @@ function get(path: string, headers: Record<string, string> = {}, method = 'GET')
     range?: string;
     cache?: string;
     body: string;
-  }>(
-    (resolve, reject) => {
-      const req = request({ host: '127.0.0.1', port, path, headers, method, agent: false });
-      req.on('error', reject);
-      req.on('response', async (res) => {
-        let body = '';
-        for await (const chunk of res) body += chunk;
-        resolve({
-          status: res.statusCode,
-          type: res.headers['content-type'],
-          range: res.headers['content-range'],
-          cache: res.headers['cache-control'],
-          body,
-        });
+  }>((resolve, reject) => {
+    const req = request({ host: '127.0.0.1', port, path, headers, method, agent: false });
+    req.on('error', reject);
+    req.on('response', async (res) => {
+      let body = '';
+      for await (const chunk of res) body += chunk;
+      resolve({
+        status: res.statusCode,
+        type: res.headers['content-type'],
+        range: res.headers['content-range'],
+        cache: res.headers['cache-control'],
+        body,
       });
-      req.end();
-    },
-  );
+    });
+    req.end();
+  });
 }
 
 it('serves files with their content types', async () => {

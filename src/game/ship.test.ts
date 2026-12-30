@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { BezierBullet, LinearBullet } from './bullet.ts';
 import { BULLET_SIZE, FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
-import { COLORS, NavyShip, RedShip, SHIP_WIDTH, type ShipEvent, WhiteShip, createShip } from './ship.ts';
+import {
+  COLORS,
+  NavyShip,
+  RedShip,
+  SHIP_WIDTH,
+  type ShipEvent,
+  WhiteShip,
+  createShip,
+} from './ship.ts';
 
 const RIGHT_EDGE = FIELD_WIDTH - SHIP_WIDTH;
 
@@ -53,35 +61,39 @@ describe('taking bullets', () => {
     expect(enemy.hitPoint).toBe(hitPoint);
   });
 
-  it.each(['white', 'red', 'navy'] as const)('treats the upper and lower %s ship alike', (color) => {
-    const upper = createShip(color, true);
-    const lower = createShip(color, false);
-    upper.left = 300;
-    lower.left = RIGHT_EDGE - upper.left;
-    const differences: unknown[] = [];
-    for (const hasBarrier of [false, true]) {
-      for (let top = 0; top <= 120; top += 1) {
-        for (let left = 260; left <= 400; left += 1) {
-          for (const ship of [upper, lower]) {
-            if (ship instanceof RedShip) Object.assign(ship.barrier, { isActive: hasBarrier, height: 20 });
+  it.each(['white', 'red', 'navy'] as const)(
+    'treats the upper and lower %s ship alike',
+    (color) => {
+      const upper = createShip(color, true);
+      const lower = createShip(color, false);
+      upper.left = 300;
+      lower.left = RIGHT_EDGE - upper.left;
+      const differences: unknown[] = [];
+      for (const hasBarrier of [false, true]) {
+        for (let top = 0; top <= 120; top += 1) {
+          for (let left = 260; left <= 400; left += 1) {
+            for (const ship of [upper, lower]) {
+              if (ship instanceof RedShip)
+                Object.assign(ship.barrier, { isActive: hasBarrier, height: 20 });
+            }
+            const isUsed = upper.receive(new LinearBullet(top, left, false), -10);
+            // The same place, rotated by 180 degrees.
+            const rotated = new LinearBullet(
+              FIELD_HEIGHT - BULLET_SIZE - top,
+              FIELD_WIDTH - BULLET_SIZE - left,
+              true,
+            );
+            if (lower.receive(rotated, 10) !== isUsed || lower.hitPoint !== upper.hitPoint) {
+              differences.push({ hasBarrier, top, left });
+            }
+            upper.hitPoint = 100;
+            lower.hitPoint = 100;
           }
-          const isUsed = upper.receive(new LinearBullet(top, left, false), -10);
-          // The same place, rotated by 180 degrees.
-          const rotated = new LinearBullet(
-            FIELD_HEIGHT - BULLET_SIZE - top,
-            FIELD_WIDTH - BULLET_SIZE - left,
-            true,
-          );
-          if (lower.receive(rotated, 10) !== isUsed || lower.hitPoint !== upper.hitPoint) {
-            differences.push({ hasBarrier, top, left });
-          }
-          upper.hitPoint = 100;
-          lower.hitPoint = 100;
         }
       }
-    }
-    expect(differences).toEqual([]);
-  });
+      expect(differences).toEqual([]);
+    },
+  );
 
   it('never goes below zero and reports the defeat once', () => {
     const { events, listener } = collect();
@@ -120,7 +132,8 @@ describe('fire interval', () => {
     const { events, listener } = collect();
     const ship = new WhiteShip(false, listener);
     const target = new NavyShip(true);
-    for (const command of ['attack', 'drone', 'heavyCannon'] as const) ship.execute(command, target);
+    for (const command of ['attack', 'drone', 'heavyCannon'] as const)
+      ship.execute(command, target);
     expect(events).toEqual(['attack', 'heavyCannon']);
   });
 });
@@ -160,7 +173,9 @@ describe('WhiteShip', () => {
     while (ship.bullets.length === 0) ship.moveWeapons(target);
     const before = ship.bullets.map(({ top }) => top);
     ship.moveWeapons(target);
-    expect(ship.bullets.map(({ top }, i) => top - (before[i] ?? 0))).toEqual(before.map(() => step));
+    expect(ship.bullets.map(({ top }, i) => top - (before[i] ?? 0))).toEqual(
+      before.map(() => step),
+    );
   });
 });
 
@@ -259,27 +274,30 @@ describe('RedShip', () => {
     expect(ship.bullets).toHaveLength(2);
   });
 
-  it.each([true, false])('shoots straight ahead from its drones, wherever the target is (enemy: %s)', (isEnemy) => {
-    const ship = new RedShip(isEnemy);
-    const target = new WhiteShip(!isEnemy);
-    target.left = 0;
-    for (const left of [300, 600]) {
-      ship.left = left;
+  it.each([true, false])(
+    'shoots straight ahead from its drones, wherever the target is (enemy: %s)',
+    (isEnemy) => {
+      const ship = new RedShip(isEnemy);
+      const target = new WhiteShip(!isEnemy);
+      target.left = 0;
+      for (const left of [300, 600]) {
+        ship.left = left;
+        ship.reload = 0;
+        ship.execute('drone', target);
+      }
       ship.reload = 0;
       ship.execute('drone', target);
-    }
-    ship.reload = 0;
-    ship.execute('drone', target);
-    const lefts = ship.bullets.map(({ left }) => left);
-    expect(lefts).toEqual([330, 630]);
-    const tops = ship.bullets.map(({ top }) => top);
-    repeat(10, () => ship.moveWeapons(target));
-    expect(ship.bullets.map(({ left }) => left)).toEqual(lefts);
-    expect(ship.bullets.map(({ top }) => top)).toEqual(
-      tops.map((top) => top + (isEnemy ? 100 : -100)),
-    );
-    expect(ship.drones.map(({ angle }) => angle)).toEqual(Array(2).fill(isEnemy ? Math.PI : 0));
-  });
+      const lefts = ship.bullets.map(({ left }) => left);
+      expect(lefts).toEqual([330, 630]);
+      const tops = ship.bullets.map(({ top }) => top);
+      repeat(10, () => ship.moveWeapons(target));
+      expect(ship.bullets.map(({ left }) => left)).toEqual(lefts);
+      expect(ship.bullets.map(({ top }) => top)).toEqual(
+        tops.map((top) => top + (isEnemy ? 100 : -100)),
+      );
+      expect(ship.drones.map(({ angle }) => angle)).toEqual(Array(2).fill(isEnemy ? Math.PI : 0));
+    },
+  );
 
   it('reloads the drones after five attacks, and can still shoot by itself', () => {
     const { events, listener } = collect();

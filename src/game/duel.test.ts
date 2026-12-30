@@ -22,7 +22,10 @@ describe('Duel', () => {
   // An AI moves on every time it is asked, so a second question would discard its decision.
   it('asks each pilot once per tick', () => {
     const ships = { ship: new WhiteShip(false), enemy: new NavyShip(true) };
-    const pilots = { ship: { nextCommand: vi.fn(() => null) }, enemy: { nextCommand: vi.fn(() => null) } };
+    const pilots = {
+      ship: { nextCommand: vi.fn(() => null) },
+      enemy: { nextCommand: vi.fn(() => null) },
+    };
     new Duel(ships, pilots).tick();
     expect(pilots.ship.nextCommand).toHaveBeenCalledTimes(1);
     expect(pilots.enemy.nextCommand).toHaveBeenCalledTimes(1);

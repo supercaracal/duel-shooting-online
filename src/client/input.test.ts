@@ -73,13 +73,16 @@ describe('PlayerInput', () => {
   it.each([
     ['red', 'ArrowUp', 'barrier'],
     ['olive', 'ArrowUp', 'barrier'],
-  ] as const)('does not switch the barrier of %s on and off while the key is held', (color, key, command) => {
-    input = new PlayerInput(createShip(color, false), field);
-    press({ key });
-    expect(input.nextCommand()).toBe(command);
-    press({ key, repeat: true });
-    expect(input.nextCommand()).toBeNull();
-  });
+  ] as const)(
+    'does not switch the barrier of %s on and off while the key is held',
+    (color, key, command) => {
+      input = new PlayerInput(createShip(color, false), field);
+      press({ key });
+      expect(input.nextCommand()).toBe(command);
+      press({ key, repeat: true });
+      expect(input.nextCommand()).toBeNull();
+    },
+  );
 
   it('leaves browser shortcuts alone', () => {
     input = new PlayerInput(createShip('white', false), field);
@@ -140,7 +143,9 @@ describe('PlayerInput', () => {
 
   it('repeats while the pointer is down', () => {
     input = new PlayerInput(createShip('white', false), field);
-    field.dispatchEvent(new PointerEvent('pointerdown', { clientX: 110, clientY: 10, pointerId: 1 }));
+    field.dispatchEvent(
+      new PointerEvent('pointerdown', { clientX: 110, clientY: 10, pointerId: 1 }),
+    );
     input.nextCommand();
     document.dispatchEvent(new PointerEvent('pointerup', { pointerId: 2 }));
     expect(input.nextCommand()).toBe('attack');
