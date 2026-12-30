@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BezierBullet, LinearBullet, PincerBullet } from './bullet.ts';
 import { BULLET_SIZE, FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
-import { NavyShip, RedShip, SHIP_WIDTH, type ShipEvent, WhiteShip, createShip } from './ship.ts';
+import { COLORS, NavyShip, RedShip, SHIP_WIDTH, type ShipEvent, WhiteShip, createShip } from './ship.ts';
 
 const RIGHT_EDGE = FIELD_WIDTH - SHIP_WIDTH;
 
@@ -133,6 +133,11 @@ describe('PincerBullet', () => {
 });
 
 describe('fire interval', () => {
+  it('is the same for every ship', () => {
+    const intervals = COLORS.map((color) => createShip(color, false).fireInterval);
+    expect(new Set(intervals)).toEqual(new Set([8]));
+  });
+
   it.each([
     ['white', 'attack'],
     ['red', 'attack'],

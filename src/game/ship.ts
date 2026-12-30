@@ -217,7 +217,7 @@ export class RedShip extends Ship {
   static readonly DRONE_COOLDOWN = 125;
 
   readonly color = 'red';
-  readonly fireInterval = 12;
+  readonly fireInterval = 8;
   readonly barrier = new Barrier();
   readonly defences: readonly DefenceDrone[];
   drones: CircleDrone[] = [];
