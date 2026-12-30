@@ -89,7 +89,7 @@ describe.each(['white', 'olive'] as const)('navy AI against the big attack of %s
   });
 });
 
-/** Whether the first AI wins more than half of the duels against the second. */
+/** Checks that the first AI wins more than half of the duels, and returns its win rate. */
 function expectAhead(color: ShipColor, enemyColor: ShipColor) {
   const duels = 200;
   let wins = 0;
@@ -103,6 +103,7 @@ function expectAhead(color: ShipColor, enemyColor: ShipColor) {
     if (duel.outcome === 'win') wins += 1;
   }
   expect(wins / duels).toBeGreaterThan(0.5);
+  return wins / duels;
 }
 
 it('keeps the white AI ahead of the navy one', () => {
@@ -111,6 +112,11 @@ it('keeps the white AI ahead of the navy one', () => {
 
 it('keeps the navy AI ahead of the red one', () => {
   expectAhead('navy', 'red');
+});
+
+it('keeps the red AI ahead of the white one, but not by far', () => {
+  const winRate = expectAhead('red', 'white');
+  expect(winRate).toBeLessThan(0.75);
 });
 
 it.each(['white', 'red', 'navy'] as const)(
@@ -141,6 +147,28 @@ it.each(['white', 'red', 'navy'] as const)(
     expect(lateBarrierTicks / lateTicks).toBeGreaterThan(0.08);
   },
 );
+
+describe('white AI', () => {
+  /** The first command with the red ship far away and its drones with the given ammo. */
+  function react(droneAmmo: number) {
+    const ship = createShip('white', false);
+    const enemy = new RedShip(true);
+    // The center of an area, so that there is no need to line up first.
+    ship.left = 682;
+    enemy.left = 50;
+    enemy.droneAmmo = droneAmmo;
+    return createAI(ship, enemy, createRandom(1)).nextCommand();
+  }
+
+  it('stays away from the red ship while its drones can attack', () => {
+    expect(react(RedShip.MAX_DRONE_AMMO)).toBe('drone');
+    expect(react(1)).toBe('drone');
+  });
+
+  it('approaches it while the drones reload', () => {
+    expect(react(0)).toBe('stepLeft');
+  });
+});
 
 describe('navy AI', () => {
   /** The first command with the red ship far away and its drones in the given state. */

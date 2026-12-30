@@ -107,6 +107,16 @@ abstract class AI<T extends Ship> implements Pilot {
 export class WhiteAI extends AI<WhiteShip> {
   protected readonly maxWait = 3;
 
+  /**
+   * Its drones can hit from anywhere, so it does not go in front of the red ship while that one can
+   * attack with its own drones. Their bullets close in on wherever the ship is.
+   */
+  protected override get favoriteArea(): number {
+    const { ship, enemy } = this;
+    const staysAway = enemy instanceof RedShip && enemy.droneAmmo > 0;
+    return staysAway ? areaOf(ship) : super.favoriteArea;
+  }
+
   protected decide(recommended: Command): Command {
     if (recommended !== 'attack') return recommended;
     const distance = Math.abs(areaOf(this.enemy) - areaOf(this.ship));
