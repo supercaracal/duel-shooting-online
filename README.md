@@ -62,7 +62,7 @@ Every push to `master` deploys the demo, offline and training modes to GitHub Pa
 
 ### White Demon
 
-![White Demon](assets/images/white-ship.gif)
+![White Demon](assets/images/white-ship.svg)
 
 | Action     | Keyboard    | Mouse or Touch |
 |------------|-------------|----------------|
@@ -78,7 +78,7 @@ Every push to `master` deploys the demo, offline and training modes to GitHub Pa
 
 ### Red Comet
 
-![Red Comet](assets/images/red-ship.gif)
+![Red Comet](assets/images/red-ship.svg)
 
 | Action     | Keyboard    | Mouse or Touch |
 |------------|-------------|----------------|
@@ -97,7 +97,7 @@ Every push to `master` deploys the demo, offline and training modes to GitHub Pa
 
 ### Dark Emperor
 
-![Dark Emperor](assets/images/navy-ship.gif)
+![Dark Emperor](assets/images/navy-ship.svg)
 
 | Action       | Keyboard    | Mouse or Touch |
 |--------------|-------------|----------------|
@@ -118,7 +118,7 @@ Every push to `master` deploys the demo, offline and training modes to GitHub Pa
 
 ### Olive Tank
 
-![Olive Tank](assets/images/olive-ship.png)
+![Olive Tank](assets/images/olive-ship.svg)
 
 | Action     | Keyboard    | Mouse or Touch |
 |------------|-------------|----------------|
