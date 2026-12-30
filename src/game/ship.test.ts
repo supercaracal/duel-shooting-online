@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BezierBullet, LinearBullet, PincerBullet } from './bullet.ts';
+import { BezierBullet, LinearBullet } from './bullet.ts';
 import { BULLET_SIZE, FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
 import { COLORS, NavyShip, RedShip, SHIP_WIDTH, type ShipEvent, WhiteShip, createShip } from './ship.ts';
 
@@ -93,45 +93,6 @@ describe('taking bullets', () => {
   });
 });
 
-describe('PincerBullet', () => {
-  const target = { left: 300, receive: () => false };
-
-  it('swings out to its side and meets the other one at the target', () => {
-    const start = { top: 345, left: 330 };
-    const left = new PincerBullet(start, target.left, false, -1);
-    const right = new PincerBullet(start, target.left, false, 1);
-    const moveBoth = () => {
-      left.move(target);
-      right.move(target);
-    };
-    repeat(15, moveBoth);
-    expect(left).toMatchObject({ top: 195, left: 330 - PincerBullet.BULGE });
-    expect(right).toMatchObject({ top: 195, left: 330 + PincerBullet.BULGE });
-    repeat(15, moveBoth);
-    for (const bullet of [left, right]) {
-      expect(bullet.top).toBe(45);
-      expect(bullet.left).toBeCloseTo(330);
-      expect(bullet.landingLeft).toBe(330);
-    }
-  });
-
-  it('flies alike in both directions', () => {
-    const rising = new PincerBullet({ top: 330, left: 100 }, 300, false, -1);
-    const falling = new PincerBullet(
-      { top: FIELD_HEIGHT - BULLET_SIZE - 330, left: FIELD_WIDTH - BULLET_SIZE - 100 },
-      RIGHT_EDGE - 300,
-      true,
-      1,
-    );
-    repeat(30, () => {
-      rising.move(target);
-      falling.move(target);
-      expect(falling.top).toBeCloseTo(FIELD_HEIGHT - BULLET_SIZE - rising.top);
-      expect(falling.left).toBeCloseTo(FIELD_WIDTH - BULLET_SIZE - rising.left);
-    });
-  });
-});
-
 describe('fire interval', () => {
   it('is the same for every ship', () => {
     const intervals = COLORS.map((color) => createShip(color, false).fireInterval);
@@ -219,7 +180,6 @@ describe('RedShip', () => {
 
   it.each([
     { name: 'the white ship', bullet: new LinearBullet(80, 30, false), hits: 10 },
-    { name: 'the red ship', bullet: new PincerBullet({ top: 80, left: 30 }, 0, false, 1), hits: 10 },
     {
       name: 'the navy ship',
       bullet: new BezierBullet({ top: 80, left: 30 }, { top: 60, left: 30 }, false),
@@ -263,17 +223,15 @@ describe('RedShip', () => {
     expect(events.filter((type) => type === 'barrier')).toHaveLength(2);
   });
 
-  it('recovers the barrier only while it is away', () => {
+  it('does not recover the barrier unless it is broken', () => {
     const { barrier } = new RedShip(true);
     barrier.raise();
     repeat(4, () => barrier.receive(new LinearBullet(80, 30, false), -10, 0));
     repeat(100, () => barrier.tick());
     expect(barrier.height).toBe(12);
     barrier.lower();
-    repeat(50, () => barrier.tick());
-    expect(barrier.height).toBeCloseTo(16);
-    repeat(100, () => barrier.tick());
-    expect(barrier.height).toBe(20);
+    repeat(300, () => barrier.tick());
+    expect(barrier.height).toBe(12);
   });
 
   it('cannot raise a broken barrier until it has fully recovered', () => {
@@ -301,47 +259,26 @@ describe('RedShip', () => {
     expect(ship.bullets).toHaveLength(2);
   });
 
-  it.each([true, false])('keeps its drones facing the target (enemy: %s)', (isEnemy) => {
+  it.each([true, false])('shoots straight ahead from its drones, wherever the target is (enemy: %s)', (isEnemy) => {
     const ship = new RedShip(isEnemy);
     const target = new WhiteShip(!isEnemy);
-    ship.left = 300;
-    ship.execute('drone', target);
-    const [drone] = ship.drones;
-    if (!drone) throw new Error('No drone');
-    for (const left of [0, 300, RIGHT_EDGE]) {
-      target.left = left;
-      repeat(10, () => ship.moveWeapons(target));
-      const height = target.top + 30 - (drone.top + 15);
-      const width = target.left + 45 - (drone.left + 15);
-      const distance = Math.hypot(width, height);
-      expect(Math.sin(drone.angle)).toBeCloseTo(width / distance);
-      expect(-Math.cos(drone.angle)).toBeCloseTo(height / distance);
-    }
-  });
-
-  it.each([
-    [100, 500],
-    [500, 100],
-  ])('swings the bullets of the drones at %i and %i outwards', (first, second) => {
-    const ship = new RedShip(false);
-    const target = new WhiteShip(true);
-    target.left = 300;
-    for (const left of [first, second]) {
+    target.left = 0;
+    for (const left of [300, 600]) {
       ship.left = left;
       ship.reload = 0;
       ship.execute('drone', target);
     }
     ship.reload = 0;
     ship.execute('drone', target);
-    const starts = ship.bullets.map(({ left }) => left);
-    repeat(15, () => ship.moveWeapons(target));
-    ship.bullets.forEach(({ left }, index) => {
-      const start = starts[index] ?? 0;
-      const straight = (start + 330) / 2;
-      expect(Math.sign(left - straight)).toBe(Math.sign(start - 330));
-    });
-    repeat(30, () => ship.moveWeapons(target));
-    expect(target.hitPoint).toBe(98);
+    const lefts = ship.bullets.map(({ left }) => left);
+    expect(lefts).toEqual([330, 630]);
+    const tops = ship.bullets.map(({ top }) => top);
+    repeat(10, () => ship.moveWeapons(target));
+    expect(ship.bullets.map(({ left }) => left)).toEqual(lefts);
+    expect(ship.bullets.map(({ top }) => top)).toEqual(
+      tops.map((top) => top + (isEnemy ? 100 : -100)),
+    );
+    expect(ship.drones.map(({ angle }) => angle)).toEqual(Array(2).fill(isEnemy ? Math.PI : 0));
   });
 
   it('reloads the drones after five attacks, and can still shoot by itself', () => {

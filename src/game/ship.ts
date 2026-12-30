@@ -4,7 +4,6 @@ import {
   BezierBullet,
   type Bullet,
   LinearBullet,
-  PincerBullet,
   type Target,
 } from './bullet.ts';
 import { type Command, type DodgeCommand, isDodge, isFire, isStep } from './command.ts';
@@ -25,6 +24,19 @@ const GRAZE_WIDTH = 5;
 export const isInColumn = (bulletLeft: number, shipLeft: number): boolean =>
   bulletLeft > shipLeft - BULLET_SIZE + GRAZE_WIDTH &&
   bulletLeft < shipLeft + SHIP_WIDTH - GRAZE_WIDTH;
+
+/** Whether a bullet touches a ship, given the left of both and the top the bullet moves to. */
+export function isTouching(
+  bullet: { readonly left: number; readonly isFalling: boolean },
+  nextTop: number,
+  shipLeft: number,
+): boolean {
+  if (!isInColumn(bullet.left, shipLeft)) return false;
+  const offset = bullet.left - shipLeft;
+  // The nose in the middle sticks out farther than the wings.
+  const reach = offset > GRAZE_WIDTH && offset < 60 - GRAZE_WIDTH ? 60 : 30;
+  return bullet.isFalling ? nextTop > FIELD_HEIGHT - BULLET_SIZE - reach : nextTop < reach;
+}
 
 export const COLORS = ['white', 'red', 'navy', 'olive'] as const;
 export type ShipColor = (typeof COLORS)[number];
@@ -102,15 +114,9 @@ export abstract class Ship implements Target {
 
   receive(bullet: Bullet, verticalStep: number): boolean {
     const nextTop = bullet.top + verticalStep;
-    if (isInColumn(bullet.left, this.left)) {
-      const offset = bullet.left - this.left;
-      // The nose in the middle sticks out farther than the wings.
-      const reach = offset > GRAZE_WIDTH && offset < 60 - GRAZE_WIDTH ? 60 : 30;
-      const isHit = bullet.isFalling ? nextTop > FIELD_HEIGHT - BULLET_SIZE - reach : nextTop < reach;
-      if (isHit) {
-        this.#damage();
-        return true;
-      }
+    if (isTouching(bullet, nextTop, this.left)) {
+      this.#damage();
+      return true;
     }
     return nextTop < 0 || nextTop > FIELD_HEIGHT - BULLET_SIZE;
   }
@@ -213,8 +219,8 @@ export class RedShip extends Ship {
   static readonly DODGE_INTERVAL = 6;
   /** Attacks with both drones before they have to reload. */
   static readonly MAX_DRONE_AMMO = 5;
-  /** Ticks to reload the drones. Two seconds. */
-  static readonly DRONE_COOLDOWN = 125;
+  /** Ticks to reload the drones. One second. */
+  static readonly DRONE_COOLDOWN = 63;
 
   readonly color = 'red';
   readonly fireInterval = 8;
@@ -245,7 +251,7 @@ export class RedShip extends Ship {
       this.droneCooldown -= 1;
       if (this.droneCooldown === 0) this.droneAmmo = RedShip.MAX_DRONE_AMMO;
     }
-    for (const drone of this.drones) drone.move(target);
+    for (const drone of this.drones) drone.move();
     this.barrier.tick();
     for (const defence of this.defences) defence.move(this.barrier);
     super.moveWeapons(target);
@@ -277,7 +283,7 @@ export class RedShip extends Ship {
         this.emit({ type: 'attack' });
         break;
       case 'drone':
-        this.#useDrone(target);
+        this.#useDrone();
         break;
       case 'barrier':
         if (this.barrier.isActive) this.barrier.lower();
@@ -294,21 +300,16 @@ export class RedShip extends Ship {
   }
 
   /** Releases a drone, or attacks with all of them once they are out. */
-  #useDrone(target: Ship): void {
+  #useDrone(): void {
     if (this.drones.length < RedShip.MAX_DRONES) {
       const drone = new CircleDrone(this.muzzleTop, this.muzzleLeft, this.isEnemy);
-      drone.aimAt(target);
       this.drones.push(drone);
       this.emit({ type: 'droneLaunch' });
       return;
     }
-    const [first, second] = this.drones;
-    if (!first || !second) return;
-    // Outwards. If both are in line, rounding must not decide, or each screen could differ.
-    const offset = first.left - second.left;
-    const side = Math.abs(offset) < 1e-6 ? this.directionOf(false) : offset < 0 ? -1 : 1;
-    this.#shootPincer(first, target, side);
-    this.#shootPincer(second, target, side === 1 ? -1 : 1);
+    for (const { muzzle } of this.drones) {
+      this.bullets.push(new LinearBullet(muzzle.top, muzzle.left, this.isEnemy));
+    }
     this.droneAmmo -= 1;
     if (this.droneAmmo === 0) this.droneCooldown = RedShip.DRONE_COOLDOWN;
     this.emit({ type: 'droneAttack' });
@@ -333,12 +334,6 @@ export class RedShip extends Ship {
       risk += 1 / (SHIP_HEIGHT + this.distanceTo(top));
     }
     return risk;
-  }
-
-  #shootPincer(drone: CircleDrone, target: Ship, side: -1 | 1): void {
-    // The drone may have been corrected since it last moved in the online mode.
-    drone.aimAt(target);
-    this.bullets.push(new PincerBullet(drone.muzzle, target.left, this.isEnemy, side));
   }
 }
 

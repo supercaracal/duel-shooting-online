@@ -6,6 +6,11 @@ export interface Target {
   receive(bullet: Bullet, verticalStep: number): boolean;
 }
 
+export interface Position {
+  top: number;
+  left: number;
+}
+
 export abstract class Bullet {
   top: number;
   left: number;
@@ -20,6 +25,12 @@ export abstract class Bullet {
 
   /** Where it will reach the target's end of the field. */
   abstract get landingLeft(): number;
+
+  /** How far down it goes in the tick in which it hits or misses. Negative if it flies upwards. */
+  abstract get verticalStep(): number;
+
+  /** Where it will be if nothing gets in its way, for the AI to tell what will hit. */
+  abstract positionAfter(ticks: number): Position;
 
   /** Returns false when the bullet must be removed. */
   abstract move(target: Target): boolean;
@@ -44,10 +55,17 @@ export class LinearBullet extends Bullet {
     return this.left;
   }
 
+  get verticalStep(): number {
+    return this.isFalling ? this.#speed : -this.#speed;
+  }
+
+  positionAfter(ticks: number): Position {
+    return { top: this.top + this.verticalStep * ticks, left: this.left };
+  }
+
   move(target: Target): boolean {
-    const step = this.isFalling ? this.#speed : -this.#speed;
-    if (target.receive(this, step)) return false;
-    this.top += step;
+    if (target.receive(this, this.verticalStep)) return false;
+    this.top += this.verticalStep;
     return true;
   }
 }
@@ -80,13 +98,25 @@ export class BezierBullet extends Bullet {
     return this.#targetLeft;
   }
 
-  move(target: Target): boolean {
-    this.#count += 1;
-    if (target.receive(this, this.#topStep)) return false;
-    const count = this.#count;
+  get verticalStep(): number {
+    return this.#topStep;
+  }
+
+  positionAfter(ticks: number): Position {
+    const count = this.#count + ticks;
     const linearLeft = this.#startLeft + this.#leftStep * count;
-    this.top = this.#startTop + (this.#topStep * count * count) / BezierBullet.DURATION;
-    this.left = linearLeft + ((this.#targetLeft - linearLeft) * count) / BezierBullet.DURATION;
+    return {
+      top: this.#startTop + (this.#topStep * count * count) / BezierBullet.DURATION,
+      left: linearLeft + ((this.#targetLeft - linearLeft) * count) / BezierBullet.DURATION,
+    };
+  }
+
+  move(target: Target): boolean {
+    if (target.receive(this, this.#topStep)) return false;
+    const { top, left } = this.positionAfter(1);
+    this.#count += 1;
+    this.top = top;
+    this.left = left;
     return true;
   }
 }
@@ -110,57 +140,18 @@ export class AimedBullet extends Bullet {
     this.#leftStep = (width / distance) * AimedBullet.SPEED;
   }
 
+  get verticalStep(): number {
+    return this.#topStep;
+  }
+
+  positionAfter(ticks: number): Position {
+    return { top: this.top + this.#topStep * ticks, left: this.left + this.#leftStep * ticks };
+  }
+
   move(target: Target): boolean {
     if (target.receive(this, this.#topStep)) return false;
     this.top += this.#topStep;
     this.left += this.#leftStep;
     return this.left > -BULLET_SIZE && this.left < FIELD_WIDTH;
-  }
-}
-
-/**
- * Swings out to one side and comes back in to where the target was when it was fired. Two of them on
- * opposite sides close in on the target like pincers.
- */
-export class PincerBullet extends Bullet {
-  static readonly SPEED = 10;
-  /** How far it swings out from the straight line. */
-  static readonly BULGE = 80;
-
-  readonly landingLeft: number;
-  readonly #startTop: number;
-  readonly #startLeft: number;
-  readonly #height: number;
-  readonly #bulge: number;
-  #count = 0;
-
-  /** The side is -1 to swing out to the left of the field, and 1 to the right. */
-  constructor(
-    start: { top: number; left: number },
-    targetLeft: number,
-    isFalling: boolean,
-    side: -1 | 1,
-  ) {
-    super(start.top, start.left, isFalling);
-    this.#startTop = start.top;
-    this.#startLeft = start.left;
-    // Around the middle of a ship, like AimedBullet.
-    this.#height = (isFalling ? FIELD_HEIGHT - BULLET_SIZE - 45 : 45) - start.top;
-    this.#bulge = side * PincerBullet.BULGE;
-    this.landingLeft = targetLeft + 30;
-  }
-
-  move(target: Target): boolean {
-    const step = this.isFalling ? PincerBullet.SPEED : -PincerBullet.SPEED;
-    if (target.receive(this, step)) return false;
-    this.#count += 1;
-    // 1 once it reaches the target. After that it flies on, past the other bullet.
-    const progress = (step * this.#count) / this.#height;
-    this.top = this.#startTop + step * this.#count;
-    this.left =
-      this.#startLeft +
-      (this.landingLeft - this.#startLeft) * progress +
-      this.#bulge * Math.sin(Math.PI * progress);
-    return true;
   }
 }

@@ -1,5 +1,4 @@
 import type { Barrier } from './barrier.ts';
-import { FIELD_HEIGHT } from './field.ts';
 
 /** From the middle of a drone to the middle of a bullet right in front of it. */
 const MUZZLE_DISTANCE = 30;
@@ -29,7 +28,7 @@ export class SliderDrone {
 
 /**
  * The red ship's drone: circles counterclockwise around the point where it was released, and always
- * faces the target.
+ * faces straight ahead.
  * Both ships' drones turn the same way, because the opponent sees the field rotated by
  * 180 degrees, which preserves the direction of rotation.
  */
@@ -42,8 +41,8 @@ export class CircleDrone {
   centerLeft: number;
   /** Degrees. 0 is the top of the circle. */
   theta: number;
-  /** Direction of the muzzle in radians. 0 is up, and it grows clockwise. */
-  angle: number;
+  /** Direction of the muzzle in radians. 0 is up. */
+  readonly angle: number;
   readonly #centerTop: number;
   readonly #isEnemy: boolean;
 
@@ -60,24 +59,16 @@ export class CircleDrone {
   /** Where a bullet leaves it. */
   get muzzle(): { top: number; left: number } {
     return {
-      top: this.top - Math.cos(this.angle) * MUZZLE_DISTANCE,
-      left: this.left + Math.sin(this.angle) * MUZZLE_DISTANCE,
+      top: this.top + (this.#isEnemy ? MUZZLE_DISTANCE : -MUZZLE_DISTANCE),
+      left: this.left,
     };
   }
 
-  move(target: { readonly left: number }): void {
+  move(): void {
     const radian = (Math.PI / 180) * this.theta;
     this.top = this.#centerTop - Math.cos(radian) * CircleDrone.RADIUS;
     this.left = this.centerLeft + Math.sin(radian) * CircleDrone.RADIUS;
     this.theta = (this.theta - CircleDrone.SPEED + 360) % 360;
-    this.aimAt(target);
-  }
-
-  aimAt(target: { readonly left: number }): void {
-    // From middle to middle. A ship is 90px wide and 60px high.
-    const x = target.left + 45 - (this.left + 15);
-    const y = (this.#isEnemy ? FIELD_HEIGHT - 30 : 30) - (this.top + 15);
-    this.angle = Math.atan2(x, -y);
   }
 }
 

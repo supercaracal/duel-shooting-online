@@ -3,7 +3,7 @@ import { BULLET_SIZE, FIELD_HEIGHT } from './field.ts';
 
 /**
  * The red ship's barrier. It gets thinner with every hit. It can be put away at any time, but keeps
- * its damage, and recovers only while it is away.
+ * its damage, and recovers only once it is broken.
  */
 export class Barrier {
   static readonly FULL_HEIGHT = 20;
@@ -14,7 +14,7 @@ export class Barrier {
 
   isActive = false;
   height = Barrier.FULL_HEIGHT;
-  /** Once broken, it cannot be used until it has fully recovered. */
+  /** Only then does it recover, and it cannot be used until it has done so fully. */
   isBroken = false;
 
   get isReady(): boolean {
@@ -33,7 +33,7 @@ export class Barrier {
   }
 
   tick(): void {
-    if (this.isActive) return;
+    if (!this.isBroken) return;
     const step = Barrier.FULL_HEIGHT / Barrier.RECOVERY_TICKS;
     this.height = Math.min(this.height + step, Barrier.FULL_HEIGHT);
     if (this.height === Barrier.FULL_HEIGHT) this.isBroken = false;
@@ -69,7 +69,7 @@ export class DoubleBarrier {
 
   isActive = false;
   strength = DoubleBarrier.FULL_STRENGTH;
-  /** Once broken, it cannot be used until it has fully recovered. */
+  /** Only then does it recover, and it cannot be used until it has done so fully. */
   isBroken = false;
 
   /** From the inner layer to the outer one. The outer one takes the hits first. */
@@ -87,7 +87,7 @@ export class DoubleBarrier {
   }
 
   tick(): void {
-    if (this.isActive) return;
+    if (!this.isBroken) return;
     const step = DoubleBarrier.FULL_STRENGTH / DoubleBarrier.RECOVERY_TICKS;
     this.strength = Math.min(this.strength + step, DoubleBarrier.FULL_STRENGTH);
     if (this.strength === DoubleBarrier.FULL_STRENGTH) this.isBroken = false;
