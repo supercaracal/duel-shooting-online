@@ -49,6 +49,17 @@ Every push to `master` deploys the demo, offline and training modes to GitHub Pa
 
 ## Ships
 
+| Ship         | Firepower | Coverage | Defense |
+|--------------|-----------|----------|---------|
+| White Demon  | ★★★★☆     | ★★★☆☆    | ★★☆☆☆   |
+| Red Comet    | ★★★☆☆     | ★★☆☆☆    | ★★★★☆   |
+| Dark Emperor | ★★☆☆☆     | ★★★★★    | ★★☆☆☆   |
+| Olive Tank   | ★★★★★     | ★★★★☆    | ★★★★★   |
+
+* Firepower: how many bullets it can send at an enemy in front of it. Every bullet does the same damage.
+* Coverage: how much of the field its attacks can reach from one place.
+* Defense: barriers and dodging. Every ship can take the same number of hits.
+
 ### White Demon
 
 ![White Demon](assets/images/white-ship.gif)
