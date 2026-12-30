@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AimedBullet, LinearBullet } from './bullet.ts';
-import { FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
+import { BULLET_SIZE, FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
 import { OliveShip, SHIP_WIDTH, type ShipEvent, WhiteShip } from './ship.ts';
 
 const collect = () => {
@@ -228,11 +228,50 @@ describe('burst', () => {
       for (const bullet of ship.bullets) lefts.set(bullet, bullet.left);
     }
     expect(lefts.size).toBe(25);
-    const columns = [...new Set(lefts.values())].sort((a, b) => a - b);
-    expect(columns).toEqual([240, 285, 330, 375, 420]);
+    // Not exactly in line, because the drones shoot from where they are.
+    const columns = [240, 285, 330, 375, 420].map(
+      (column) => [...lefts.values()].filter((left) => Math.abs(left - column) < 16).length,
+    );
+    expect(columns).toEqual([5, 5, 5, 5, 5]);
     expect(count(events, 'burst')).toBe(5);
     tick(60);
     expect(ship.drones.every(({ isStored }) => isStored)).toBe(true);
+  });
+
+  it.each([
+    ['at the left edge', 0, 0],
+    ['at the right edge', FIELD_WIDTH - SHIP_WIDTH, 0],
+    ['on the way to the left edge', 250, -10],
+    ['on the way to the right edge', FIELD_WIDTH - SHIP_WIDTH - 250, 10],
+    ['on the way out of the left edge', 0, 10],
+    ['on the way out of the right edge', FIELD_WIDTH - SHIP_WIDTH, -10],
+  ])('stays within the field and leaves no gap for a ship %s', (_, start, step) => {
+    for (const isEnemy of [false, true]) {
+      const { ship, target, events, tick } = createSides(isEnemy);
+      ship.left = start;
+      ship.execute('burst', target);
+      const seen = new Set<unknown>();
+      const rowTicks: number[] = [];
+      for (let i = 0; i < 80; i += 1) {
+        ship.left = Math.min(Math.max(ship.left + step, 0), FIELD_WIDTH - SHIP_WIDTH);
+        const rows = count(events, 'burst');
+        tick(1);
+        if (count(events, 'burst') === rows) continue;
+        rowTicks.push(i);
+        const row = ship.bullets.filter((bullet) => !seen.has(bullet));
+        for (const bullet of row) seen.add(bullet);
+        const lefts = row.map(({ left }) => left).sort((a, b) => a - b);
+        expect(lefts).toHaveLength(5);
+        expect(lefts[0]).toBeGreaterThanOrEqual(0);
+        expect(lefts[4]).toBeLessThanOrEqual(FIELD_WIDTH - BULLET_SIZE);
+        // A ship is hit by any bullet in a range of 110px.
+        lefts.slice(1).forEach((left, index) => {
+          expect(left - (lefts[index] ?? 0)).toBeLessThan(110);
+        });
+      }
+      const first = rowTicks[0] ?? 0;
+      expect(rowTicks).toEqual([0, 5, 10, 15, 20].map((ticks) => first + ticks));
+    }
   });
 
   it('needs a cooldown', () => {
