@@ -5,7 +5,7 @@ import { type Random, oneIn, pick, randomBelow } from './random.ts';
 import {
   type NavyShip,
   OliveShip,
-  type RedShip,
+  RedShip,
   SHIP_WIDTH,
   type Ship,
   type WhiteShip,
@@ -72,9 +72,14 @@ abstract class AI<T extends Ship> implements Pilot {
     return 'attack';
   }
 
+  /** Of the areas that are equally safe, it goes to the one closest to this one. */
+  protected get favoriteArea(): number {
+    return areaOf(this.enemy);
+  }
+
   /**
-   * The area where the fewest bullets will land soon. Ties go to the one closest to the enemy,
-   * then to the pilot's left.
+   * The area where the fewest bullets will land soon. Ties go to the one closest to the favorite
+   * area, then to the pilot's left.
    */
   #safestArea(): number {
     const risks = new Array<number>(AREA_COUNT).fill(0);
@@ -85,12 +90,12 @@ abstract class AI<T extends Ship> implements Pilot {
       if (risk === undefined) continue;
       risks[area] = risk + Math.floor(FIELD_HEIGHT - this.ship.distanceTo(top));
     }
-    const enemyArea = areaOf(this.enemy);
+    const { favoriteArea } = this;
     let best = { area: 0, risk: Infinity, distance: Infinity };
     const areas = risks.map((risk, area) => ({ area, risk }));
     if (this.ship.isEnemy) areas.reverse();
     for (const { area, risk } of areas) {
-      const distance = Math.abs(area - enemyArea);
+      const distance = Math.abs(area - favoriteArea);
       if (risk < best.risk || (risk === best.risk && distance < best.distance)) {
         best = { area, risk, distance };
       }
@@ -181,9 +186,25 @@ export class NavyAI extends AI<NavyShip> {
    */
   static readonly #HITS_BEFORE_ESCAPE = 8;
 
+  /**
+   * Ticks before the drones of the red ship are back when it approaches again. If it stayed away
+   * all the time, the red ship would hardly ever win.
+   */
+  static readonly #APPROACH_TICKS = 72;
+
   #lastEnemyLeft: number | null = null;
   /** Hit points when the current heavy cannon or burst began. */
   #hitPointBefore: number | null = null;
+
+  /**
+   * It can hit from anywhere, so it does not go in front of the red ship while that one can only
+   * shoot straight ahead.
+   */
+  protected override get favoriteArea(): number {
+    const { ship, enemy } = this;
+    const staysAway = enemy instanceof RedShip && enemy.droneCooldown > NavyAI.#APPROACH_TICKS;
+    return staysAway ? areaOf(ship) : super.favoriteArea;
+  }
 
   protected decide(recommended: Command): Command {
     return this.#escape(recommended) ?? this.#fight(recommended);
