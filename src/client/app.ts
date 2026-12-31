@@ -1,8 +1,8 @@
-import { readServerUrl } from '../shared/online-server.ts';
 import { pressEscape } from './keyboard.ts';
 import { startLocalGame } from './local-game.ts';
 import { showMenu } from './menu.ts';
 import { startOnlineGame } from './online-game.ts';
+import { isOnlineAvailable } from './online-status.ts';
 
 const TITLE = 'Duel Shooting';
 
@@ -47,13 +47,14 @@ export function startApp(): void {
   const guide = find('#guide');
   const chat = find('#chat');
   const menuButton = find('#menu-button');
-  const serverUrl = readServerUrl(document);
+  /** As of the last check. Every visit to the menu checks again. */
+  let isOnline = false;
   let quit: (() => void) | null = null;
   let lastMode: Mode | undefined;
 
   const readMode = (): Mode | null => {
     const mode = MODE_NAMES.find((name) => `#${name}` === location.hash);
-    return !mode || (mode === 'online' && !serverUrl) ? null : mode;
+    return !mode || (mode === 'online' && !isOnline) ? null : mode;
   };
 
   const start = (mode: Mode | null): (() => void) => {
@@ -61,16 +62,32 @@ export function startApp(): void {
       const items = MODE_NAMES.map((name) => ({
         value: name,
         name: MODES[name].name,
-        ...(name === 'online' && !serverUrl
+        ...(name === 'online' && !isOnline
           ? { summary: 'Not available here', isDisabled: true }
           : { summary: MODES[name].summary }),
       }));
-      return showMenu(field, items, navigate, lastMode);
+      const closeMenu = showMenu(field, items, navigate, lastMode);
+      const closing = new AbortController();
+      void checkOnline(closing.signal);
+      return () => {
+        closing.abort();
+        closeMenu();
+      };
     }
     const exit = (): void => navigate(null);
-    return mode === 'online' && serverUrl
-      ? startOnlineGame(serverUrl, exit)
-      : startLocalGame(mode === 'online' ? 'offline' : mode, exit);
+    return mode === 'online' ? startOnlineGame(exit) : startLocalGame(mode, exit);
+  };
+
+  /** Updates the menu, or starts the online mode if the URL asks for it. */
+  const checkOnline = async (signal: AbortSignal): Promise<void> => {
+    const isAvailable = await isOnlineAvailable(signal);
+    if (signal.aborted || isAvailable === isOnline) return;
+    isOnline = isAvailable;
+    // The new menu keeps the focus where the player has moved it.
+    const buttons = [...field.querySelectorAll('button')];
+    const focused = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    lastMode = MODE_NAMES[focused] ?? lastMode;
+    open();
   };
 
   const open = (): void => {

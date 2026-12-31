@@ -1,24 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
-import { embedServerUrl, parseServerUrl } from './src/shared/online-server.ts';
+import { ONLINE_STATUS_PATH } from './src/shared/online-status.ts';
 
 export default defineConfig({
   root: 'src/client',
   // Relative URLs work both at "/" and under the GitHub Pages subpath.
   base: './',
   plugins: [
-    {
-      // The build leaves this to the server, so that it does not depend on the environment.
-      name: 'online-server-url',
-      transformIndexHtml: {
-        order: 'pre',
-        handler: (html, { server }) => {
-          const url = parseServerUrl(process.env.ONLINE_SERVER_URL);
-          return server && url ? embedServerUrl(html, url) : html;
-        },
-      },
-    },
     {
       name: 'include-manual',
       transformIndexHtml: {
@@ -38,7 +27,11 @@ export default defineConfig({
     // Sounds and images are outside the root.
     fs: { allow: ['../..'] },
     // The online mode needs the game server: npm run dev:server
-    proxy: { '/socket.io': { target: 'http://localhost:8080', ws: true } },
+    proxy: {
+      '/socket.io': { target: 'http://localhost:8080', ws: true },
+      // Only this path, because others may start with it, such as those of source files.
+      [`^${ONLINE_STATUS_PATH}$`]: 'http://localhost:8080',
+    },
   },
   build: {
     outDir: '../../dist/client',

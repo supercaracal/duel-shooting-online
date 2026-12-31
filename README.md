@@ -145,23 +145,19 @@ $ npm install
 
 ```
 $ npm run build
-$ ONLINE_SERVER_URL=http://localhost:8080 npm start
+$ npm start
 # Open http://localhost:8080/ (in two windows for the online mode)
 ```
 
 ```
 # Development servers (reload on changes)
-$ export ONLINE_SERVER_URL=http://localhost:5173
 $ npm run dev        # The page: http://localhost:5173/
 $ npm run dev:server # Game server (only needed for the online mode)
 ```
 
-| Environment variable | Default | Description                                                              |
-| -------------------- | ------- | ------------------------------------------------------------------------ |
-| `ONLINE_SERVER_URL`  | None    | Where browsers reach the server. The online mode is disabled without it. |
-| `PORT`               | 8080    | Port of `npm start` and `npm run dev:server`                             |
+The menu offers the online mode only if the game server answers at the address of the page. `npm run dev` passes these requests on to the game server at port 8080.
 
-Players must open the game at the same address as `ONLINE_SERVER_URL`. For example, use the address of your computer instead of `localhost` to play with others on your network.
+To play with others on your network, run `npm start` and open the game at the address of your computer instead of `localhost`. The environment variable `PORT` changes the port from 8080.
 
 ```
 $ npm run format
