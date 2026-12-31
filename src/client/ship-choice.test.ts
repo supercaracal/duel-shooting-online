@@ -1,17 +1,22 @@
 // @vitest-environment jsdom
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ShipColor } from '../game/ship.ts';
 import { chooseShip } from './ship-choice.ts';
 
 let field: HTMLElement;
+let controller: AbortController;
+const onCancel = vi.fn();
 const onChoose = vi.fn<(color: ShipColor) => void>();
 
 beforeEach(() => {
   onChoose.mockClear();
   field = document.createElement('div');
   document.body.replaceChildren(field);
-  chooseShip(field, onChoose);
+  controller = new AbortController();
+  chooseShip(field, { onChoose, onCancel }, controller.signal);
 });
+
+afterEach(() => controller.abort());
 
 const press = (key: string) =>
   document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));

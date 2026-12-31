@@ -4,11 +4,12 @@ import { rateDuel } from '../game/rating.ts';
 import { COLORS, type ShipColor, type ShipEventListener, createShip } from '../game/ship.ts';
 import { showClock } from './clock.ts';
 import { FieldView } from './field-view.ts';
+import { allowDuelMenu } from './duel-menu.ts';
 import { fitField } from './fit-field.ts';
 import { PlayerInput } from './input.ts';
+import { onEscape } from './keyboard.ts';
 import { TICK_MSEC, runLoop } from './loop.ts';
 import { drawManualShips, showManual } from './manual.ts';
-import { allowPause } from './pause.ts';
 import { offerPlayAgain } from './play-again.ts';
 import { chooseShip } from './ship-choice.ts';
 import { loadSounds } from './sound.ts';
@@ -24,9 +25,9 @@ type Mode = 'demo' | 'offline' | 'training';
 /**
  * Lets the player choose a ship for a duel against an AI, which only defends itself in the training
  * mode. The demo is an endless series of duels between two AIs instead.
- * Returns a function that quits the mode at any time and leaves the field as it was.
+ * Calls back when the player wants to leave. Returns a function that quits the mode at any time and leaves the field as it was.
  */
-export function startLocalGame(mode: Mode): () => void {
+export function startLocalGame(mode: Mode, onExit: () => void): () => void {
   const field = document.querySelector<HTMLElement>('#field');
   if (!field) throw new Error('#field is missing');
   const quitting = new AbortController();
@@ -44,14 +45,15 @@ export function startLocalGame(mode: Mode): () => void {
   if (mode !== 'demo') {
     const choose = (initial?: ShipColor): void => {
       field.replaceChildren(...initialChildren);
-      chooseShip(field, start, initial);
+      chooseShip(field, { onChoose: start, onCancel: onExit, initial }, signal);
     };
     const start = (ship: ShipColor): void => {
       const enemy = mode === 'training' ? 'red' : pickEnemyColor(Math.random, ship);
       playDuel(field, playSound, {
         mode,
         colors: { ship, enemy, ...requestedEnemy(mode) },
-        onEnd: () => offerPlayAgain(field, () => choose(ship), signal),
+        onEnd: () => offerPlayAgain(field, { onAccept: () => choose(ship), onExit }, signal),
+        onExit,
         signal,
       });
     };
@@ -59,17 +61,22 @@ export function startLocalGame(mode: Mode): () => void {
     return quit;
   }
 
+  let outcomeShown = new AbortController();
   const playNext = (): void => {
     // The blackout ends even if the player quits during it.
     if (signal.aborted) return;
+    outcomeShown.abort();
     // Reloading the page instead would mute the demo until the next click.
     field.replaceChildren(...initialChildren);
     playDuel(field, playSound, {
       mode,
       colors: pickShipColors(Math.random),
       onEnd: () => {
+        outcomeShown = new AbortController();
+        onEscape(onExit, AbortSignal.any([signal, outcomeShown.signal]));
         runLater(OUTCOME_MSEC, signal, () => field.append(createBlackout(playNext)));
       },
+      onExit,
       signal,
     });
   };
@@ -77,7 +84,7 @@ export function startLocalGame(mode: Mode): () => void {
   return quit;
 }
 
-/** For development only: offline.html?enemy=olive chooses the enemy. */
+/** For development only: /?enemy=olive#offline chooses the enemy. */
 function requestedEnemy(mode: Mode): { enemy?: ShipColor } {
   if (!import.meta.env.DEV || mode !== 'offline') return {};
   const name = new URLSearchParams(location.search).get('enemy');
@@ -92,11 +99,13 @@ function playDuel(
     mode,
     colors,
     onEnd,
+    onExit,
     signal: quitSignal,
   }: {
     mode: Mode;
     colors: { ship: ShipColor; enemy: ShipColor };
     onEnd: () => void;
+    onExit: () => void;
     signal: AbortSignal;
   },
 ): void {
@@ -124,13 +133,25 @@ function playDuel(
   );
   const view = new FieldView(field, ship, enemy);
 
+  const pause = allowDuelMenu(
+    field,
+    {
+      message: 'Paused.',
+      resume: 'Resume',
+      exit: 'Menu',
+      onResume: () => input?.discardCommand(),
+      onExit,
+      opensOnClick: mode === 'demo',
+    },
+    signal,
+  );
+
   runLater(OPENING_MSEC, signal, () => {
     opening.hide();
     let ticks = 0;
-    const pause = allowPause(field, () => input?.discardCommand(), signal);
     runLoop(
       () => {
-        if (duel.outcome || pause.isActive) return;
+        if (duel.outcome || pause.isOpen) return;
         duel.tick();
         ticks += 1;
       },

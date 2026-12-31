@@ -1,26 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { basename, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
-
-/** The online mode needs a server, so it is left out where only files are hosted. */
-const isStatic = process.env.STATIC_HOSTING === 'true';
-
-const MODES = [
-  { page: 'index.html', name: 'Demo' },
-  { page: 'offline.html', name: 'Offline' },
-  { page: 'training.html', name: 'Training' },
-  ...(isStatic ? [] : [{ page: 'online.html', name: 'Online' }]),
-];
-
-/** Links to all modes but the current one, which is plain text. */
-function createModeLinks(current: string): string {
-  const items = MODES.map(({ page, name }) =>
-    page === current
-      ? `<span aria-current="page">${name}</span>`
-      : `<a href="./${page}">${name}</a>`,
-  );
-  return `<nav id="modes" aria-label="Modes">${items.join(' ')}</nav>`;
-}
+import { embedServerUrl, parseServerUrl } from './src/shared/online-server.ts';
 
 export default defineConfig({
   root: 'src/client',
@@ -28,9 +9,15 @@ export default defineConfig({
   base: './',
   plugins: [
     {
-      name: 'mode-links',
-      transformIndexHtml: (html, { filename }) =>
-        html.replace('<!-- modes -->', () => createModeLinks(basename(filename))),
+      // The build leaves this to the server, so that it does not depend on the environment.
+      name: 'online-server-url',
+      transformIndexHtml: {
+        order: 'pre',
+        handler: (html, { server }) => {
+          const url = parseServerUrl(process.env.ONLINE_SERVER_URL);
+          return server && url ? embedServerUrl(html, url) : html;
+        },
+      },
     },
     {
       name: 'include-manual',
@@ -56,11 +43,6 @@ export default defineConfig({
   build: {
     outDir: '../../dist/client',
     emptyOutDir: true,
-    rolldownOptions: {
-      // The build resolves relative paths from the working directory, but the development server
-      // resolves them from the root.
-      input: MODES.map(({ page }) => resolve('src/client', page)),
-    },
   },
   test: {
     root: '.',

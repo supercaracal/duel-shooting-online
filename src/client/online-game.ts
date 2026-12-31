@@ -6,9 +6,11 @@ import type { Match } from '../game/sync.ts';
 import type { ClientToServerEvents, Entry, ServerToClientEvents } from '../shared/messages.ts';
 import { openChat } from './chat.ts';
 import { showClock } from './clock.ts';
+import { allowDuelMenu } from './duel-menu.ts';
 import { FieldView } from './field-view.ts';
 import { fitField } from './fit-field.ts';
 import { PlayerInput } from './input.ts';
+import { onEscape } from './keyboard.ts';
 import { TICK_MSEC, runLoop } from './loop.ts';
 import { drawManualShips, showManual } from './manual.ts';
 import { offerPlayAgain } from './play-again.ts';
@@ -30,10 +32,10 @@ function find<T extends HTMLElement>(selector: string): T {
 
 /**
  * Lets the player choose a ship for a duel against another player.
- * Returns a function that quits the mode at any time, which loses a duel in progress, and leaves the
+ * Calls back when the player wants to leave. Returns a function that quits the mode at any time, which loses a duel in progress, and leaves the
  * field as it was.
  */
-export function startOnlineGame(): () => void {
+export function startOnlineGame(serverUrl: string, onExit: () => void): () => void {
   const field = find('#field');
   const chatForm = find<HTMLFormElement>('#chat');
   const duelists = find('#duelists');
@@ -51,7 +53,7 @@ export function startOnlineGame(): () => void {
     field.replaceChildren(...initialChildren);
     duelists.textContent = 'Duelists: -';
     // Before connecting, so that nobody is matched with a player who is still choosing.
-    chooseShip(field, join, initial);
+    chooseShip(field, { onChoose: join, onCancel: onExit, initial }, quitSignal);
   }
 
   /** Connects to the server for a single duel. */
@@ -70,16 +72,19 @@ export function startOnlineGame(): () => void {
       return message;
     }
 
-    const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io({
+    const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(serverUrl, {
       auth: { ship: color } satisfies Entry,
     });
     // Reports a loss to the server, and keeps the winner from being matched again.
     signal.addEventListener('abort', () => socket.disconnect(), { once: true });
     const chat = openChat(field, chatForm, (text) => socket.emit('chat', text), signal);
+    const waiting = new AbortController();
+    onEscape(onExit, AbortSignal.any([signal, waiting.signal]));
     /** Null while waiting for an opponent. */
     let endDuel: ((outcome: Outcome | 'disconnected') => void) | null = null;
 
     function startDuel(match: Match): void {
+      waiting.abort();
       const onShipEvent: ShipEventListener = (source, event) => {
         if (!source.isEnemy) playSound(event.type);
         if (event.type === 'avoid') view.showAfterimages(source, event.fromLeft, event.toLeft);
@@ -96,6 +101,19 @@ export function startOnlineGame(): () => void {
       opening.hide();
       const engaged = showMessage('Engaged!', '#ff9999');
       runLater(ENGAGED_MSEC, signal, () => engaged.remove());
+
+      // The opponent does not wait, so the duel goes on behind the menu.
+      allowDuelMenu(
+        field,
+        {
+          message: 'Leave the duel? You will lose.',
+          resume: 'Keep fighting',
+          exit: 'Leave',
+          onOpen: () => engaged.remove(),
+          onExit,
+        },
+        signal,
+      );
 
       let ticks = 0;
       const render = (): void => view.render(ticks, Math.floor((ticks * TICK_MSEC) / 1000));
@@ -124,7 +142,7 @@ export function startOnlineGame(): () => void {
         message.remove();
         if (outcome === 'disconnected') showMessage('Connection lost.', '#ff9999');
         else view.showOutcome(outcome);
-        offerPlayAgain(field, () => choose(color), quitSignal);
+        offerPlayAgain(field, { onAccept: () => choose(color), onExit }, quitSignal);
       };
     }
 

@@ -37,9 +37,11 @@ vi.mock('socket.io-client', () => ({
 let field: HTMLElement;
 let chatInput: HTMLInputElement;
 let quit: () => void;
+const onExit = vi.fn();
 
 beforeEach(() => {
   vi.useFakeTimers();
+  onExit.mockClear();
   // jsdom implements neither of these.
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
   Element.prototype.animate = () => new EventTarget() as Animation;
@@ -49,7 +51,7 @@ beforeEach(() => {
   `;
   field = document.querySelector('#field') as HTMLElement;
   chatInput = document.querySelector('input') as HTMLInputElement;
-  quit = startOnlineGame();
+  quit = startOnlineGame('http://localhost:8080', onExit);
 });
 
 afterEach(() => {
@@ -113,4 +115,50 @@ it('offers another duel when the connection is lost', () => {
   expect(field.textContent).toContain('Connection lost.');
   vi.advanceTimersByTime(1000);
   expect(field.textContent).toContain('Play again');
+});
+
+const press = (key: string) =>
+  (document.activeElement ?? document).dispatchEvent(
+    new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+  );
+
+it('goes back with Escape while nobody is there to fight', () => {
+  join();
+  press('Escape');
+  expect(onExit).toHaveBeenCalledOnce();
+});
+
+it('asks before it leaves a duel, which goes on in the meantime', () => {
+  join();
+  socket.receive('ready', { ship: 'white', enemy: 'navy' });
+  press('Escape');
+  expect(field.textContent).toContain('Leave the duel?');
+  expect(onExit).not.toHaveBeenCalled();
+  const before = field.textContent;
+  vi.advanceTimersByTime(2000);
+  expect(field.textContent).not.toBe(before);
+  press('Escape');
+  expect(field.textContent).not.toContain('Leave the duel?');
+});
+
+it('closes the question when the duel ends', () => {
+  join();
+  socket.receive('ready', { ship: 'white', enemy: 'navy' });
+  press('Escape');
+  socket.receive('win');
+  expect(field.textContent).not.toContain('Leave the duel?');
+  expect(field.textContent).toContain('You win.');
+});
+
+it('starts chatting with Enter and stops with Escape', () => {
+  join();
+  socket.receive('ready', { ship: 'white', enemy: 'navy' });
+  press('Enter');
+  expect(document.activeElement).toBe(chatInput);
+  chatInput.value = 'Hello';
+  press('Escape');
+  expect(chatInput.value).toBe('');
+  expect(document.activeElement).toBe(document.body);
+  expect(field.textContent).not.toContain('Leave the duel?');
+  expect(socket.emit.mock.calls.filter(([event]) => event === 'chat')).toEqual([]);
 });
