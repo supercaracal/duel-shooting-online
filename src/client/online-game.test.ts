@@ -51,7 +51,7 @@ beforeEach(() => {
   `;
   field = document.querySelector('#field') as HTMLElement;
   chatInput = document.querySelector('input') as HTMLInputElement;
-  quit = startOnlineGame('http://localhost:8080', onExit);
+  quit = startOnlineGame(onExit);
 });
 
 afterEach(() => {

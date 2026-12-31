@@ -35,7 +35,7 @@ function find<T extends HTMLElement>(selector: string): T {
  * Calls back when the player wants to leave. Returns a function that quits the mode at any time, which loses a duel in progress, and leaves the
  * field as it was.
  */
-export function startOnlineGame(serverUrl: string, onExit: () => void): () => void {
+export function startOnlineGame(onExit: () => void): () => void {
   const field = find('#field');
   const chatForm = find<HTMLFormElement>('#chat');
   const duelists = find('#duelists');
@@ -72,7 +72,7 @@ export function startOnlineGame(serverUrl: string, onExit: () => void): () => vo
       return message;
     }
 
-    const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(serverUrl, {
+    const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io({
       auth: { ship: color } satisfies Entry,
     });
     // Reports a loss to the server, and keeps the winner from being matched again.
