@@ -17,7 +17,7 @@ it('pads each part of the time', () => {
 it('changes at the start of each second', () => {
   vi.setSystemTime(new Date(2026, 11, 31, 23, 59, 58, 700));
   const element = document.createElement('time');
-  runClock(element);
+  runClock(element, new AbortController().signal);
   expect(element.textContent).toBe('2026-12-31 23:59:58');
   vi.advanceTimersByTime(299);
   expect(element.textContent).toBe('2026-12-31 23:59:58');
@@ -30,6 +30,6 @@ it('changes at the start of each second', () => {
 it('adds the clock to the field', () => {
   vi.setSystemTime(new Date(2026, 0, 2, 3, 4, 5));
   const field = document.createElement('div');
-  showClock(field);
+  showClock(field, new AbortController().signal);
   expect(field.querySelector('#clock')?.textContent).toBe('2026-01-02 03:04:05');
 });

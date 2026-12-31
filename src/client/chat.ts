@@ -19,13 +19,14 @@ function fly(layer: HTMLElement, text: string): void {
 
 export interface Chat {
   show(text: string): void;
-  close(): void;
 }
 
+/** Accepts messages until the signal is aborted. */
 export function openChat(
   field: HTMLElement,
   form: HTMLFormElement,
   send: (text: string) => void,
+  signal: AbortSignal,
 ): Chat {
   const layer = createChatLayer();
   field.append(layer);
@@ -39,7 +40,7 @@ export function openChat(
     button.disabled = !isEnabled;
   };
   setEnabled(true);
-  const listeners = new AbortController();
+  signal.addEventListener('abort', () => setEnabled(false), { once: true });
   const onSubmit = (event: SubmitEvent): void => {
     event.preventDefault();
     if (input.disabled) return;
@@ -49,13 +50,6 @@ export function openChat(
     // Returns keyboard control to the ship.
     input.blur();
   };
-  form.addEventListener('submit', onSubmit, { signal: listeners.signal });
-  return {
-    show: (text) => fly(layer, text),
-    close: () => {
-      setEnabled(false);
-      // The next duel opens the chat again.
-      listeners.abort();
-    },
-  };
+  form.addEventListener('submit', onSubmit, { signal });
+  return { show: (text) => fly(layer, text) };
 }

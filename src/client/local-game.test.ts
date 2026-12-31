@@ -78,3 +78,73 @@ describe('the rating', () => {
     expect(readField()).not.toContain('Rank');
   });
 });
+
+describe('quitting', () => {
+  let quit: () => void;
+  let field: HTMLElement;
+  let original: Element;
+
+  const start = (mode: Parameters<typeof startLocalGame>[0]) => {
+    field = document.querySelector<HTMLElement>('#field') as HTMLElement;
+    original = document.createElement('h1');
+    field.append(original);
+    quit = startLocalGame(mode);
+  };
+
+  /** Nothing may appear later, either. */
+  const expectNothingLeft = () => {
+    expect([...field.children]).toEqual([original]);
+    // The afterimages of a dodge remove themselves.
+    vi.advanceTimersByTime(300);
+    expect(vi.getTimerCount()).toBe(0);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect([...field.children]).toEqual([original]);
+  };
+
+  it.each(['demo', 'offline', 'training'] as const)('stops the %s mode at the start', (mode) => {
+    start(mode);
+    quit();
+    expectNothingLeft();
+  });
+
+  it.each([1000, 5000])('stops a duel after %i ms', (msec) => {
+    start('offline');
+    document.querySelector<HTMLButtonElement>('#field button')?.click();
+    vi.advanceTimersByTime(msec);
+    quit();
+    expectNothingLeft();
+  });
+
+  it('stops a paused duel', () => {
+    start('demo');
+    vi.advanceTimersByTime(5000);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(field.textContent).toContain('Paused');
+    quit();
+    expectNothingLeft();
+  });
+
+  it('does not start the next duel of the demo when the blackout ends', () => {
+    const { move } = Ship.prototype;
+    vi.spyOn(Ship.prototype, 'move').mockImplementation(function (this: Ship) {
+      this.hitPoint = Math.min(this.hitPoint, 1);
+      move.call(this);
+    });
+    const animations: EventTarget[] = [];
+    Element.prototype.animate = () => {
+      const animation = new EventTarget() as Animation;
+      animations.push(animation);
+      return animation;
+    };
+    start('demo');
+    for (let i = 0; i < 1200 && !field.textContent?.includes('You '); i += 1) {
+      vi.advanceTimersByTime(100);
+    }
+    expect(field.textContent).toMatch(/You (win|lose)\./);
+    vi.advanceTimersByTime(5000);
+    const blackout = animations.at(-1);
+    quit();
+    blackout?.dispatchEvent(new Event('finish'));
+    expectNothingLeft();
+  });
+});

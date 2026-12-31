@@ -81,20 +81,18 @@ const isRepeatable = (command: Command): boolean => isFire(command) || isDodge(c
 /**
  * Keyboard, mouse and touch. Only the last command before each tick takes effect.
  * Holding a fire or dodge command repeats it as fast as the ship allows, until another command is
- * given.
+ * given. Ignores the player once the signal is aborted.
  */
 export class PlayerInput implements Pilot {
   readonly #ship: Ship;
   readonly #field: HTMLElement;
-  readonly #listeners = new AbortController();
   #command: Command | null = null;
   /** The source is a key name or a pointer ID. */
   #held: { command: Command; source: string | number } | null = null;
 
-  constructor(ship: Ship, field: HTMLElement) {
+  constructor(ship: Ship, field: HTMLElement, signal: AbortSignal) {
     this.#ship = ship;
     this.#field = field;
-    const { signal } = this.#listeners;
     document.addEventListener('keydown', (event) => this.#onKeyDown(event), { signal });
     field.addEventListener('pointerdown', (event) => this.#onPointerDown(event), { signal });
     document.addEventListener('keyup', ({ key }) => this.#release(key.toLowerCase()), { signal });
@@ -115,10 +113,6 @@ export class PlayerInput implements Pilot {
   /** Forgets a command that was given while the duel was paused. */
   discardCommand(): void {
     this.#command = null;
-  }
-
-  stop(): void {
-    this.#listeners.abort();
   }
 
   #onKeyDown(event: KeyboardEvent): void {
