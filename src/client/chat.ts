@@ -21,7 +21,7 @@ export interface Chat {
   show(text: string): void;
 }
 
-/** Accepts messages until the signal is aborted. */
+/** Enter starts and sends a message, and Escape discards it. Accepts messages until the signal is aborted. */
 export function openChat(
   field: HTMLElement,
   form: HTMLFormElement,
@@ -50,6 +50,18 @@ export function openChat(
     // Returns keyboard control to the ship.
     input.blur();
   };
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.repeat || event.isComposing) return;
+    if (event.key === 'Escape' && document.activeElement === input) {
+      input.value = '';
+      input.blur();
+    } else if (event.key === 'Enter' && document.activeElement === document.body) {
+      // Otherwise the same key press would submit the empty message.
+      event.preventDefault();
+      input.focus({ preventScroll: true });
+    }
+  };
+  document.addEventListener('keydown', onKeyDown, { signal });
   form.addEventListener('submit', onSubmit, { signal });
   return { show: (text) => fly(layer, text) };
 }

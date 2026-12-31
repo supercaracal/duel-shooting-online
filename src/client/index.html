@@ -3,25 +3,39 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="A demo of Duel Shooting, a one-on-one fighting game." />
-    <title>Duel Shooting Demo</title>
+    <meta name="description" content="Duel Shooting, a one-on-one fighting game." />
+    <title>Duel Shooting</title>
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Duel Shooting Demo" />
-    <meta property="og:description" content="A demo of Duel Shooting, a one-on-one fighting game." />
+    <meta property="og:title" content="Duel Shooting" />
+    <meta property="og:description" content="Duel Shooting, a one-on-one fighting game." />
     <meta property="og:url" content="https://supercaracal.github.io/duel-shooting-online/" />
     <meta property="og:image" content="https://supercaracal.github.io/duel-shooting-online/ogp-img.gif" />
+    <!-- The server fills this in at startup. -->
+    <meta name="online-server-url" content="" />
     <link rel="icon" href="../../assets/images/favicon.ico" />
     <link rel="apple-touch-icon" href="../../assets/images/apple-touch-icon-precomposed.gif" />
     <link rel="stylesheet" href="./style.css" />
-    <script type="module" src="./demo.ts"></script>
+    <script type="module" src="./main.ts"></script>
   </head>
   <body>
     <main>
-      <div id="field-area">
-        <div id="field">
-          <h1>Duel Shooting Demo</h1>
+      <div id="stage">
+        <div id="field-area">
+          <div id="field">
+            <h1>Duel Shooting</h1>
+          </div>
         </div>
+        <form id="chat" hidden>
+          <output id="duelists">Duelists: -</output>
+          <input name="text" aria-label="Chat message" placeholder="Press Enter to chat" maxlength="100" autocomplete="off" disabled />
+          <button type="submit" disabled>Send</button>
+        </form>
       </div>
+      <aside id="manual" hidden>
+        <button id="menu-button" type="button">Menu (Esc)</button>
+        <p id="guide"></p>
+        <!-- manual -->
+      </aside>
     </main>
   </body>
 </html>

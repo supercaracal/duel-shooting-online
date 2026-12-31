@@ -121,6 +121,17 @@ it('sends the whole file when the range has a condition', async () => {
   expect(await get('/assets/hit.mp3', headers)).toMatchObject({ status: 200, body: '0123456789' });
 });
 
+it('puts the URL of the online mode in the page only', async () => {
+  const meta = (url: string) => `<meta name="online-server-url" content="${url}" />`;
+  mkdirSync(join(root, 'online'));
+  writeFileSync(join(root, 'online/index.html'), meta(''));
+  const online = createServer(serveFiles(join(root, 'online'), 'http://localhost:8080'));
+  await new Promise<void>((resolve) => online.listen(0, '127.0.0.1', resolve));
+  const response = await fetch(`http://127.0.0.1:${(online.address() as AddressInfo).port}/`);
+  expect(await response.text()).toBe(meta('http://localhost:8080'));
+  await new Promise((resolve) => online.close(resolve));
+});
+
 it('starts without a build', () => {
   expect(() => serveFiles(join(root, 'missing'))).not.toThrow();
 });

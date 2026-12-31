@@ -52,6 +52,10 @@ main {
   padding: 8px;
 }
 
+#chat[hidden] {
+  display: none;
+}
+
 #chat output {
   font-size: 20px;
   font-weight: 800;
@@ -63,15 +67,17 @@ main {
   min-width: 0;
 }
 
-#modes {
-  display: flex;
-  gap: 16px;
-  padding: 8px 0;
-  font-size: 16px;
+/* The focus shows what Enter would choose, so it must stand out even after a click or a tap. */
+#field button:focus {
+  outline: 3px solid #99ff99;
+  outline-offset: 2px;
 }
 
-#modes a {
-  color: #9999ff;
+#menu-button {
+  margin-top: 8px;
+  padding: 4px 12px;
+  font-size: 16px;
+  cursor: pointer;
 }
 
 #manual {

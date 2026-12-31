@@ -121,7 +121,82 @@ export function createShipChoice(buttons: readonly HTMLElement[]): HTMLElement {
     'Choose your ship',
   );
   const row = createDiv({ ...CENTERED, display: 'flex', gap: '20px' }, ...buttons);
-  return createCurtain('100', title, row);
+  return createCurtain(
+    '100',
+    title,
+    row,
+    createHint('Arrow keys and Enter to choose, Esc to go back'),
+  );
+}
+
+/** Tells which keys to use, at the bottom of a curtain. */
+function createHint(text: string): HTMLElement {
+  return createDiv({ ...CENTERED, top: '445px', fontSize: '14px', color: '#aaaaaa' }, text);
+}
+
+/** A button of the title screen, with the summary on the right. */
+export function createMenuButton(
+  name: string,
+  summary: string,
+  isDisabled: boolean,
+): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.disabled = isDisabled;
+  button.append(
+    createDiv({ fontSize: '20px', fontWeight: '800' }, name),
+    createDiv({ fontSize: '15px' }, summary),
+  );
+  Object.assign(button.style, {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    width: '460px',
+    height: '46px',
+    padding: '0 20px',
+    border: '0',
+    borderRadius: '6px',
+    backgroundColor: isDisabled ? '#222222' : '#585858',
+    color: isDisabled ? '#777777' : '#ffffff',
+    fontFamily: 'inherit',
+    cursor: isDisabled ? 'not-allowed' : 'pointer',
+  });
+  return button;
+}
+
+/** The title screen. */
+export function createMenu(
+  ships: readonly Ship[],
+  buttons: readonly HTMLButtonElement[],
+): HTMLElement {
+  const title = createDiv(
+    { ...CENTERED, top: '50px', fontSize: '44px', fontWeight: '800', color: '#ffffff' },
+    'Duel Shooting',
+  );
+  const pictures = ships.map((ship) => {
+    const { root } = createShip(ship);
+    root.style.position = 'relative';
+    return root;
+  });
+  const fleet = createDiv(
+    {
+      ...CENTERED,
+      top: '132px',
+      display: 'flex',
+      gap: '32px',
+      padding: '10px 32px',
+      borderRadius: '6px',
+      // The navy ship would hardly stand out from the curtain.
+      backgroundColor: '#585858',
+    },
+    ...pictures,
+  );
+  fleet.ariaHidden = 'true';
+  const list = createDiv(
+    { ...CENTERED, top: '300px', display: 'flex', flexDirection: 'column', gap: '12px' },
+    ...buttons,
+  );
+  return createCurtain('100', title, fleet, list, createHint('Arrow keys and Enter to choose'));
 }
 
 export function createAfterimage(ship: Ship): HTMLElement {
@@ -320,15 +395,19 @@ export function createRating({ rank, score, accuracy, evasion, shots }: Rating):
   );
 }
 
-/** Placed right below the outcome. */
-export function createPlayAgainButton(): HTMLButtonElement {
+/** Placed right below the messages. */
+export function createChoices(buttons: readonly HTMLButtonElement[]): HTMLElement {
+  return createDiv(
+    { ...CENTERED, zIndex: '101', marginTop: '145px', display: 'flex', gap: '16px' },
+    ...buttons,
+  );
+}
+
+export function createChoiceButton(label: string): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';
-  button.textContent = 'Play again';
+  button.textContent = label;
   Object.assign(button.style, {
-    ...CENTERED,
-    zIndex: '101',
-    marginTop: '145px',
     padding: '8px 16px',
     border: '0',
     borderRadius: '6px',

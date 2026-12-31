@@ -8,12 +8,22 @@ This is a shooting game you can play in your browser.
 
 ## Playground
 
-- [Demo Mode](https://supercaracal.github.io/duel-shooting-online/)
-- [Offline Mode](https://supercaracal.github.io/duel-shooting-online/offline.html)
-- [Training Mode](https://supercaracal.github.io/duel-shooting-online/training.html)
-- Online Mode is not hosted at the moment, but you can play it locally.
+https://supercaracal.github.io/duel-shooting-online/
 
-Press Esc to pause and resume the demo, offline and training modes.
+| Mode     | What you do                                    |
+| -------- | ---------------------------------------------- |
+| Demo     | Watch the computer fight itself                |
+| Training | Practice on an enemy that never attacks        |
+| Offline  | Fight against the computer                     |
+| Online   | Fight against another player, only locally now |
+
+You can play without a mouse.
+
+| Key        | In the menus | In a duel                                         |
+| ---------- | ------------ | ------------------------------------------------- |
+| Arrow keys | Move         | See [Ships](#ships)                               |
+| Enter      | Choose       | Write and send a chat message in the online mode  |
+| Esc        | Go back      | Pause, or ask whether to leave in the online mode |
 
 ## Rating
 
@@ -45,20 +55,24 @@ $ npm install
 ```
 
 ```
-# Play all modes, including the online mode
 $ npm run build
-$ npm start
-# Demo mode:     http://localhost:8080/
-# Offline mode:  http://localhost:8080/offline.html
-# Training mode: http://localhost:8080/training.html
-# Online mode:   http://localhost:8080/online.html (open it in two windows and choose a ship in each)
+$ ONLINE_SERVER_URL=http://localhost:8080 npm start
+# Open http://localhost:8080/ (in two windows for the online mode)
 ```
 
 ```
 # Development servers (reload on changes)
-$ npm run dev        # All pages: http://localhost:5173/
+$ export ONLINE_SERVER_URL=http://localhost:5173
+$ npm run dev        # The page: http://localhost:5173/
 $ npm run dev:server # Game server (only needed for the online mode)
 ```
+
+| Environment variable | Default | Description                                                              |
+| -------------------- | ------- | ------------------------------------------------------------------------ |
+| `ONLINE_SERVER_URL`  | None    | Where browsers reach the server. The online mode is disabled without it. |
+| `PORT`               | 8080    | Port of `npm start` and `npm run dev:server`                             |
+
+Players must open the game at the same address as `ONLINE_SERVER_URL`. For example, use the address of your computer instead of `localhost` to play with others on your network.
 
 ```
 $ npm run format
@@ -67,7 +81,7 @@ $ npm run typecheck
 $ npm test
 ```
 
-Every push to `master` deploys the demo, offline and training modes to GitHub Pages.
+Every push to `master` deploys the game to GitHub Pages, without the online mode.
 
 ## Ships
 

@@ -22,7 +22,7 @@ it('pauses and resumes the demo with Escape', () => {
     [...document.querySelectorAll('#field > :not(#clock)')].map((el) => el.textContent).join();
   const pressEscape = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
 
-  startLocalGame('demo');
+  startLocalGame('demo', vi.fn());
   vi.advanceTimersByTime(3500);
   pressEscape();
   const paused = readField();
@@ -56,7 +56,7 @@ describe('the rating', () => {
   /** Plays until the outcome is shown. Holds the attack key where a player is needed. */
   const playDuel = (mode: 'demo' | 'offline' | 'training') => {
     weakenShips();
-    startLocalGame(mode);
+    startLocalGame(mode, vi.fn());
     // Chooses the first ship. The demo has no such buttons.
     document.querySelector<HTMLButtonElement>('#field button')?.click();
     vi.advanceTimersByTime(3500);
@@ -88,7 +88,7 @@ describe('quitting', () => {
     field = document.querySelector<HTMLElement>('#field') as HTMLElement;
     original = document.createElement('h1');
     field.append(original);
-    quit = startLocalGame(mode);
+    quit = startLocalGame(mode, vi.fn());
   };
 
   /** Nothing may appear later, either. */
@@ -146,5 +146,30 @@ describe('quitting', () => {
     quit();
     blackout?.dispatchEvent(new Event('finish'));
     expectNothingLeft();
+  });
+});
+
+describe('leaving with Escape', () => {
+  const onExit = vi.fn();
+  const pressEscape = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+  beforeEach(() => onExit.mockClear());
+
+  it('goes back from the choice of a ship', () => {
+    const quit = startLocalGame('offline', onExit);
+    pressEscape();
+    expect(onExit).toHaveBeenCalledOnce();
+    quit();
+  });
+
+  it('asks first during the opening and the duel', () => {
+    const quit = startLocalGame('demo', onExit);
+    pressEscape();
+    expect(document.querySelector('#field')?.textContent).toContain('Paused');
+    vi.advanceTimersByTime(5000);
+    expect(onExit).not.toHaveBeenCalled();
+    const buttons = [...document.querySelectorAll<HTMLButtonElement>('#field button')];
+    buttons.find(({ textContent }) => textContent === 'Menu')?.click();
+    expect(onExit).toHaveBeenCalledOnce();
+    quit();
   });
 });

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import type { RequestListener } from 'node:http';
 import { extname, join, relative, sep } from 'node:path';
+import { embedServerUrl } from '../shared/online-server.ts';
 
 const CONTENT_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -15,9 +16,17 @@ const CONTENT_TYPES: Record<string, string> = {
 /**
  * Serves the files that are in the directory at startup. Requests only look up the loaded files, so
  * they can never reach anything outside the directory.
+ * The page offers the online mode only if there is a URL for it.
  */
-export function serveFiles(directory: string): RequestListener {
+export function serveFiles(
+  directory: string,
+  onlineServerUrl: string | null = null,
+): RequestListener {
   const files = loadFiles(directory);
+  const page = files.get('/index.html');
+  if (page && onlineServerUrl) {
+    page.body = Buffer.from(embedServerUrl(page.body.toString(), onlineServerUrl));
+  }
 
   return (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') {

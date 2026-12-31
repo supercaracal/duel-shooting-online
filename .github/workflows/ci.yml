@@ -26,9 +26,6 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-        env:
-          # The online mode needs a server, which is not hosted anywhere at the moment.
-          STATIC_HOSTING: ${{ github.ref == 'refs/heads/master' }}
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/master'
         with:
