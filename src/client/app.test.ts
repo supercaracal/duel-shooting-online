@@ -40,7 +40,8 @@ const visit = (hash: string) => {
 const start = (hash = '', html = embedServerUrl(page, serverUrl)) => {
   history.replaceState(null, '', `/${hash}`);
   const { head, body } = new DOMParser().parseFromString(html, 'text/html');
-  document.head.innerHTML = head.innerHTML.replace(/<(script|link).*?>/g, '');
+  for (const element of head.querySelectorAll('script, link')) element.remove();
+  document.head.innerHTML = head.innerHTML;
   document.body.innerHTML = body.innerHTML;
   startApp();
 };
