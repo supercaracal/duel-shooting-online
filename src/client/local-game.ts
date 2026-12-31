@@ -13,6 +13,7 @@ import { offerPlayAgain } from './play-again.ts';
 import { chooseShip } from './ship-choice.ts';
 import { loadSounds } from './sound.ts';
 import { createBlackout, createOpening } from './sprites.ts';
+import { runLater } from './timer.ts';
 
 const OPENING_MSEC = 3000;
 /** How long the demo shows the outcome before it moves on to the next duel. */
@@ -23,12 +24,20 @@ type Mode = 'demo' | 'offline' | 'training';
 /**
  * Lets the player choose a ship for a duel against an AI, which only defends itself in the training
  * mode. The demo is an endless series of duels between two AIs instead.
+ * Returns a function that quits the mode at any time and leaves the field as it was.
  */
-export function startLocalGame(mode: Mode): void {
+export function startLocalGame(mode: Mode): () => void {
   const field = document.querySelector<HTMLElement>('#field');
   if (!field) throw new Error('#field is missing');
-  fitField(field);
-  showClock(field);
+  const quitting = new AbortController();
+  const { signal } = quitting;
+  const originalChildren = [...field.children];
+  const quit = (): void => {
+    quitting.abort();
+    field.replaceChildren(...originalChildren);
+  };
+  fitField(field, signal);
+  showClock(field, signal);
   drawManualShips();
   const playSound = loadSounds();
   const initialChildren = [...field.children];
@@ -42,25 +51,30 @@ export function startLocalGame(mode: Mode): void {
       playDuel(field, playSound, {
         mode,
         colors: { ship, enemy, ...requestedEnemy(mode) },
-        onEnd: () => offerPlayAgain(field, () => choose(ship)),
+        onEnd: () => offerPlayAgain(field, () => choose(ship), signal),
+        signal,
       });
     };
     choose();
-    return;
+    return quit;
   }
 
   const playNext = (): void => {
+    // The blackout ends even if the player quits during it.
+    if (signal.aborted) return;
     // Reloading the page instead would mute the demo until the next click.
     field.replaceChildren(...initialChildren);
     playDuel(field, playSound, {
       mode,
       colors: pickShipColors(Math.random),
       onEnd: () => {
-        setTimeout(() => field.append(createBlackout(playNext)), OUTCOME_MSEC);
+        runLater(OUTCOME_MSEC, signal, () => field.append(createBlackout(playNext)));
       },
+      signal,
     });
   };
   playNext();
+  return quit;
 }
 
 /** For development only: offline.html?enemy=olive chooses the enemy. */
@@ -78,8 +92,16 @@ function playDuel(
     mode,
     colors,
     onEnd,
-  }: { mode: Mode; colors: { ship: ShipColor; enemy: ShipColor }; onEnd: () => void },
+    signal: quitSignal,
+  }: {
+    mode: Mode;
+    colors: { ship: ShipColor; enemy: ShipColor };
+    onEnd: () => void;
+    signal: AbortSignal;
+  },
 ): void {
+  const ending = new AbortController();
+  const signal = AbortSignal.any([quitSignal, ending.signal]);
   const opening = createOpening();
   field.append(opening.root);
   const onShipEvent: ShipEventListener = (source, event) => {
@@ -89,7 +111,7 @@ function playDuel(
   showManual(colors.ship);
   const ship = createShip(colors.ship, false, onShipEvent);
   const enemy = createShip(colors.enemy, true, onShipEvent);
-  const input = mode === 'demo' ? null : new PlayerInput(ship, field);
+  const input = mode === 'demo' ? null : new PlayerInput(ship, field, signal);
   const duel = new Duel(
     { ship, enemy },
     {
@@ -102,11 +124,11 @@ function playDuel(
   );
   const view = new FieldView(field, ship, enemy);
 
-  setTimeout(() => {
+  runLater(OPENING_MSEC, signal, () => {
     opening.hide();
     let ticks = 0;
-    const pause = allowPause(field, () => input?.discardCommand());
-    const loop = runLoop(
+    const pause = allowPause(field, () => input?.discardCommand(), signal);
+    runLoop(
       () => {
         if (duel.outcome || pause.isActive) return;
         duel.tick();
@@ -120,11 +142,10 @@ function playDuel(
         if (mode !== 'training') {
           view.showRating(rateDuel(duel.outcome, ship, enemy, (ticks * TICK_MSEC) / 1000));
         }
-        input?.stop();
-        pause.stop();
-        loop.stop();
+        ending.abort();
         onEnd();
       },
+      signal,
     );
-  }, OPENING_MSEC);
+  });
 }

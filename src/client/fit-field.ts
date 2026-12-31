@@ -3,8 +3,9 @@ import { FIELD_HEIGHT, FIELD_WIDTH, fitScale } from '../game/field.ts';
 /**
  * Keeps the field as large as its area and the window allow while leaving room for the footer.
  * The field is in the center of the page, or as close to it as its area allows.
+ * Once the signal is aborted, the field no longer follows the size of the window.
  */
-export function fitField(field: HTMLElement, footer?: HTMLElement): void {
+export function fitField(field: HTMLElement, signal: AbortSignal, footer?: HTMLElement): void {
   const area = field.parentElement;
   if (!area) throw new Error('The field needs a parent element');
   Object.assign(field.style, {
@@ -30,6 +31,6 @@ export function fitField(field: HTMLElement, footer?: HTMLElement): void {
     area.style.height = `${FIELD_HEIGHT * scale}px`;
     if (footer) footer.style.marginLeft = `${left}px`;
   };
-  window.addEventListener('resize', resize);
+  window.addEventListener('resize', resize, { signal });
   resize();
 }

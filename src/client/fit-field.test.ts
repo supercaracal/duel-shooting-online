@@ -15,7 +15,7 @@ function layOut(pageWidth: number, windowHeight: number): { field: number; foote
   vi.spyOn(area, 'clientWidth', 'get').mockReturnValue(pageWidth - AREA_LEFT - MANUAL_WIDTH);
   vi.spyOn(area, 'getBoundingClientRect').mockReturnValue(new DOMRect(AREA_LEFT, 0, 0, 0));
   vi.stubGlobal('innerHeight', windowHeight);
-  fitField(field, footer);
+  fitField(field, new AbortController().signal, footer);
   return {
     field: Number(/translateX\((.+?)px\)/.exec(field.style.transform)?.[1]),
     footer: Number.parseFloat(footer.style.marginLeft),

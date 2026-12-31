@@ -2,14 +2,11 @@ import { createMessage } from './sprites.ts';
 
 export interface Pause {
   readonly isActive: boolean;
-  /** Escape does nothing from then on. */
-  stop(): void;
 }
 
-/** Lets the player pause and resume with Escape. */
-export function allowPause(field: HTMLElement, onResume: () => void): Pause {
+/** Lets the player pause and resume with Escape until the signal is aborted. */
+export function allowPause(field: HTMLElement, onResume: () => void, signal: AbortSignal): Pause {
   const message = createMessage('Paused. Press Esc to resume.', '#99ff99');
-  const listeners = new AbortController();
   let isActive = false;
   const onKeyDown = ({ key, repeat }: KeyboardEvent): void => {
     if (key !== 'Escape' || repeat) return;
@@ -21,11 +18,10 @@ export function allowPause(field: HTMLElement, onResume: () => void): Pause {
       onResume();
     }
   };
-  document.addEventListener('keydown', onKeyDown, { signal: listeners.signal });
+  document.addEventListener('keydown', onKeyDown, { signal });
   return {
     get isActive() {
       return isActive;
     },
-    stop: () => listeners.abort(),
   };
 }

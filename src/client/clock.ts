@@ -1,3 +1,5 @@
+import { runLater } from './timer.ts';
+
 /** Formats the local time as YYYY-MM-DD HH:MM:SS. */
 export function formatTime(date: Date): string {
   const pad = (part: number, length = 2) => String(part).padStart(length, '0');
@@ -7,17 +9,17 @@ export function formatTime(date: Date): string {
 }
 
 /** Adds the current time below the title of the field. */
-export function showClock(field: HTMLElement): void {
+export function showClock(field: HTMLElement, signal: AbortSignal): void {
   const clock = document.createElement('time');
   clock.id = 'clock';
   field.append(clock);
-  runClock(clock);
+  runClock(clock, signal);
 }
 
-/** Keeps the element showing the current time. */
-export function runClock(element: HTMLElement): void {
+/** Keeps the element showing the current time until the signal is aborted. */
+export function runClock(element: HTMLElement, signal: AbortSignal): void {
   const now = new Date();
   element.textContent = formatTime(now);
   // An interval would drift away from the start of each second.
-  setTimeout(() => runClock(element), 1000 - now.getMilliseconds());
+  runLater(1000 - now.getMilliseconds(), signal, () => runClock(element, signal));
 }
