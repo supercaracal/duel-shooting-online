@@ -34,7 +34,7 @@ const SHIP_COLORS: Readonly<Record<ShipColor, string>> = {
   white: '#ffffff',
   red: '#ff5555',
   navy: '#0f0f3f',
-  olive: '#808000',
+  olive: '#4b5320',
 };
 
 /** Olive hardly stands out from the background without a brighter glow. */
@@ -75,7 +75,7 @@ export function createShip({ color: shipColor, isEnemy, hitPoint }: Ship): ShipE
       zIndex: '10',
       width: px(SHIP_WIDTH),
       height: px(SHIP_HEIGHT),
-      color: shipColor === 'navy' ? '#ffffff' : '#000000',
+      color: shipColor === 'navy' || shipColor === 'olive' ? '#ffffff' : '#000000',
     },
     ...(isEnemy ? [body, nose] : [nose, body]),
   );
@@ -229,7 +229,7 @@ const DRONE_COLORS = {
   slider: { color: '#9999ff', glow: '#9999ff' },
   circle: { color: '#ff9900', glow: '#ff9900' },
   defence: { color: '#ff9900', glow: '#ff9900' },
-  living: { color: '#877348', glow: OLIVE_DRONE_GLOW },
+  living: { color: '#8f7460', glow: OLIVE_DRONE_GLOW },
 } as const;
 
 /** The barrel points down for the enemy, and up otherwise. */
