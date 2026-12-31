@@ -1,5 +1,6 @@
 import { DefensiveRedAI, createAI } from '../game/ai.ts';
 import { Duel, pickEnemyColor, pickShipColors } from '../game/duel.ts';
+import { rateDuel } from '../game/rating.ts';
 import { COLORS, type ShipColor, type ShipEventListener, createShip } from '../game/ship.ts';
 import { showClock } from './clock.ts';
 import { FieldView } from './field-view.ts';
@@ -115,6 +116,10 @@ function playDuel(
         view.render(ticks, Math.floor((ticks * TICK_MSEC) / 1000));
         if (!duel.outcome) return;
         view.showOutcome(duel.outcome);
+        // The enemy never shoots in the training mode, so there is nothing to rate.
+        if (mode !== 'training') {
+          view.showRating(rateDuel(duel.outcome, ship, enemy, (ticks * TICK_MSEC) / 1000));
+        }
         input?.stop();
         pause.stop();
         loop.stop();

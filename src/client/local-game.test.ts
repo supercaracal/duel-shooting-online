@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Ship } from '../game/ship.ts';
 import { startLocalGame } from './local-game.ts';
 
 beforeEach(() => {
@@ -35,4 +36,45 @@ it('pauses and resumes the demo with Escape', () => {
   expect(resumed).not.toContain('Paused');
   vi.advanceTimersByTime(2000);
   expect(readField()).not.toBe(resumed);
+});
+
+describe('the rating', () => {
+  const readField = () => document.querySelector('#field')?.textContent;
+
+  /** Leaves both ships with a single hit point after many shots, so that the duel ends soon. */
+  const weakenShips = () => {
+    const { move } = Ship.prototype;
+    vi.spyOn(Ship.prototype, 'move').mockImplementation(function (this: Ship) {
+      if (this.hitPoint > 1) {
+        this.hitPoint = 1;
+        this.shotCount += 500;
+      }
+      move.call(this);
+    });
+  };
+
+  /** Plays until the outcome is shown. Holds the attack key where a player is needed. */
+  const playDuel = (mode: 'demo' | 'offline' | 'training') => {
+    weakenShips();
+    startLocalGame(mode);
+    // Chooses the first ship. The demo has no such buttons.
+    document.querySelector<HTMLButtonElement>('#field button')?.click();
+    vi.advanceTimersByTime(3500);
+    expect(readField()).not.toContain('Rank');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+    for (let i = 0; i < 600 && !readField()?.includes('You '); i += 1) vi.advanceTimersByTime(100);
+    expect(readField()).toMatch(/You (win|lose)\./);
+  };
+
+  it.each(['demo', 'offline'] as const)('is shown with the outcome in the %s mode', (mode) => {
+    playDuel(mode);
+    expect(readField()).toMatch(
+      /Rank [A-E]Score \d+Accuracy \d+% \/ Evasion \d+%Shots \d+ \/ Enemy shots \d+/,
+    );
+  });
+
+  it('is not shown in the training mode', () => {
+    playDuel('training');
+    expect(readField()).not.toContain('Rank');
+  });
 });

@@ -15,6 +15,27 @@ This is a shooting game you can play in your browser.
 
 Press Esc to pause and resume the demo, offline and training modes.
 
+## Rating
+
+The demo and offline modes rate every duel from the point of view of the lower ship.
+
+```
+Accuracy = hits on the enemy / shots of your ship
+Evasion  = 1 - hits on your ship / shots of the enemy
+Score    = 100 * Accuracy + 40 * Evasion + (if you win) max(10, 50 - seconds / 3)
+```
+
+| Rank | Score      |
+| ---- | ---------- |
+| A    | 90 to 100  |
+| B    | 75 to 89   |
+| C    | 60 to 74   |
+| D    | 45 to 59   |
+| E    | 44 or less |
+
+- The score is at most 100.
+- A shot stopped by a barrier is a miss.
+
 ## Development
 
 ```
