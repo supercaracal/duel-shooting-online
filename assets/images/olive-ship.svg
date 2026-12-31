@@ -3,9 +3,9 @@
     <feDropShadow dx="0" dy="0" stdDeviation="5" flood-color="#d8d860" />
   </filter>
   <rect width="120" height="90" fill="#585858" />
-  <g fill="#4b5320">
+  <g fill="#808000">
     <rect x="45" y="15" width="30" height="30" rx="6" filter="url(#glow)" />
     <rect x="15" y="45" width="90" height="30" rx="6" filter="url(#glow)" />
   </g>
-  <text x="60" y="66" fill="#ffffff" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="20" font-weight="800" text-anchor="middle">100</text>
+  <text x="60" y="66" fill="#000000" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="20" font-weight="800" text-anchor="middle">100</text>
 </svg>
