@@ -25,64 +25,6 @@ You can play without a mouse.
 | Enter      | Choose       | Write and send a chat message in the online mode  |
 | Esc        | Go back      | Pause, or ask whether to leave in the online mode |
 
-## Rating
-
-The demo and offline modes rate every duel from the point of view of the lower ship.
-
-```
-Accuracy = hits on the enemy / shots of your ship
-Evasion  = 1 - hits on your ship / shots of the enemy
-Score    = 100 * Accuracy + 40 * Evasion + (if you win) max(10, 50 - seconds / 3)
-```
-
-| Rank | Score      |
-| ---- | ---------- |
-| A    | 90 to 100  |
-| B    | 75 to 89   |
-| C    | 60 to 74   |
-| D    | 45 to 59   |
-| E    | 44 or less |
-
-- The score is at most 100.
-- A shot stopped by a barrier is a miss.
-
-## Development
-
-```
-$ git clone https://github.com/supercaracal/duel-shooting-online.git
-$ cd duel-shooting-online
-$ npm install
-```
-
-```
-$ npm run build
-$ ONLINE_SERVER_URL=http://localhost:8080 npm start
-# Open http://localhost:8080/ (in two windows for the online mode)
-```
-
-```
-# Development servers (reload on changes)
-$ export ONLINE_SERVER_URL=http://localhost:5173
-$ npm run dev        # The page: http://localhost:5173/
-$ npm run dev:server # Game server (only needed for the online mode)
-```
-
-| Environment variable | Default | Description                                                              |
-| -------------------- | ------- | ------------------------------------------------------------------------ |
-| `ONLINE_SERVER_URL`  | None    | Where browsers reach the server. The online mode is disabled without it. |
-| `PORT`               | 8080    | Port of `npm start` and `npm run dev:server`                             |
-
-Players must open the game at the same address as `ONLINE_SERVER_URL`. For example, use the address of your computer instead of `localhost` to play with others on your network.
-
-```
-$ npm run format
-$ npm run lint
-$ npm run typecheck
-$ npm test
-```
-
-Every push to `master` deploys the game to GitHub Pages, without the online mode.
-
 ## Ships
 
 | Ship        | Firepower | Coverage | Defense |
@@ -171,3 +113,61 @@ Every push to `master` deploys the game to GitHub Pages, without the online mode
 - Attack 3: fires together with the drones, and needs about four seconds between uses.
 - Barrier: raises a double barrier. Press again to put it away. It recovers only once it is broken, not when you put it away.
 - Any action other than moving stops the ship.
+
+## Rating
+
+The demo and offline modes rate every duel from the point of view of the lower ship.
+
+```
+Accuracy = hits on the enemy / shots of your ship
+Evasion  = 1 - hits on your ship / shots of the enemy
+Score    = 100 * Accuracy + 40 * Evasion + (if you win) max(10, 50 - seconds / 3)
+```
+
+| Rank | Score      |
+| ---- | ---------- |
+| A    | 90 to 100  |
+| B    | 75 to 89   |
+| C    | 60 to 74   |
+| D    | 45 to 59   |
+| E    | 44 or less |
+
+- The score is at most 100.
+- A shot stopped by a barrier is a miss.
+
+## Development
+
+```
+$ git clone https://github.com/supercaracal/duel-shooting-online.git
+$ cd duel-shooting-online
+$ npm install
+```
+
+```
+$ npm run build
+$ ONLINE_SERVER_URL=http://localhost:8080 npm start
+# Open http://localhost:8080/ (in two windows for the online mode)
+```
+
+```
+# Development servers (reload on changes)
+$ export ONLINE_SERVER_URL=http://localhost:5173
+$ npm run dev        # The page: http://localhost:5173/
+$ npm run dev:server # Game server (only needed for the online mode)
+```
+
+| Environment variable | Default | Description                                                              |
+| -------------------- | ------- | ------------------------------------------------------------------------ |
+| `ONLINE_SERVER_URL`  | None    | Where browsers reach the server. The online mode is disabled without it. |
+| `PORT`               | 8080    | Port of `npm start` and `npm run dev:server`                             |
+
+Players must open the game at the same address as `ONLINE_SERVER_URL`. For example, use the address of your computer instead of `localhost` to play with others on your network.
+
+```
+$ npm run format
+$ npm run lint
+$ npm run typecheck
+$ npm test
+```
+
+Every push to `master` deploys the game to GitHub Pages, without the online mode.
