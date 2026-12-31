@@ -229,7 +229,7 @@ const DRONE_COLORS = {
   slider: { color: '#9999ff', glow: '#9999ff' },
   circle: { color: '#ff9900', glow: '#ff9900' },
   defence: { color: '#ff9900', glow: '#ff9900' },
-  living: { color: '#877348', glow: OLIVE_DRONE_GLOW },
+  living: { color: '#8f7460', glow: OLIVE_DRONE_GLOW },
 } as const;
 
 /** The barrel points down for the enemy, and up otherwise. */
