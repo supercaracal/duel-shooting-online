@@ -3,6 +3,7 @@ import type { Bullet } from '../game/bullet.ts';
 import type { Outcome } from '../game/duel.ts';
 import { type CircleDrone, SliderDrone } from '../game/drone.ts';
 import type { LivingDrone } from '../game/living-drone.ts';
+import type { Rating } from '../game/rating.ts';
 import { NavyShip, OliveShip, RedShip, type Ship, WhiteShip } from '../game/ship.ts';
 import {
   type ShipElement,
@@ -14,6 +15,7 @@ import {
   createDrone,
   createGauge,
   createOutcome,
+  createRating,
   createShip,
   createTime,
   place,
@@ -218,5 +220,9 @@ export class FieldView {
   showOutcome(outcome: Outcome): void {
     this.#field.append(createOutcome(outcome));
     if (outcome === 'win') this.#field.append(createForkMe());
+  }
+
+  showRating(rating: Rating): void {
+    this.#field.append(createRating(rating));
   }
 }

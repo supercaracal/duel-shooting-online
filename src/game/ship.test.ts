@@ -390,3 +390,20 @@ it('ignores commands for other ships', () => {
   ship.execute('heavyCannon', new WhiteShip(true));
   expect(ship.bullets).toHaveLength(0);
 });
+
+it.each(COLORS)('counts every bullet that the %s ship fires', (color) => {
+  const ship = createShip(color, false);
+  const enemy = createShip('navy', true);
+  const seen = new Set<unknown>();
+  const commands = ['attack', 'drone', 'heavyCannon', 'burst'] as const;
+  for (let tick = 0; tick < 1000; tick += 1) {
+    // One weapon at a time, because the burst keeps the drones of the olive ship busy.
+    const command = commands[Math.floor(tick / 250)];
+    if (command) ship.execute(command, enemy);
+    for (const bullet of ship.bullets) seen.add(bullet);
+    ship.moveWeapons(enemy);
+    for (const bullet of ship.bullets) seen.add(bullet);
+  }
+  expect(seen.size).toBeGreaterThan(0);
+  expect(ship.shotCount).toBe(seen.size);
+});

@@ -2,6 +2,7 @@ import { Barrier } from '../game/barrier.ts';
 import { BezierBullet, type Bullet } from '../game/bullet.ts';
 import type { Outcome } from '../game/duel.ts';
 import { FIELD_HEIGHT, FIELD_WIDTH } from '../game/field.ts';
+import type { Rating } from '../game/rating.ts';
 import { SHIP_HEIGHT, SHIP_WIDTH, type Ship, type ShipColor } from '../game/ship.ts';
 
 type Style = Partial<CSSStyleDeclaration>;
@@ -291,6 +292,32 @@ export function createOutcome(outcome: Outcome): HTMLElement {
   return outcome === 'win'
     ? createMessage('You win.', '#9999ff')
     : createMessage('You lose.', '#ff9999');
+}
+
+const percentage = (share: number): string => `${Math.round(share * 100)}%`;
+
+/** Placed above the title of the field, because the outcome and the button fill the space below. */
+export function createRating({ rank, score, accuracy, evasion, shots }: Rating): HTMLElement {
+  return createDiv(
+    {
+      ...CENTERED,
+      zIndex: '101',
+      top: '160px',
+      textAlign: 'center',
+      fontWeight: '800',
+      color: '#ffffff',
+    },
+    createDiv({ fontSize: '36px' }, `Rank ${rank}`),
+    createDiv({ marginTop: '4px', fontSize: '20px' }, `Score ${score}`),
+    createDiv(
+      { marginTop: '4px', fontSize: '16px' },
+      `Accuracy ${percentage(accuracy)} / Evasion ${percentage(evasion)}`,
+    ),
+    createDiv(
+      { marginTop: '4px', fontSize: '16px' },
+      `Shots ${shots.ship} / Enemy shots ${shots.enemy}`,
+    ),
+  );
 }
 
 /** Placed right below the outcome. */

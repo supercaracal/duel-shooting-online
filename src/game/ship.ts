@@ -65,6 +65,8 @@ export abstract class Ship implements Target {
   /** Ticks until the ship can fire again. */
   reload = 0;
   bullets: Bullet[] = [];
+  /** Bullets fired since the start of the duel. */
+  shotCount = 0;
   #direction: -1 | 0 | 1 = 0;
   readonly #listener: ShipEventListener;
 
@@ -121,6 +123,11 @@ export abstract class Ship implements Target {
   }
 
   protected abstract act(command: Command, target: Ship): void;
+
+  protected fire(bullet: Bullet): void {
+    this.bullets.push(bullet);
+    this.shotCount += 1;
+  }
 
   /** Turns the pilot's left or right into a direction on the field. */
   protected directionOf(isRight: boolean): -1 | 1 {
@@ -203,7 +210,7 @@ export class WhiteShip extends Ship {
   }
 
   #shoot(top: number, left: number, speed?: number): void {
-    this.bullets.push(new LinearBullet(top, left, this.isEnemy, speed));
+    this.fire(new LinearBullet(top, left, this.isEnemy, speed));
   }
 }
 
@@ -273,7 +280,7 @@ export class RedShip extends Ship {
     switch (command) {
       case 'attack':
         if (this.barrier.isActive) return;
-        this.bullets.push(new LinearBullet(this.muzzleTop, this.muzzleLeft, this.isEnemy));
+        this.fire(new LinearBullet(this.muzzleTop, this.muzzleLeft, this.isEnemy));
         this.emit({ type: 'attack' });
         break;
       case 'drone':
@@ -302,7 +309,7 @@ export class RedShip extends Ship {
       return;
     }
     for (const { muzzle } of this.drones) {
-      this.bullets.push(new LinearBullet(muzzle.top, muzzle.left, this.isEnemy));
+      this.fire(new LinearBullet(muzzle.top, muzzle.left, this.isEnemy));
     }
     this.droneAmmo -= 1;
     if (this.droneAmmo === 0) this.droneCooldown = RedShip.DRONE_COOLDOWN;
@@ -352,7 +359,7 @@ export class NavyShip extends Ship {
   #shoot(targetLeft: number): void {
     const start = { top: this.muzzleTop, left: this.muzzleLeft };
     const end = { top: this.isEnemy ? FIELD_HEIGHT - 90 : SHIP_HEIGHT, left: targetLeft };
-    this.bullets.push(new BezierBullet(start, end, this.isEnemy));
+    this.fire(new BezierBullet(start, end, this.isEnemy));
   }
 }
 
@@ -400,7 +407,7 @@ export class OliveShip extends Ship {
     if (this.isGuarding && this.barrier.isBroken) this.#stopGuarding();
     for (const drone of this.drones) {
       if (!drone.move(this, target)) continue;
-      this.bullets.push(new AimedBullet(drone, target.left, this.isEnemy));
+      this.fire(new AimedBullet(drone, target.left, this.isEnemy));
     }
     if (!this.drones.every(({ isOnStation }) => isOnStation)) return;
     if (this.isBursting) {
@@ -425,7 +432,7 @@ export class OliveShip extends Ship {
     switch (command) {
       case 'attack':
         if (this.barrier.isActive || this.isBursting) return;
-        this.bullets.push(new LinearBullet(this.muzzleTop, this.muzzleLeft, this.isEnemy));
+        this.fire(new LinearBullet(this.muzzleTop, this.muzzleLeft, this.isEnemy));
         this.emit({ type: 'attack' });
         break;
       case 'drone':
@@ -485,7 +492,7 @@ export class OliveShip extends Ship {
     this.emit({ type: 'burst' });
     const muzzle = { top: this.muzzleTop, left: this.muzzleLeft };
     for (const { top, left } of [muzzle, ...this.drones]) {
-      this.bullets.push(new LinearBullet(top, left, this.isEnemy, OliveShip.BURST_SPEED));
+      this.fire(new LinearBullet(top, left, this.isEnemy, OliveShip.BURST_SPEED));
     }
     this.burstRows -= 1;
     this.burstWait = OliveShip.BURST_INTERVAL - 1;
