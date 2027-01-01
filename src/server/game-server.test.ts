@@ -12,12 +12,14 @@ let server: GameServer;
 let url: string;
 let clients: Client[] = [];
 
-beforeEach(async () => {
+const start = async (maxConnections?: number) => {
   const httpServer = createServer();
-  server = startGameServer(httpServer, new Set(['https://a.example']));
+  server = startGameServer(httpServer, new Set(['https://a.example']), maxConnections);
   await new Promise<void>((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
   url = `http://127.0.0.1:${(httpServer.address() as AddressInfo).port}`;
-});
+};
+
+beforeEach(() => start());
 
 afterEach(async () => {
   for (const client of clients) client.disconnect();
@@ -89,6 +91,21 @@ it.each([
   client.on('connect', () => events.push('connect'));
   client.on('connect_error', () => events.push('connect_error'));
   await expect.poll(() => events).toEqual([expected]);
+});
+
+it('turns players away while it is full', async () => {
+  await server.close();
+  await start(2);
+  const [a] = [await connect(), await connect()];
+  const refused = open({ ship: 'white' });
+  const onError = vi.fn();
+  refused.on('connect_error', onError);
+  await expect.poll(() => onError.mock.calls.length).toBe(1);
+  expect(a.all('duelists')).toEqual([1, 2]);
+
+  a.client.disconnect();
+  await expect.poll(() => server.engine.clientsCount).toBe(1);
+  await connect();
 });
 
 it('lets two players use the same ship', async () => {

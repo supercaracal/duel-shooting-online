@@ -14,6 +14,8 @@ export type GameServer = Server<ClientToServerEvents, ServerToClientEvents>;
 
 /** Far larger than any valid message. */
 const MAX_MESSAGE_BYTES = 10_000;
+/** Keeps the server from being overloaded. */
+const MAX_CONNECTIONS = 100;
 /** Chat goes to everyone, so no single player may flood it. */
 const CHAT_INTERVAL_MSEC = 500;
 
@@ -21,13 +23,17 @@ const CHAT_INTERVAL_MSEC = 500;
 export function startGameServer(
   httpServer: HttpServer,
   allowedOrigins: ReadonlySet<string>,
+  maxConnections = MAX_CONNECTIONS,
 ): GameServer {
   const io: GameServer = new Server(httpServer, {
     maxHttpBufferSize: MAX_MESSAGE_BYTES,
     // Browsers always tell the origin of a WebSocket, but not that of every other request.
     transports: ['websocket'],
     // CORS does not apply to WebSocket, so the server itself has to turn other websites away.
-    allowRequest: (req, callback) => callback(null, isFromAllowedOrigin(req, allowedOrigins)),
+    allowRequest: (req, callback) => {
+      const hasRoom = io.engine.clientsCount < maxConnections;
+      callback(null, hasRoom && isFromAllowedOrigin(req, allowedOrigins));
+    },
   });
   const matchmaker = new Matchmaker();
   const announceDuelists = () => io.emit('duelists', io.of('/').sockets.size);
