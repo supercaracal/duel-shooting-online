@@ -52,9 +52,8 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
-  # After the game server, so that a new page never meets an old server.
   deploy-pages:
-    needs: [check, deploy-server]
+    needs: check
     if: github.repository == 'supercaracal/duel-shooting-online' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 10

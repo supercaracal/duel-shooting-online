@@ -15,7 +15,7 @@ The README has the settings, the limits and the steps of the deployment. This pa
 - The page is on GitHub Pages, and the game server on Cloudflare Workers with a Durable Object. Cloudflare was chosen as a large company that is likely to stay.
 - The server must be able to move to another platform at any time. `src/server/game-server.ts` uses nothing that only one platform has. Each platform has a thin layer: `cloudflare.ts` and `node-connections.ts`. `src/server/platforms.test.ts` runs the same tests against both.
 - The alternative is Render, which can run the Node.js layer as it is. Its free plan sleeps after 15 minutes and takes about a minute to wake up, so the menu would need a message for that.
-- CI deploys the server and then the page, so that their versions match. Players with an old page may be disconnected.
+- CI deploys the server and the page in parallel, so that a problem with the server does not hold back the page. Everything but the online mode works without the server. While their versions differ, online players may be disconnected. If only one of the two jobs fails, run it again.
 
 ## Left out on purpose
 

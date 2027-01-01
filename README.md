@@ -193,7 +193,7 @@ The duel itself runs in the browsers, so the server cannot find every way to che
 
 ## Deployment
 
-Every push to `master` deploys the game server to Cloudflare Workers, and then the page to GitHub Pages. Duels in progress end when the game server is replaced.
+Every push to `master` deploys the game server to Cloudflare Workers and the page to GitHub Pages, in parallel. Duels in progress end when the game server is replaced.
 
 | Setting                 | Environment    | Kind     | Value                                                       |
 | ----------------------- | -------------- | -------- | ----------------------------------------------------------- |
