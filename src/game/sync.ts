@@ -125,11 +125,16 @@ export function applyState(enemy: Ship, { command, state }: ShipAction): void {
   } else if (enemy instanceof OliveShip && state.olive) {
     const { barrier, drones, isGuarding, burstCooldown, burstRows, burstWait } = state.olive;
     Object.assign(enemy.barrier, barrier);
-    Object.assign(enemy, { isGuarding, burstCooldown, burstRows, burstWait });
+    Object.assign(enemy, { isGuarding, burstCooldown });
+    // The copy may be ahead of the sender, and a forged state must not rewind the burst.
+    const isRewound = OliveShip.burstTicksLeft(state.olive) > OliveShip.burstTicksLeft(enemy);
+    if (!isRewound) Object.assign(enemy, { burstRows, burstWait });
     const carrier = { left: FIELD_WIDTH - SHIP_WIDTH - state.left };
     for (const [index, drone] of drones.entries()) {
       enemy.drones[index]?.restore(rotateLivingDrone(drone), carrier);
     }
+    // Nothing else would call back the drones once the copy has fired its last row.
+    if (isRewound && !enemy.isBursting) for (const drone of enemy.drones) drone.recall();
   }
 }
 

@@ -7,6 +7,8 @@ import { LivingDrone } from './living-drone.ts';
 
 export const SHIP_WIDTH = 90;
 export const SHIP_HEIGHT = 60;
+/** Size of the objects that ships release and shoot from their muzzle. */
+export const MUZZLE_SIZE = 30;
 
 export const isWithinField = (shipLeft: number): boolean =>
   shipLeft >= 0 && shipLeft <= FIELD_WIDTH - SHIP_WIDTH;
@@ -140,7 +142,7 @@ export abstract class Ship implements Target {
 
   /** Top of a 30px object placed right in front of the ship. */
   protected get muzzleTop(): number {
-    return this.isEnemy ? SHIP_HEIGHT : this.top - 30;
+    return this.isEnemy ? SHIP_HEIGHT : this.top - MUZZLE_SIZE;
   }
 
   protected get muzzleLeft(): number {
@@ -393,6 +395,17 @@ export class OliveShip extends Ship {
   /** Whether an attack can start. Drones that are out of ammo have to come back first. */
   get canLaunchDrones(): boolean {
     return this.drones.every(({ ammo, isAttacking }) => ammo > 0 && !isAttacking);
+  }
+
+  /** Ticks of firing that are left of a burst. It does not count down while the drones line up. */
+  static burstTicksLeft({
+    burstRows,
+    burstWait,
+  }: {
+    burstRows: number;
+    burstWait: number;
+  }): number {
+    return burstRows === 0 ? 0 : (burstRows - 1) * OliveShip.BURST_INTERVAL + burstWait + 1;
   }
 
   /** Also true while the drones are still lining up for it. */

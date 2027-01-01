@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { type AddressInfo, connect as connectTcp } from 'node:net';
+import { type AddressInfo, type Socket, connect as connectTcp } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createTestHarness } from 'wrangler';
 import { WebSocket } from 'ws';
@@ -108,10 +108,14 @@ describe.each([
     await expect.poll(() => events).toEqual(['Unexpected server response: 403', 'close']);
   });
 
-  it('closes only the connection that sends too much', async () => {
+  it.each([
+    ['text', 'a'.repeat(MAX_MESSAGE_BYTES + 1)],
+    ['text of multibyte characters', 'あ'.repeat(MAX_MESSAGE_BYTES / 2)],
+    ['binary', Buffer.alloc(MAX_MESSAGE_BYTES + 1)],
+  ])('closes only the connection that sends too much %s', async (_, data) => {
     const [a, b] = [connect(), connect()];
     await expect.poll(() => b.types).toContain('ready');
-    a.webSocket.send('a'.repeat(MAX_MESSAGE_BYTES + 1));
+    a.webSocket.send(data);
     await expect.poll(() => a.events).toEqual(['close']);
     await expect.poll(() => b.types).toContain('win');
     expect(b.events).toEqual([]);
@@ -142,6 +146,38 @@ describe.each([
   });
 });
 
+/**
+ * A WebSocket over a plain TCP socket that never answers the closing, unlike a real client.
+ * Sends the given number of messages and resolves once the server closes.
+ */
+function floodAndStay(address: string, messages: number): Promise<Socket> {
+  const tcp = connectTcp(port, '127.0.0.1');
+  tcp.on('error', () => undefined);
+  let received = Buffer.alloc(0);
+  let hasSent = false;
+  tcp.write(
+    'GET /online-duel?ship=white HTTP/1.1\r\nHost: a\r\nConnection: Upgrade\r\n' +
+      'Upgrade: websocket\r\nSec-WebSocket-Version: 13\r\n' +
+      `Sec-WebSocket-Key: ${Buffer.alloc(16).toString('base64')}\r\n` +
+      `Origin: ${ALLOWED_ORIGIN}\r\nCF-Connecting-IP: ${address}\r\n\r\n`,
+  );
+  return new Promise((resolve) => {
+    tcp.on('data', (chunk: Buffer) => {
+      received = Buffer.concat([received, chunk]);
+      const end = received.indexOf('\r\n\r\n');
+      if (end < 0) return;
+      if (!hasSent) {
+        // A final text frame of one byte, masked with zeros, which leaves the byte as it is.
+        const frame = Buffer.from([0x81, 0x81, 0, 0, 0, 0, 0x78]);
+        tcp.write(Buffer.concat(Array<Buffer>(messages).fill(frame)));
+        hasSent = true;
+      }
+      // The start of a close frame. The messages of this server are ASCII, without this byte.
+      if (received.subarray(end + 4).includes(0x88)) resolve(tcp);
+    });
+  });
+}
+
 it('limits the connections per IP address on Cloudflare', async () => {
   ({ port, stop } = await startCloudflare());
   try {
@@ -160,6 +196,19 @@ it('limits the connections per IP address on Cloudflare', async () => {
     for (let i = 0; i < 10; i += 1) expect(await join('192.0.2.1')).toBe('open');
     expect(await join('192.0.2.1')).toBe('Unexpected server response: 429');
     expect(await join('192.0.2.2')).toBe('open');
+
+    const stayers: Socket[] = [];
+    for (let i = 0; i < 10; i += 1) stayers.push(await floodAndStay('192.0.2.3', 400));
+    expect(await join('192.0.2.3')).toBe('Unexpected server response: 429');
+    for (const tcp of stayers) tcp.destroy();
+    await expect.poll(() => join('192.0.2.3')).toBe('open');
+
+    // A client that answers the closing frees its place.
+    for (let i = 0; i < 10; i += 1) {
+      expect(await join('192.0.2.4')).toBe('open');
+      webSockets.at(-1)?.send('x'.repeat(MAX_MESSAGE_BYTES + 1));
+    }
+    await expect.poll(() => join('192.0.2.4')).toBe('open');
   } finally {
     for (const webSocket of webSockets) webSocket.terminate();
     webSockets = [];

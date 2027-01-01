@@ -18,7 +18,7 @@ afterEach(() => {
 function join(ship: ShipColor = 'white', address?: string) {
   const received: ServerMessage[] = [];
   const close = vi.fn();
-  const { receive, leave } = server.join(
+  const { receive, leave, expel } = server.join(
     { send: (data) => received.push(JSON.parse(data) as ServerMessage), close },
     ship,
     address,
@@ -26,6 +26,7 @@ function join(ship: ShipColor = 'white', address?: string) {
   return {
     close,
     leave,
+    expel,
     receive,
     send: (message: unknown) => receive(JSON.stringify(message)),
     all: (type: ServerMessage['type']) => received.filter((message) => message.type === type),
@@ -218,4 +219,37 @@ it('gives a player who waited long the full time for the duel', () => {
   join('navy');
   stay(10);
   expect(a.close).not.toHaveBeenCalled();
+});
+
+it('keeps the place of an expelled connection until it is gone', () => {
+  const [a, b] = [join(), join()];
+  join();
+  a.expel(1009);
+  a.expel(1009);
+  expect(a.close).toHaveBeenCalledExactlyOnceWith(1009);
+  expect(b.all('win')).toHaveLength(1);
+  expect(b.all('duelists').at(-1)).toEqual({ type: 'duelists', count: 2 });
+  a.send(chat('ignored'));
+  expect(b.all('chat')).toEqual([]);
+  const request = { url: '/online-duel?ship=red', origin: 'https://a.example' };
+  expect(server.admit(request)).toBe(503);
+  a.leave();
+  a.leave();
+  expect(server.admit(request)).toBe('red');
+  expect(b.all('win')).toHaveLength(1);
+});
+
+it('counts expelled connections towards the limit per network', () => {
+  server = new GameServer(new Set(['https://a.example']));
+  const request = {
+    url: '/online-duel?ship=red',
+    origin: 'https://a.example',
+    address: '192.0.2.1',
+  };
+  const players = Array.from({ length: 10 }, () => join('red', request.address));
+  for (const { expel } of players) expel();
+  expect(server.admit(request)).toBe(429);
+  expect(vi.getTimerCount()).toBe(0);
+  players[0]?.leave();
+  expect(server.admit(request)).toBe('red');
 });

@@ -5,8 +5,10 @@ import { CircleDrone } from '../game/drone.ts';
 import { LIVING_DRONE_PHASES, LivingDrone, type LivingDroneState } from '../game/living-drone.ts';
 import {
   COLORS,
+  MUZZLE_SIZE,
   OliveShip,
   RedShip,
+  SHIP_HEIGHT,
   SHIP_WIDTH,
   Ship,
   type ShipColor,
@@ -36,8 +38,16 @@ type UncheckedClientMessage =
 /** Longer than the fire interval of any ship. */
 const MAX_RELOAD = 60;
 
+/** The lowest a circle drone gets: where the ship at the bottom releases it. */
+const DRONE_MAX_TOP = FIELD_HEIGHT - SHIP_HEIGHT - MUZZLE_SIZE;
+const DRONE_MIN_TOP = DRONE_MAX_TOP - CircleDrone.RADIUS * 2;
+/** For rounding errors of floating point numbers. */
+const EPSILON = 1e-6;
+
 /** How far a living drone can stick out of the field next to a ship at the edge. */
-const LIVING_DRONE_MARGIN = 100;
+const LIVING_DRONE_MARGIN = 150;
+/** A living drone stays around the middle of the field or below, and never gets this far up. */
+const LIVING_DRONE_MIN_TOP = FIELD_HEIGHT / 4;
 /** Faster than a living drone ever gets. */
 const LIVING_DRONE_MAX_SPEED = 50;
 
@@ -92,11 +102,12 @@ const isCommand = (value: unknown): value is Command =>
 function parseDrone(data: unknown): DroneState | null {
   if (!isObject(data)) return null;
   const { top, left, centerLeft, theta } = data;
-  const reach = CircleDrone.RADIUS;
+  // Anywhere else, it would shoot from where it cannot be.
+  const reach = CircleDrone.RADIUS + EPSILON;
   if (
-    !isBetween(top, 0, FIELD_HEIGHT) ||
-    !isBetween(left, -reach, FIELD_WIDTH + reach) ||
+    !isBetween(top, DRONE_MIN_TOP - EPSILON, DRONE_MAX_TOP + EPSILON) ||
     !isBetween(centerLeft, 0, FIELD_WIDTH) ||
+    !isBetween(left, centerLeft - reach, centerLeft + reach) ||
     !isBetween(theta, 0, 360)
   ) {
     return null;
@@ -139,9 +150,13 @@ function parseLivingDrone(data: unknown): LivingDroneState | null {
   const { ammo, age, launchDelay, shotDelay, hasArrived, isOnStation } = data;
   const margin = LIVING_DRONE_MARGIN;
   const maxSpeed = LIVING_DRONE_MAX_SPEED;
+  // A drone that has never left the ship is still where it was created.
+  const isUnused = phase === 'stored' && top === 0 && left === 0;
   if (
     !isPhase(phase) ||
-    !isBetween(top, -margin, FIELD_HEIGHT + margin) ||
+    !(isUnused || isBetween(top, LIVING_DRONE_MIN_TOP, FIELD_HEIGHT + margin)) ||
+    // A stored drone never takes a place around the ship, where it would shoot in a burst.
+    (phase === 'stored' && isOnStation !== false) ||
     !isBetween(left, -margin, FIELD_WIDTH + margin) ||
     !isBetween(angle, -Math.PI, Math.PI) ||
     !isBetween(speedX, -maxSpeed, maxSpeed) ||
@@ -149,7 +164,7 @@ function parseLivingDrone(data: unknown): LivingDroneState | null {
     !isCount(ammo, LivingDrone.MAX_AMMO) ||
     !isCount(age, Number.MAX_SAFE_INTEGER) ||
     !isCount(launchDelay, LivingDrone.MAX_LAUNCH_DELAY) ||
-    !(shotDelay === null || isCount(shotDelay, LivingDrone.MAX_SHOT_DELAY)) ||
+    !(shotDelay === null || (isCount(shotDelay, LivingDrone.MAX_SHOT_DELAY) && shotDelay > 0)) ||
     typeof hasArrived !== 'boolean' ||
     typeof isOnStation !== 'boolean'
   ) {

@@ -13,7 +13,7 @@ describe('parseAction', () => {
 
   const state = { hitPoint: 100, left: 0, reload: 0 };
   const barrier = { isActive: false, height: 20, isBroken: false };
-  const drone = { top: 100, left: 100, centerLeft: 100, theta: 0 };
+  const drone = { top: 300, left: 100, centerLeft: 100, theta: 0 };
   it.each([
     ['nothing', undefined, 'navy'],
     ['null', null, 'navy'],
@@ -48,6 +48,9 @@ describe('parseAction', () => {
     ['a fraction of drone ammo', { droneAmmo: 0.5 }],
     ['no drone cooldown', { droneCooldown: undefined }],
     ['too long a drone cooldown', { droneCooldown: 126 }],
+    ['a drone in front of the opponent', { drones: [{ ...drone, top: 130 }] }],
+    ['a drone below where it is released', { drones: [{ ...drone, top: 391 }] }],
+    ['a drone away from its circle', { drones: [{ ...drone, left: 171 }] }],
   ])('rejects %s of the red ship', (_, change) => {
     expect(parseRed(change)).toBeNull();
   });
@@ -71,6 +74,10 @@ describe('parseAction', () => {
     ['a drone without a speed', withDrone({ speedX: null })],
     ['too much ammo', withDrone({ ammo: 6 })],
     ['no shot delay', withDrone({ shotDelay: undefined })],
+    ['a shot delay that has run out', withDrone({ shotDelay: 0 })],
+    ['a drone near the opponent', withDrone({ phase: 'bursting', top: 100, left: 100 })],
+    ['a drone that has left the ship but is nowhere', withDrone({ phase: 'attacking' })],
+    ['a stored drone on station', withDrone({ isOnStation: true })],
     ['HTML', withDrone({ angle: '<b>0</b>' })],
   ])('rejects %s from the olive ship', (_, changed) => {
     const action = (value: unknown) => ({ command: 'wait', state: { ...state, olive: value } });

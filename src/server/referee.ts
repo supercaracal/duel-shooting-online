@@ -1,6 +1,7 @@
 import { isDodge, isFire } from '../game/command.ts';
+import { LivingDrone } from '../game/living-drone.ts';
 import { OliveShip, RedShip, Ship, type ShipColor, WhiteShip, createShip } from '../game/ship.ts';
-import type { ShipAction } from '../game/sync.ts';
+import type { ShipAction, ShipState } from '../game/sync.ts';
 import { RateLimiter } from './rate-limiter.ts';
 
 const TICK_MSEC = 16;
@@ -14,6 +15,38 @@ function limitTo(ticks: number): RateLimiter {
   return new RateLimiter(intervalMsec, Math.ceil(MAX_DELAY_MSEC / intervalMsec));
 }
 
+/** Ticks of firing that a burst has when it starts. */
+const BURST_TICKS = OliveShip.burstTicksLeft({ burstRows: OliveShip.BURST_ROWS, burstWait: 0 });
+
+type OliveState = NonNullable<ShipState['olive']>;
+
+/** Whether the rows of a burst only run out, as there is one state per tick at most. */
+function isFairBurst(olive: OliveState, last: ShipAction | undefined): boolean {
+  const before = last?.state.olive;
+  const hasStarted = last?.command === 'burst' && before?.burstCooldown === 0;
+  const most = hasStarted ? BURST_TICKS : before ? OliveShip.burstTicksLeft(before) : 0;
+  const ticks = OliveShip.burstTicksLeft(olive);
+  if (ticks === 0 || ticks < most) return true;
+  // Before the first row, it waits until all drones are in place.
+  const isLiningUp = ticks === BURST_TICKS && olive.drones.some(({ isOnStation }) => !isOnStation);
+  return ticks === most && isLiningUp;
+}
+
+/** Whether the drones of the olive ship shoot only when told to, and are refilled only at home. */
+function isFairDrones({ drones }: OliveState, last: ShipAction | undefined): boolean {
+  const hasCommanded = last?.command === 'drone' && last.state.reload === 0;
+  return drones.every(({ shotDelay, ammo, phase, isOnStation }, index) => {
+    const before = last?.state.olive?.drones[index];
+    // A returning drone has just left its place around the ship, where it may have been refilled.
+    const isRefillable = phase === 'stored' || phase === 'returning' || isOnStation;
+    if (ammo > (before?.ammo ?? LivingDrone.MAX_AMMO) && !isRefillable) return false;
+    if (shotDelay === null) return true;
+    const delayBefore = before?.shotDelay ?? null;
+    if (delayBefore === null) return hasCommanded;
+    return shotDelay < delayBefore && ammo === before?.ammo;
+  });
+}
+
 /**
  * Finds actions of one player in a duel that the game never sends.
  * It does not see the bullets, so it cannot tell whether a ship should have been hit.
@@ -24,15 +57,27 @@ export class Referee {
   readonly #dodges = limitTo(RedShip.DODGE_INTERVAL);
   readonly #heavyCannons = limitTo(WhiteShip.HEAVY_CANNON_COOLDOWN);
   readonly #bursts = limitTo(OliveShip.BURST_COOLDOWN);
+  readonly #droneRefills = limitTo(RedShip.DRONE_COOLDOWN);
+  #lastAction: ShipAction | undefined;
 
   constructor(color: ShipColor) {
     this.#shots = limitTo(createShip(color, false).fireInterval);
   }
 
-  isFair({ command, state }: ShipAction): boolean {
+  isFair(action: ShipAction): boolean {
+    const { command, state } = action;
+    const last = this.#lastAction;
+    this.#lastAction = action;
+
     // Nothing repairs a ship.
     if (state.hitPoint > this.#hitPoint) return false;
     this.#hitPoint = state.hitPoint;
+
+    // The opponent's copy of the ship shoots with what the state says, so that is checked too.
+    if (state.red && !this.#isFairAmmo(state.red, last)) return false;
+    if (state.olive && !(isFairBurst(state.olive, last) && isFairDrones(state.olive, last))) {
+      return false;
+    }
 
     // Commands that are given too early have no effect, so they do not count.
     if (isFire(command)) {
@@ -45,5 +90,18 @@ export class Referee {
     }
     if (command === 'burst') return state.olive?.burstCooldown !== 0 || this.#bursts.use();
     return true;
+  }
+
+  /** The red ship's drones lose ammo with every attack and are refilled only once it is used up. */
+  #isFairAmmo({ droneAmmo }: NonNullable<ShipState['red']>, last: ShipAction | undefined): boolean {
+    const before = last?.state.red;
+    if (!before) return true;
+    const hasAttacked =
+      last.command === 'drone' &&
+      last.state.reload === 0 &&
+      before.droneAmmo > 0 &&
+      before.drones.length === RedShip.MAX_DRONES;
+    const most = before.droneAmmo - (hasAttacked ? 1 : 0);
+    return droneAmmo <= most || (most === 0 && this.#droneRefills.use());
   }
 }
