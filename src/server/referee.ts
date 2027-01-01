@@ -16,20 +16,16 @@ function limitTo(ticks: number): RateLimiter {
 }
 
 /** Ticks of firing that a burst has when it starts. */
-const BURST_TICKS = (OliveShip.BURST_ROWS - 1) * OliveShip.BURST_INTERVAL + 1;
+const BURST_TICKS = OliveShip.burstTicksLeft({ burstRows: OliveShip.BURST_ROWS, burstWait: 0 });
 
 type OliveState = NonNullable<ShipState['olive']>;
-
-function burstTicksLeft({ burstRows, burstWait }: OliveState): number {
-  return burstRows === 0 ? 0 : (burstRows - 1) * OliveShip.BURST_INTERVAL + burstWait + 1;
-}
 
 /** Whether the rows of a burst only run out, as there is one state per tick at most. */
 function isFairBurst(olive: OliveState, last: ShipAction | undefined): boolean {
   const before = last?.state.olive;
   const hasStarted = last?.command === 'burst' && before?.burstCooldown === 0;
-  const most = hasStarted ? BURST_TICKS : before ? burstTicksLeft(before) : 0;
-  const ticks = burstTicksLeft(olive);
+  const most = hasStarted ? BURST_TICKS : before ? OliveShip.burstTicksLeft(before) : 0;
+  const ticks = OliveShip.burstTicksLeft(olive);
   if (ticks === 0 || ticks < most) return true;
   // Before the first row, it waits until all drones are in place.
   const isLiningUp = ticks === BURST_TICKS && olive.drones.some(({ isOnStation }) => !isOnStation);

@@ -397,6 +397,17 @@ export class OliveShip extends Ship {
     return this.drones.every(({ ammo, isAttacking }) => ammo > 0 && !isAttacking);
   }
 
+  /** Ticks of firing that are left of a burst. It does not count down while the drones line up. */
+  static burstTicksLeft({
+    burstRows,
+    burstWait,
+  }: {
+    burstRows: number;
+    burstWait: number;
+  }): number {
+    return burstRows === 0 ? 0 : (burstRows - 1) * OliveShip.BURST_INTERVAL + burstWait + 1;
+  }
+
   /** Also true while the drones are still lining up for it. */
   get isBursting(): boolean {
     return this.burstRows > 0;

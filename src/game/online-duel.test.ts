@@ -3,6 +3,7 @@ import { parseAction } from '../shared/messages.ts';
 import { LinearBullet } from './bullet.ts';
 import { type Command, COMMANDS } from './command.ts';
 import { FIELD_HEIGHT, FIELD_WIDTH } from './field.ts';
+import { LivingDrone } from './living-drone.ts';
 import { OnlineDuel } from './online-duel.ts';
 import { OliveShip, RedShip, SHIP_WIDTH, type ShipColor, createShip } from './ship.ts';
 import { type ShipAction, captureState } from './sync.ts';
@@ -230,12 +231,14 @@ describe('OnlineDuel', () => {
   it('corrects everything about the olive ship with a single command', () => {
     const own = new OliveShip(false);
     const target = createShip('navy', true);
+    const { duel, ship, enemy } = createSide('navy', 'olive', () => null);
+    // The copy learns of a burst only from its command.
+    duel.receive({ command: 'burst', state: captureState(own) });
     own.execute('burst', target);
     for (let i = 0; i < 40; i += 1) own.moveWeapons(target);
     own.barrier.strength = 12;
     expect(own.isBursting).toBe(true);
 
-    const { duel, ship, enemy } = createSide('navy', 'olive', () => null);
     duel.receive({ command: 'wait', state: captureState(own) });
     own.bullets = [];
     for (let i = 0; i < 100; i += 1) {
@@ -244,6 +247,78 @@ describe('OnlineDuel', () => {
       expectSameOlive(own, enemy as OliveShip);
     }
     expect(own.isBursting).toBe(false);
+  });
+
+  const ROW_SHOTS = LivingDrone.COUNT + 1;
+  const BURST_SHOTS = OliveShip.BURST_ROWS * ROW_SHOTS;
+
+  /** The actions of a burst: the command, and the last state before the first row. */
+  function startBurst() {
+    const own = new OliveShip(false);
+    const target = createShip('navy', true);
+    const start: ShipAction = { command: 'burst', state: captureState(own) };
+    own.execute('burst', target);
+    let linedUp = captureState(own);
+    for (;;) {
+      own.moveWeapons(target);
+      if (own.burstRows < OliveShip.BURST_ROWS) break;
+      linedUp = captureState(own);
+    }
+    const held: ShipAction = { command: 'wait', state: linedUp };
+    return { own, target, start, held };
+  }
+
+  it('fires a burst only once, however long the opponent claims that it is about to start', () => {
+    const { start, held } = startBurst();
+    const { duel, enemy } = createSide('navy', 'olive', () => null);
+    duel.receive(start);
+    for (let i = 0; i < 300; i += 1) {
+      duel.receive(held);
+      duel.tick();
+    }
+    expect(enemy.shotCount).toBe(BURST_SHOTS);
+  });
+
+  it('calls back the drones when a late state still shows the burst that is over', () => {
+    const { start, held } = startBurst();
+    const { duel, enemy } = createSide('navy', 'olive', () => null);
+    const olive = enemy as OliveShip;
+    duel.receive(start);
+    for (let i = 0; i < 200; i += 1) duel.tick();
+    duel.receive(held);
+    for (let i = 0; i < 200; i += 1) duel.tick();
+    expect(olive.shotCount).toBe(BURST_SHOTS);
+    expect(olive.drones.every(({ isStored }) => isStored)).toBe(true);
+  });
+
+  it('follows an opponent who has fired more of the burst', () => {
+    const { own, target, start } = startBurst();
+    const { duel, enemy } = createSide('navy', 'olive', () => null);
+    const olive = enemy as OliveShip;
+    duel.receive(start);
+    for (let i = 0; i < 10; i += 1) own.moveWeapons(target);
+    duel.receive({ command: 'wait', state: captureState(own) });
+    expect([olive.burstRows, olive.burstWait]).toEqual([own.burstRows, own.burstWait]);
+    for (let i = 0; i < 100; i += 1) own.moveWeapons(target);
+    duel.receive({ command: 'wait', state: captureState(own) });
+    expect(olive.burstRows).toBe(0);
+  });
+
+  it('shows every row of a burst while the opponent keeps giving commands', () => {
+    let tick = 0;
+    const a = createSide('olive', 'navy', () => {
+      if (tick === 0) return 'burst';
+      return (['stepLeft', 'stepRight', 'wait'] as const)[tick % 3] ?? null;
+    });
+    const b = createSide('navy', 'olive', () => null);
+    for (; tick < 200; tick += 1) {
+      a.duel.tick();
+      b.duel.tick();
+      for (const action of a.sent.splice(0)) b.duel.receive(action);
+      expectSameOlive(a.ship as OliveShip, b.enemy as OliveShip);
+    }
+    expect(b.enemy.shotCount).toBe(BURST_SHOTS);
+    expect((b.enemy as OliveShip).burstRows).toBe(0);
   });
 
   it('never sends a state of the olive ship that the server rejects', () => {
