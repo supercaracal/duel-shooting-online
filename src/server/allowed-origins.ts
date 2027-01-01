@@ -1,4 +1,3 @@
-import type { IncomingMessage } from 'node:http';
 import { parseOrigin } from '../shared/origin.ts';
 
 /** Parses a list separated by commas. */
@@ -17,7 +16,7 @@ export function parseAllowedOrigins(value = ''): ReadonlySet<string> {
  * Browsers do not let pages change the header, but other programs can send anything.
  */
 export function isFromAllowedOrigin(
-  { headers: { origin, host } }: IncomingMessage,
+  { origin, host }: { origin?: string; host?: string },
   allowedOrigins: ReadonlySet<string>,
 ): boolean {
   if (!origin || !URL.canParse(origin)) return false;

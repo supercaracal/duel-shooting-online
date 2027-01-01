@@ -1,4 +1,4 @@
-import { ONLINE_STATUS_PATH } from '../shared/online-status.ts';
+import { ONLINE_STATUS_PATH } from '../shared/paths.ts';
 import { SERVER_URL } from './server-url.ts';
 
 /** Asks the game server whether it is there and accepts this page. */

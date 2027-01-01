@@ -1,7 +1,8 @@
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { parseAllowedOrigins } from './allowed-origins.ts';
-import { startGameServer } from './game-server.ts';
+import { GameServer } from './game-server.ts';
+import { acceptPlayers } from './node-connections.ts';
 import { withOnlineStatus } from './online-status.ts';
 import { serveFiles } from './static-files.ts';
 
@@ -15,5 +16,5 @@ const httpServer = createServer(
     allowedOrigins,
   ),
 );
-startGameServer(httpServer, allowedOrigins);
+acceptPlayers(httpServer, new GameServer(allowedOrigins));
 httpServer.listen(port, () => console.log(`Listening on http://localhost:${port}/`));
