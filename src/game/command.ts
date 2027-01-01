@@ -39,11 +39,6 @@ export function isFire(command: Command): command is FireCommand {
   return command.startsWith('attack') || command === 'drone';
 }
 
-/** Commands that undo themselves when given twice, so holding a key must not repeat them. */
-export function isToggle(command: Command): command is 'barrier' {
-  return command === 'barrier';
-}
-
 /** Commands that share the dodge interval of the red ship. */
 export function isDodge(command: Command): command is 'dodge' | DodgeCommand {
   return command.startsWith('dodge');

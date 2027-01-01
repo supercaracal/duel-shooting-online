@@ -79,8 +79,10 @@ describe('PlayerInput', () => {
   it.each([
     ['red', 'ArrowUp', 'barrier'],
     ['olive', 'ArrowUp', 'barrier'],
+    ['white', 'ArrowLeft', 'stepLeft'],
+    ['white', 'd', 'heavyCannon'],
   ] as const)(
-    'does not switch the barrier of %s on and off while the key is held',
+    'does not repeat a command of %s that is neither a shot nor a dodge while %s is held',
     (color, key, command) => {
       input = createInput(createShip(color, false));
       press({ key });

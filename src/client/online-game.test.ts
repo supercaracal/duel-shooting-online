@@ -81,6 +81,15 @@ it('tells the player while the server cannot be reached', () => {
   expect(field.textContent).toContain('Waiting for an opponent.');
 });
 
+it('stops waiting when nobody comes', () => {
+  join();
+  listener.onMessage({ type: 'idle' });
+  expect(connection.aborted).toBe(true);
+  expect(field.textContent).toContain('No opponent came.');
+  vi.advanceTimersByTime(1000);
+  expect(document.activeElement?.textContent).toBe('Play again');
+});
+
 it('disconnects when the player quits during a duel', () => {
   join();
   startDuel();

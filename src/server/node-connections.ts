@@ -8,6 +8,7 @@ export function acceptPlayers(httpServer: Server, gameServer: GameServer): void 
 
   httpServer.on('upgrade', (req, socket, head) => {
     const { origin, host } = req.headers;
+    // Without the address, which would be the same for everyone behind a reverse proxy.
     const ship = gameServer.admit({ url: req.url, origin, host });
     if (typeof ship === 'number') {
       // Without a listener, a lost connection would stop the whole server.
@@ -21,7 +22,7 @@ export function acceptPlayers(httpServer: Server, gameServer: GameServer): void 
         ship,
       );
       webSocket.on('message', (data, isBinary) => {
-        if (!isBinary) session.receive(data.toString());
+        session.receive(isBinary ? '' : data.toString());
       });
       // Such as a message that is too large. The close event follows.
       webSocket.on('error', () => undefined);

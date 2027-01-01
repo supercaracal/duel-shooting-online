@@ -1,4 +1,4 @@
-import { type Command, type Pilot, isDodge, isFire, isToggle } from '../game/command.ts';
+import { type Command, type Pilot, isDodge, isFire } from '../game/command.ts';
 import { FIELD_HEIGHT, FIELD_WIDTH } from '../game/field.ts';
 import type { Ship, ShipColor } from '../game/ship.ts';
 
@@ -122,7 +122,7 @@ export class PlayerInput implements Pilot {
     const command = commandForKey(this.#ship.color, event.key);
     // An arrow key that the ship does not use must not scroll the page.
     if (!command && event.key.startsWith('Arrow')) event.preventDefault();
-    if (event.repeat && command && (isRepeatable(command) || isToggle(command))) {
+    if (event.repeat && command) {
       // Held keys are repeated here instead, if at all, at the same rate for everyone.
       event.preventDefault();
       return;
