@@ -26,6 +26,8 @@ The README has the settings, the limits and the steps of the deployment. This pa
 | Alarms of the Durable Object        | Only useful with hibernation                                                           |
 | Rate limiting binding of Cloudflare | The request already counts towards the free plan by the time it is checked             |
 
+Some cheating is accepted, because there is nothing to gain from a win. Think again about a simulation on the server before adding something that makes a win valuable, such as a ranking.
+
 The limits of the free plan can change. Check the [pricing of Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/) before changing the hosting.
 
 ## Checking changes
