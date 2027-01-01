@@ -5,10 +5,16 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # Malicious releases are often found within days. Security updates do not wait.
+    cooldown:
+      default-days: 7
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
       interval: "weekly"
+    # Malicious releases are often found within days. Security updates do not wait.
+    cooldown:
+      default-days: 7
     groups:
       deps:
         patterns:
