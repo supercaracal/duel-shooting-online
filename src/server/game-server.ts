@@ -17,15 +17,17 @@ import { Referee } from './referee.ts';
 export interface Connection {
   send(data: string): void;
   /** Does not wait for the other side, which may be gone. */
-  close(): void;
+  close(code?: number): void;
 }
 
 /** What the platform reports about a connection. */
 export interface Session {
   /** Has to get every message, even one without text as an empty string, to limit the rate. */
   receive(data: string): void;
-  /** May be called more than once. */
+  /** The connection is gone. May be called more than once. */
   leave(): void;
+  /** Throws the player out. The connection still counts until leave is called. */
+  expel(closeCode?: number): void;
 }
 
 interface Player {
@@ -66,6 +68,8 @@ export class GameServer {
   readonly #maxConnections: number;
   readonly #matchmaker = new Matchmaker();
   readonly #players = new Map<string, Player>();
+  /** Also those of expelled players, which some platforms cannot close by force. */
+  readonly #connections = new Set<Player>();
   #lastId = 0;
   /** Runs only while there are players, so that an idle server can sleep. */
   #pingTimer: ReturnType<typeof setInterval> | undefined;
@@ -90,7 +94,7 @@ export class GameServer {
     if (url?.pathname !== ONLINE_DUEL_PATH) return 404;
     // CORS does not apply to WebSocket, so the server itself has to turn other websites away.
     if (!isFromAllowedOrigin(request, this.#allowedOrigins)) return 403;
-    if (this.#players.size >= this.#maxConnections) return 503;
+    if (this.#connections.size >= this.#maxConnections) return 503;
     if (request.address && this.#isCrowded(toNetwork(request.address))) return 429;
     return parseShip(url.searchParams.get('ship')) ?? 400;
   }
@@ -108,6 +112,7 @@ export class GameServer {
       referee: new Referee(ship),
     };
     this.#players.set(player.id, player);
+    this.#connections.add(player);
     this.#pingTimer ??= setInterval(() => this.#ping(), PING_INTERVAL_MSEC);
     this.#announceDuelists();
     const pair = this.#matchmaker.join(player.id, ship);
@@ -121,11 +126,12 @@ export class GameServer {
     return {
       receive: (data) => this.#receive(player, data),
       leave: () => this.#leave(player),
+      expel: (closeCode) => this.#expel(player, closeCode),
     };
   }
 
   #isCrowded(network: string): boolean {
-    const neighbors = [...this.#players.values()].filter((player) => player.network === network);
+    const neighbors = [...this.#connections].filter((player) => player.network === network);
     return neighbors.length >= MAX_CONNECTIONS_PER_NETWORK;
   }
 
@@ -164,7 +170,13 @@ export class GameServer {
     this.#broadcast({ type: 'chat', text });
   }
 
-  #leave({ id }: Player): void {
+  #leave(player: Player): void {
+    this.#connections.delete(player);
+    this.#remove(player);
+  }
+
+  /** Takes the player out of the game. */
+  #remove({ id }: Player): void {
     if (!this.#players.delete(id)) return;
     const winnerId = this.#matchmaker.leave(id);
     if (winnerId) this.#send(winnerId, { type: 'win' });
@@ -174,10 +186,14 @@ export class GameServer {
     this.#pingTimer = undefined;
   }
 
-  /** The opponent wins. */
-  #expel(player: Player): void {
-    this.#leave(player);
-    player.connection.close();
+  /**
+   * The opponent wins. The connection keeps its place, because a client that does not answer the
+   * closing can stay connected.
+   */
+  #expel(player: Player, closeCode?: number): void {
+    if (!this.#players.has(player.id)) return;
+    this.#remove(player);
+    player.connection.close(closeCode);
   }
 
   /** Not the ping of WebSocket, because neither browsers nor every platform can send it. */
