@@ -150,6 +150,10 @@ export function startOnlineGame(onExit: () => void): () => void {
     }
 
     socket.on('connect', () => showMessage('Waiting for an opponent.', '#99ff99'));
+    // The browser does not tell the reason. The client tries again automatically.
+    socket.on('connect_error', () =>
+      showMessage('The server is full or down. Retrying.', '#ff9999'),
+    );
     socket.on('disconnect', () => {
       if (quitSignal.aborted) return;
       // While waiting, the client reconnects automatically and rejoins the queue.

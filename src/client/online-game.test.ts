@@ -87,6 +87,15 @@ it('leaves the queue when the player quits while waiting', () => {
   expectNothingLeft();
 });
 
+it('tells the player while the server cannot be reached', () => {
+  document.querySelector<HTMLButtonElement>('#field button')?.click();
+  socket.receive('connect_error');
+  expect(field.textContent).toContain('The server is full or down.');
+  socket.receive('connect');
+  expect(field.textContent).not.toContain('The server is full or down.');
+  expect(field.textContent).toContain('Waiting for an opponent.');
+});
+
 it('disconnects when the player quits during a duel', () => {
   join();
   socket.receive('ready', { ship: 'white', enemy: 'navy' });
