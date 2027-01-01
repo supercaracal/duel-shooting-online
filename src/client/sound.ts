@@ -1,7 +1,7 @@
 import attack from '../../assets/audio/attack.mp3';
 import barrier from '../../assets/audio/barrier.mp3';
-import barrierBreak from '../../assets/audio/barrier_breaking.mp3';
-import avoid from '../../assets/audio/dodge.mp3';
+import barrierBreak from '../../assets/audio/barrier_break.mp3';
+import dodge from '../../assets/audio/dodge.mp3';
 import droneAttack from '../../assets/audio/drone_attack.mp3';
 import droneLaunch from '../../assets/audio/drone_launch.mp3';
 import heavyCannon from '../../assets/audio/heavy_cannon.mp3';
@@ -60,7 +60,7 @@ export function loadSounds(): (name: SoundName) => void {
     hit: loadSound(hit),
     lose: loadSound(lose),
     heavyCannon: playHeavyCannon,
-    avoid: loadSound(avoid),
+    dodge: loadSound(dodge),
   };
   return (name) => sounds[name]();
 }

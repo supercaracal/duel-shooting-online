@@ -10,7 +10,7 @@ describe('commandForKey', () => {
     ['white', 'd', 'heavyCannon'],
     ['white', 'ArrowUp', null],
     ['red', 'ArrowUp', 'barrier'],
-    ['red', 'ArrowDown', 'avoid'],
+    ['red', 'ArrowDown', 'dodge'],
     ['red', 'd', null],
     ['navy', 'ArrowUp', 'attack'],
     ['navy', 'a', 'attack1'],
@@ -31,7 +31,7 @@ describe('commandForPosition', () => {
     ['white', 360, 10, 'drone'],
     ['white', 360, 470, 'wait'],
     ['red', 700, 10, 'barrier'],
-    ['red', 360, 470, 'avoid'],
+    ['red', 360, 470, 'dodge'],
     ['navy', 700, 10, 'stepRight'],
     ['olive', 700, 10, 'burst'],
     ['olive', 360, 470, 'barrier'],
@@ -127,12 +127,12 @@ describe('PlayerInput', () => {
     const ship = new RedShip(false);
     input = createInput(ship);
     press({ key: 'ArrowDown' });
-    expect(input.nextCommand()).toBe('avoid');
+    expect(input.nextCommand()).toBe('dodge');
     ship.dodgeCooldown = 3;
     expect(press({ key: 'ArrowDown', repeat: true })).toBe(false);
     expect(input.nextCommand()).toBeNull();
     ship.dodgeCooldown = 0;
-    expect(input.nextCommand()).toBe('avoid');
+    expect(input.nextCommand()).toBe('dodge');
   });
 
   it.each([

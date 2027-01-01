@@ -37,7 +37,7 @@ export class OnlineDuel {
     if (!input) return;
     // Decided here, because the bullets on the opponent's screen are at different positions.
     const command =
-      input === 'avoid' && this.ship instanceof RedShip ? this.ship.chooseDodge(this.enemy) : input;
+      input === 'dodge' && this.ship instanceof RedShip ? this.ship.chooseDodge(this.enemy) : input;
     this.#send({ command, state: captureState(this.ship) });
     giveCommand(this.ship, this.enemy, command);
   }

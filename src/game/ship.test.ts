@@ -343,7 +343,7 @@ describe('RedShip', () => {
     const target = new WhiteShip(true);
     ship.left = 300;
     target.bullets = bullets;
-    ship.execute('avoid', target);
+    ship.execute('dodge', target);
     expect(ship.left).toBe(left);
   });
 
@@ -352,8 +352,8 @@ describe('RedShip', () => {
     const target = new WhiteShip(false);
     enemy.left = 300;
     target.bullets = [new LinearBullet(200, 420, false)];
-    expect(enemy.chooseDodge(target)).toBe('avoidRight');
-    enemy.execute('avoid', target);
+    expect(enemy.chooseDodge(target)).toBe('dodgeRight');
+    enemy.execute('dodge', target);
     expect(enemy.left).toBe(210);
   });
 
@@ -361,26 +361,26 @@ describe('RedShip', () => {
     const { events, listener } = collect();
     const ship = new RedShip(false, listener);
     const target = new WhiteShip(true);
-    ship.execute('avoidLeft', target);
-    for (const command of ['avoid', 'avoidLeft', 'avoidRight', 'attack'] as const) {
+    ship.execute('dodgeLeft', target);
+    for (const command of ['dodge', 'dodgeLeft', 'dodgeRight', 'attack'] as const) {
       ship.execute(command, target);
     }
-    expect(events).toEqual(['avoid', 'attack']);
+    expect(events).toEqual(['dodge', 'attack']);
     repeat(RedShip.DODGE_INTERVAL - 1, () => ship.moveWeapons(target));
-    ship.execute('avoid', target);
-    expect(events).toEqual(['avoid', 'attack']);
+    ship.execute('dodge', target);
+    expect(events).toEqual(['dodge', 'attack']);
     ship.moveWeapons(target);
-    ship.execute('avoid', target);
-    expect(events).toEqual(['avoid', 'attack', 'avoid']);
+    ship.execute('dodge', target);
+    expect(events).toEqual(['dodge', 'attack', 'dodge']);
   });
 
   it('never dodges out of the field', () => {
     const ship = new RedShip(false);
     const target = new WhiteShip(true);
     target.bullets = [new LinearBullet(300, 570, true)];
-    ship.execute('avoidRight', target);
+    ship.execute('dodgeRight', target);
     expect(ship.left).toBe(RIGHT_EDGE);
-    ship.execute('avoid', target);
+    ship.execute('dodge', target);
     expect(ship.left).toBe(RIGHT_EDGE - SHIP_WIDTH);
   });
 });

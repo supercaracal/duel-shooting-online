@@ -338,7 +338,7 @@ describe('red AI', () => {
     const breakBarrier = (ship: RedShip) => {
       ship.barrier.isBroken = true;
     };
-    expect(reactToBullet(new RedShip(false), sharp, CLOSE, breakBarrier)).toBe('avoid');
+    expect(reactToBullet(new RedShip(false), sharp, CLOSE, breakBarrier)).toBe('dodge');
   });
 
   /** A red ship with both drones out, and the first command of its AI. */
@@ -509,13 +509,13 @@ describe('defensive red ship', () => {
       expect(hitPoint).toBe(Ship.MAX_HIT_POINT);
       for (const command of commands) used.add(command);
     }
-    expect([...used].sort()).toEqual(['avoid', 'barrier', 'stepLeft', 'stepRight', 'wait']);
+    expect([...used].sort()).toEqual(['barrier', 'dodge', 'stepLeft', 'stepRight', 'wait']);
   });
 
   it('saves the barrier and the dodge until it is under fire', () => {
     const { outcome, commands } = train('white', 1, false);
     expect(outcome).toBeNull();
     expect(commands).not.toContain('barrier');
-    expect(commands).not.toContain('avoid');
+    expect(commands).not.toContain('dodge');
   });
 });
