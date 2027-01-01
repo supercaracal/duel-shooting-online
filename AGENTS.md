@@ -2,7 +2,7 @@
 
 Read the page that fits before changing something:
 
-- [docs/design.md](docs/design.md): rendering, game logic, page and names
+- [docs/design.md](docs/design.md): rendering, game logic, sound, page and names
 - [docs/balance.md](docs/balance.md): rules for weapons, goals of the balance, and how to tune the AIs
 - [docs/online.md](docs/online.md): online mode, hosting and CI
 
