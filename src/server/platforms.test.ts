@@ -61,7 +61,7 @@ describe.each([
 ])('%s', (_name, start) => {
   beforeEach(async () => {
     ({ port, stop } = await start());
-  }, 30_000);
+  });
 
   afterEach(async () => {
     for (const webSocket of webSockets) webSocket.terminate();
@@ -165,4 +165,4 @@ it('limits the connections per IP address on Cloudflare', async () => {
     webSockets = [];
     await stop();
   }
-}, 30_000);
+});

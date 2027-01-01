@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Ship } from '../game/ship.ts';
+import { createRandom } from '../game/testing.ts';
 import { startLocalGame } from './local-game.ts';
 
 beforeEach(() => {
   vi.useFakeTimers();
+  // The same duels every time. Otherwise, a ship may dodge for longer than a test waits.
+  vi.spyOn(Math, 'random').mockImplementation(createRandom(12345));
   // jsdom implements neither of these.
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
   Element.prototype.animate = () => new EventTarget() as Animation;
