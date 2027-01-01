@@ -179,6 +179,18 @@ $ npm run typecheck
 $ npm test
 ```
 
+The game server protects itself with these limits.
+
+| Limit                        | Value        | What happens                          |
+| ---------------------------- | ------------ | ------------------------------------- |
+| Connections                  | 100          | More are refused                      |
+| Connections per IP address   | 10           | More are refused (only on Cloudflare) |
+| Messages per second          | 30           | The player is disconnected and loses  |
+| Time without doing anything  | 10 minutes   | The player is disconnected            |
+| Impossible repairs and shots | Not accepted | The player is disconnected and loses  |
+
+The duel itself runs in the browsers, so the server cannot find every way to cheat, such as a ship that never takes damage.
+
 ## Deployment
 
 Every push to `master` deploys the game server to Cloudflare Workers, and then the page to GitHub Pages. Duels in progress end when the game server is replaced.

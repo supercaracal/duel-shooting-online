@@ -141,6 +141,14 @@ export function startOnlineGame(onExit: () => void): () => void {
       };
     }
 
+    /** Does not join the queue again by itself, because the player may have left the computer. */
+    function stopWaiting(): void {
+      ending.abort();
+      opening.hide();
+      showMessage('No opponent came.', '#ff9999');
+      offerPlayAgain(field, { onAccept: () => choose(color), onExit }, quitSignal);
+    }
+
     // Aborting the signal reports a loss to the server, and keeps the winner from being matched again.
     const send = connectToServer(
       color,
@@ -162,6 +170,10 @@ export function startOnlineGame(onExit: () => void): () => void {
               break;
             case 'win':
               endDuel?.('win');
+              break;
+            case 'idle':
+              if (endDuel) endDuel('disconnected');
+              else stopWaiting();
               break;
           }
         },

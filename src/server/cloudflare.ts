@@ -24,7 +24,9 @@ export class GameRoom implements DurableObject {
   }
 
   fetch(request: Request): Response {
-    const ship = this.#gameServer.admit({ url: request.url, ...readHeaders(request) });
+    // Cloudflare sets it itself, so players cannot forge it.
+    const address = request.headers.get('CF-Connecting-IP') ?? undefined;
+    const ship = this.#gameServer.admit({ url: request.url, ...readHeaders(request), address });
     if (typeof ship === 'number') return new Response(null, { status: ship });
 
     const { 0: client, 1: webSocket } = new WebSocketPair();
@@ -39,9 +41,13 @@ export class GameRoom implements DurableObject {
         close: () => webSocket.close(),
       },
       ship,
+      address,
     );
     webSocket.addEventListener('message', ({ data }) => {
-      if (typeof data !== 'string') return;
+      if (typeof data !== 'string') {
+        session.receive('');
+        return;
+      }
       if (new TextEncoder().encode(data).length > MAX_MESSAGE_BYTES) {
         session.leave();
         webSocket.close(MESSAGE_TOO_BIG);

@@ -11,7 +11,8 @@ export interface ConnectionListener {
 }
 
 const MIN_RETRY_MSEC = 1000;
-const MAX_RETRY_MSEC = 5000;
+/** Long, because every attempt counts towards the daily limit of the host. */
+const MAX_RETRY_MSEC = 60_000;
 /** Longer than the interval of the pings from the server. */
 const MAX_SILENCE_MSEC = 45_000;
 

@@ -117,6 +117,18 @@ describe.each([
     expect(b.events).toEqual([]);
   });
 
+  it.each([
+    ['text', 'x'],
+    ['binary', Buffer.from('x')],
+  ])('closes only the connection that floods the server with %s messages', async (_, data) => {
+    const [a, b] = [connect(), connect()];
+    await expect.poll(() => b.types).toContain('ready');
+    for (let i = 0; i < 1000; i += 1) a.webSocket.send(data);
+    await expect.poll(() => a.events).toContain('close');
+    await expect.poll(() => b.types).toContain('win');
+    expect(b.events).toEqual([]);
+  });
+
   it('survives a refused connection that breaks off', async () => {
     const tcp = connectTcp(port, '127.0.0.1');
     tcp.on('error', () => undefined);
@@ -129,3 +141,28 @@ describe.each([
     await expect.poll(() => a.types).toEqual(['duelists']);
   });
 });
+
+it('limits the connections per IP address on Cloudflare', async () => {
+  ({ port, stop } = await startCloudflare());
+  try {
+    const join = (address: string) => {
+      const webSocket = new WebSocket(`ws://127.0.0.1:${port}/online-duel?ship=white`, {
+        origin: ALLOWED_ORIGIN,
+        // Cloudflare overwrites it, but the local server does not.
+        headers: { 'CF-Connecting-IP': address },
+      });
+      webSockets.push(webSocket);
+      return new Promise((resolve) => {
+        webSocket.on('open', () => resolve('open'));
+        webSocket.on('error', ({ message }) => resolve(message));
+      });
+    };
+    for (let i = 0; i < 10; i += 1) expect(await join('192.0.2.1')).toBe('open');
+    expect(await join('192.0.2.1')).toBe('Unexpected server response: 429');
+    expect(await join('192.0.2.2')).toBe('open');
+  } finally {
+    for (const webSocket of webSockets) webSocket.terminate();
+    webSockets = [];
+    await stop();
+  }
+}, 30_000);

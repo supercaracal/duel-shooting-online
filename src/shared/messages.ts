@@ -22,7 +22,9 @@ export type ServerMessage =
   | { type: 'win' }
   | { type: 'chat'; text: string }
   /** To be answered with a pong, which shows that the player is still there. */
-  | { type: 'ping' };
+  | { type: 'ping' }
+  /** The player did nothing for too long and is about to be disconnected. */
+  | { type: 'idle' };
 
 export type ClientMessage =
   { type: 'action'; action: ShipAction } | { type: 'chat'; text: string } | { type: 'pong' };

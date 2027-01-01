@@ -15,12 +15,13 @@ afterEach(() => {
 });
 
 /** Joins and records everything the server sends. */
-function join(ship: ShipColor = 'white') {
+function join(ship: ShipColor = 'white', address?: string) {
   const received: ServerMessage[] = [];
   const close = vi.fn();
   const { receive, leave } = server.join(
     { send: (data) => received.push(JSON.parse(data) as ServerMessage), close },
     ship,
+    address,
   );
   return {
     close,
@@ -159,4 +160,62 @@ it('has no timer without players', () => {
   expect(vi.getTimerCount()).toBe(1);
   a.leave();
   expect(vi.getTimerCount()).toBe(0);
+});
+
+it('limits the connections per network', () => {
+  server = new GameServer(new Set(['https://a.example']));
+  const admit = (address?: string) =>
+    server.admit({ url: '/online-duel?ship=red', origin: 'https://a.example', address });
+  const players = Array.from({ length: 10 }, (_, i) => join('red', `2001:db8::${i}`));
+  expect(admit('2001:db8::ffff')).toBe(429);
+  expect(admit('2001:db8:1::1')).toBe('red');
+  expect(admit()).toBe('red');
+  players[0]?.leave();
+  expect(admit('2001:db8::ffff')).toBe('red');
+});
+
+it('expels a player who sends too many messages, even invalid ones', () => {
+  const [a, b] = [join(), join()];
+  for (let i = 0; i < 300; i += 1) a.receive('');
+  expect(a.close).not.toHaveBeenCalled();
+  for (let i = 0; i < 10; i += 1) a.receive('');
+  expect(a.close).toHaveBeenCalledOnce();
+  expect(b.all('win')).toHaveLength(1);
+});
+
+it('expels a player who repairs the ship', () => {
+  const [a, b] = [join('navy'), join('navy')];
+  const repaired = { ...wait, state: { ...wait.state, hitPoint: 51 } };
+  for (const action of [wait, repaired]) a.send({ type: 'action', action });
+  expect(b.all('action')).toEqual([{ type: 'action', action: wait }]);
+  expect(a.close).toHaveBeenCalledOnce();
+  expect(b.all('win')).toHaveLength(1);
+});
+
+it('disconnects players who do nothing for ten minutes', () => {
+  const [idle, active] = [join('navy'), join('navy')];
+  for (let elapsed = 0; elapsed < 10 * 60_000; elapsed += 25_000) {
+    idle.send({ type: 'pong' });
+    active.send({ type: 'action', action: wait });
+    expect(idle.close).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(25_000);
+  }
+  expect(idle.all('idle')).toHaveLength(1);
+  expect(idle.close).toHaveBeenCalledOnce();
+  expect(active.close).not.toHaveBeenCalled();
+  expect(active.all('win')).toHaveLength(1);
+});
+
+it('gives a player who waited long the full time for the duel', () => {
+  const a = join('navy');
+  const stay = (times: number) => {
+    for (let i = 0; i < times; i += 1) {
+      a.send({ type: 'pong' });
+      vi.advanceTimersByTime(25_000);
+    }
+  };
+  stay(20);
+  join('navy');
+  stay(10);
+  expect(a.close).not.toHaveBeenCalled();
 });

@@ -84,6 +84,15 @@ it('tries again until it is connected', () => {
   expect(FakeWebSocket.all).toHaveLength(3);
 });
 
+it('tries less and less often while the server is down', () => {
+  for (let elapsed = 0; elapsed < 3_600_000; elapsed += 1000) {
+    if (!listener.onClose.mock.calls[FakeWebSocket.all.length - 1]) latest().lose();
+    vi.advanceTimersByTime(1000);
+  }
+  expect(FakeWebSocket.all.length).toBeGreaterThan(50);
+  expect(FakeWebSocket.all.length).toBeLessThan(140);
+});
+
 it('gives up a connection on which nothing arrives', () => {
   const first = latest();
   first.open();
