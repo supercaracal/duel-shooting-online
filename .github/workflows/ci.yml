@@ -26,6 +26,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+        env:
+          ONLINE_SERVER_URL: ${{ vars.ONLINE_SERVER_URL }}
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/master'
         with:

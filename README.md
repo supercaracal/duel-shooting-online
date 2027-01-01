@@ -155,9 +155,22 @@ $ npm run dev        # The page: http://localhost:5173/
 $ npm run dev:server # Game server (only needed for the online mode)
 ```
 
-The menu offers the online mode only if the game server answers at the address of the page. `npm run dev` passes these requests on to the game server at port 8080.
+The menu offers the online mode only if the game server answers. The page looks for it at its own address by default. `npm run dev` passes these requests on to the game server at port 8080.
 
-To play with others on your network, run `npm start` and open the game at the address of your computer instead of `localhost`. The environment variable `PORT` changes the port from 8080.
+To play with others on your network, run `npm start` and open the game at the address of your computer instead of `localhost`.
+
+The page and the game server can also be on different hosts.
+
+| Environment variable | Used by         | Default             | Description                                                         |
+| -------------------- | --------------- | ------------------- | ------------------------------------------------------------------- |
+| `ONLINE_SERVER_URL`  | `npm run build` | Address of the page | Where the page looks for the game server                            |
+| `ALLOWED_ORIGINS`    | `npm start`     | None                | Other websites whose pages may use the game server, split by commas |
+| `PORT`               | `npm start`     | 8080                | Port of the server                                                  |
+
+```
+$ ONLINE_SERVER_URL=https://game.example.com npm run build
+$ ALLOWED_ORIGINS=https://supercaracal.github.io npm start
+```
 
 ```
 $ npm run format
@@ -166,4 +179,4 @@ $ npm run typecheck
 $ npm test
 ```
 
-Every push to `master` deploys the game to GitHub Pages, without the online mode.
+Every push to `master` deploys the game to GitHub Pages. The online mode is not available there until the repository variable `ONLINE_SERVER_URL` is set.
