@@ -118,7 +118,7 @@ export class GameServer {
     const winnerId = this.#matchmaker.leave(id);
     if (winnerId) this.#send(winnerId, { type: 'win' });
     this.#announceDuelists();
-    if (this.#players.size > 0) return;
+    if (this.#players.size > 0 || this.#pingTimer === undefined) return;
     clearInterval(this.#pingTimer);
     this.#pingTimer = undefined;
   }
