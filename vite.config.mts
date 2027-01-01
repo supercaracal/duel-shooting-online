@@ -2,11 +2,19 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
 import { ONLINE_STATUS_PATH } from './src/shared/online-status.ts';
+import { parseOrigin } from './src/shared/origin.ts';
+
+const { ONLINE_SERVER_URL } = process.env;
 
 export default defineConfig({
   root: 'src/client',
   // Relative URLs work both at "/" and under the GitHub Pages subpath.
   base: './',
+  define: {
+    'import.meta.env.ONLINE_SERVER_URL': JSON.stringify(
+      ONLINE_SERVER_URL ? parseOrigin(ONLINE_SERVER_URL) : '',
+    ),
+  },
   plugins: [
     {
       name: 'include-manual',

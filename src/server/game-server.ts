@@ -7,6 +7,7 @@ import {
   parseChat,
   parseEntry,
 } from '../shared/messages.ts';
+import { isFromAllowedOrigin } from './allowed-origins.ts';
 import { Matchmaker } from './matchmaker.ts';
 
 export type GameServer = Server<ClientToServerEvents, ServerToClientEvents>;
@@ -17,8 +18,17 @@ const MAX_MESSAGE_BYTES = 10_000;
 const CHAT_INTERVAL_MSEC = 500;
 
 /** Pairs players and relays their actions. The game itself runs in the browsers. */
-export function startGameServer(httpServer: HttpServer): GameServer {
-  const io: GameServer = new Server(httpServer, { maxHttpBufferSize: MAX_MESSAGE_BYTES });
+export function startGameServer(
+  httpServer: HttpServer,
+  allowedOrigins: ReadonlySet<string>,
+): GameServer {
+  const io: GameServer = new Server(httpServer, {
+    maxHttpBufferSize: MAX_MESSAGE_BYTES,
+    // Browsers always tell the origin of a WebSocket, but not that of every other request.
+    transports: ['websocket'],
+    // CORS does not apply to WebSocket, so the server itself has to turn other websites away.
+    allowRequest: (req, callback) => callback(null, isFromAllowedOrigin(req, allowedOrigins)),
+  });
   const matchmaker = new Matchmaker();
   const announceDuelists = () => io.emit('duelists', io.of('/').sockets.size);
 

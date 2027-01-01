@@ -14,7 +14,7 @@ let clients: Client[] = [];
 
 beforeEach(async () => {
   const httpServer = createServer();
-  server = startGameServer(httpServer);
+  server = startGameServer(httpServer, new Set(['https://a.example']));
   await new Promise<void>((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
   url = `http://127.0.0.1:${(httpServer.address() as AddressInfo).port}`;
 });
@@ -25,11 +25,22 @@ afterEach(async () => {
   await server.close();
 });
 
+const open = (auth: object, origin = url, transport: 'websocket' | 'polling' = 'websocket') => {
+  const client: Client = io(url, {
+    auth,
+    forceNew: true,
+    reconnection: false,
+    transports: [transport],
+    extraHeaders: origin ? { origin } : {},
+  });
+  clients.push(client);
+  return client;
+};
+
 /** Connects and records everything the server sends. */
 async function connect(ship: ShipColor = 'white') {
   const auth: Entry = { ship };
-  const client: Client = io(url, { auth, forceNew: true, reconnection: false });
-  clients.push(client);
+  const client = open(auth);
   const received: [event: string, data?: unknown][] = [];
   client.onAny((event: string, data?: unknown) => received.push([event, data]));
   const all = (event: string) =>
@@ -67,6 +78,19 @@ it('pairs two players and relays actions to the opponent only', async () => {
   expect(waiting.all('action')).toEqual([]);
 });
 
+it.each([
+  ['an allowed origin', 'https://a.example', 'websocket', 'connect'],
+  ['another origin', 'https://b.example', 'websocket', 'connect_error'],
+  ['no origin', '', 'websocket', 'connect_error'],
+  ['an allowed origin by polling', 'https://a.example', 'polling', 'connect_error'],
+] as const)('answers a connection from %s', async (_name, origin, transport, expected) => {
+  const client = open({ ship: 'white' }, origin, transport);
+  const events: string[] = [];
+  client.on('connect', () => events.push('connect'));
+  client.on('connect_error', () => events.push('connect_error'));
+  await expect.poll(() => events).toEqual([expected]);
+});
+
 it('lets two players use the same ship', async () => {
   const [a, b] = [await connect('red'), await connect('red')];
   for (const { all } of [a, b]) {
@@ -77,8 +101,7 @@ it('lets two players use the same ship', async () => {
 it.each([[{}], [{ ship: 'toString' }], [{ ship: ['red'] }]])(
   'turns away a player without a valid ship (%j)',
   async (auth) => {
-    const client: Client = io(url, { auth, forceNew: true, reconnection: false });
-    clients.push(client);
+    const client = open(auth);
     const onDisconnect = vi.fn();
     client.on('disconnect', onDisconnect);
     await expect.poll(() => onDisconnect.mock.calls.length).toBe(1);

@@ -14,6 +14,7 @@ import { onEscape } from './keyboard.ts';
 import { TICK_MSEC, runLoop } from './loop.ts';
 import { drawManualShips, showManual } from './manual.ts';
 import { offerPlayAgain } from './play-again.ts';
+import { SERVER_URL } from './server-url.ts';
 import { chooseShip } from './ship-choice.ts';
 import { loadSounds } from './sound.ts';
 import { createMessage, createOpening } from './sprites.ts';
@@ -72,7 +73,9 @@ export function startOnlineGame(onExit: () => void): () => void {
       return message;
     }
 
-    const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io({
+    const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(SERVER_URL, {
+      // The only one that the server accepts.
+      transports: ['websocket'],
       auth: { ship: color } satisfies Entry,
     });
     // Reports a loss to the server, and keeps the winner from being matched again.
