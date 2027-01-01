@@ -1,4 +1,3 @@
-import type { IncomingMessage } from 'node:http';
 import { expect, it } from 'vitest';
 import { isFromAllowedOrigin, parseAllowedOrigins } from './allowed-origins.ts';
 
@@ -21,6 +20,6 @@ it.each([
   ['null', false],
   [undefined, false],
 ])('judges the origin %s', (origin, expected) => {
-  const request = { headers: { origin, host: 'game.example' } } as IncomingMessage;
+  const request = { origin, host: 'game.example' };
   expect(isFromAllowedOrigin(request, parseAllowedOrigins('https://a.example'))).toBe(expected);
 });

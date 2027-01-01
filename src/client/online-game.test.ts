@@ -1,36 +1,17 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { ClientMessage } from '../shared/messages.ts';
 import { startOnlineGame } from './online-game.ts';
+import type { ConnectionListener } from './server-connection.ts';
 
-type Listener = (data?: unknown) => void;
-
-/** Stands in for the connection to the server. */
-class FakeSocket {
-  readonly #listeners = new Map<string, Listener>();
-  readonly emit = vi.fn();
-  active = true;
-
-  on(event: string, listener: Listener): void {
-    this.#listeners.set(event, listener);
-  }
-
-  receive(event: string, data?: unknown): void {
-    this.#listeners.get(event)?.(data);
-  }
-
-  /** Like the real one, reports even a disconnection by the client itself. */
-  disconnect(): void {
-    if (!this.active) return;
-    this.active = false;
-    this.receive('disconnect');
-  }
-}
-
-let socket: FakeSocket;
-vi.mock('socket.io-client', () => ({
-  io: () => {
-    socket = new FakeSocket();
-    return socket;
+let listener: ConnectionListener;
+let connection: AbortSignal;
+const send = vi.fn<(message: ClientMessage) => void>();
+vi.mock('./server-connection.ts', () => ({
+  connectToServer: (_ship: unknown, newListener: ConnectionListener, signal: AbortSignal) => {
+    listener = newListener;
+    connection = signal;
+    return send;
   },
 }));
 
@@ -42,6 +23,7 @@ const onExit = vi.fn();
 beforeEach(() => {
   vi.useFakeTimers();
   onExit.mockClear();
+  send.mockClear();
   // jsdom implements neither of these.
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
   Element.prototype.animate = () => new EventTarget() as Animation;
@@ -62,8 +44,11 @@ afterEach(() => {
 
 const join = () => {
   document.querySelector<HTMLButtonElement>('#field button')?.click();
-  socket.receive('connect');
+  listener.onOpen();
 };
+
+const startDuel = () =>
+  listener.onMessage({ type: 'ready', match: { ship: 'white', enemy: 'navy' } });
 
 const expectNothingLeft = () => {
   expect(field.innerHTML).toBe('<h1>Title</h1>');
@@ -82,35 +67,35 @@ it('leaves the queue when the player quits while waiting', () => {
   expect(field.textContent).toContain('Waiting for an opponent.');
   expect(chatInput.disabled).toBe(false);
   quit();
-  expect(socket.active).toBe(false);
+  expect(connection.aborted).toBe(true);
   expect(chatInput.disabled).toBe(true);
   expectNothingLeft();
 });
 
 it('tells the player while the server cannot be reached', () => {
   document.querySelector<HTMLButtonElement>('#field button')?.click();
-  socket.receive('connect_error');
+  listener.onClose(false);
   expect(field.textContent).toContain('The server is full or down.');
-  socket.receive('connect');
+  listener.onOpen();
   expect(field.textContent).not.toContain('The server is full or down.');
   expect(field.textContent).toContain('Waiting for an opponent.');
 });
 
 it('disconnects when the player quits during a duel', () => {
   join();
-  socket.receive('ready', { ship: 'white', enemy: 'navy' });
+  startDuel();
   vi.advanceTimersByTime(2000);
   quit();
-  expect(socket.active).toBe(false);
+  expect(connection.aborted).toBe(true);
   expectNothingLeft();
 });
 
 it('offers another duel after a win', () => {
   join();
-  socket.receive('ready', { ship: 'white', enemy: 'navy' });
+  startDuel();
   vi.advanceTimersByTime(2000);
-  socket.receive('win');
-  expect(socket.active).toBe(false);
+  listener.onMessage({ type: 'win' });
+  expect(connection.aborted).toBe(true);
   expect(chatInput.disabled).toBe(true);
   expect(field.textContent).toContain('You win.');
   vi.advanceTimersByTime(1000);
@@ -119,8 +104,8 @@ it('offers another duel after a win', () => {
 
 it('offers another duel when the connection is lost', () => {
   join();
-  socket.receive('ready', { ship: 'white', enemy: 'navy' });
-  socket.disconnect();
+  startDuel();
+  listener.onClose(true);
   expect(field.textContent).toContain('Connection lost.');
   vi.advanceTimersByTime(1000);
   expect(field.textContent).toContain('Play again');
@@ -139,7 +124,7 @@ it('goes back with Escape while nobody is there to fight', () => {
 
 it('asks before it leaves a duel, which goes on in the meantime', () => {
   join();
-  socket.receive('ready', { ship: 'white', enemy: 'navy' });
+  startDuel();
   press('Escape');
   expect(field.textContent).toContain('Leave the duel?');
   expect(onExit).not.toHaveBeenCalled();
@@ -152,16 +137,16 @@ it('asks before it leaves a duel, which goes on in the meantime', () => {
 
 it('closes the question when the duel ends', () => {
   join();
-  socket.receive('ready', { ship: 'white', enemy: 'navy' });
+  startDuel();
   press('Escape');
-  socket.receive('win');
+  listener.onMessage({ type: 'win' });
   expect(field.textContent).not.toContain('Leave the duel?');
   expect(field.textContent).toContain('You win.');
 });
 
 it('starts chatting with Enter and stops with Escape', () => {
   join();
-  socket.receive('ready', { ship: 'white', enemy: 'navy' });
+  startDuel();
   press('Enter');
   expect(document.activeElement).toBe(chatInput);
   chatInput.value = 'Hello';
@@ -169,5 +154,22 @@ it('starts chatting with Enter and stops with Escape', () => {
   expect(chatInput.value).toBe('');
   expect(document.activeElement).toBe(document.body);
   expect(field.textContent).not.toContain('Leave the duel?');
-  expect(socket.emit.mock.calls.filter(([event]) => event === 'chat')).toEqual([]);
+  expect(send.mock.calls.filter(([{ type }]) => type === 'chat')).toEqual([]);
+});
+
+it('exchanges actions and chat with the server', () => {
+  join();
+  listener.onMessage({ type: 'duelists', count: 2 });
+  expect(document.querySelector('#duelists')?.textContent).toBe('Duelists: 2');
+  startDuel();
+  press('a');
+  vi.advanceTimersByTime(200);
+  const actions = send.mock.calls.map(([message]) => message);
+  expect(actions[0]).toMatchObject({ type: 'action', action: { command: 'attack' } });
+  press('Enter');
+  chatInput.value = 'Hello';
+  chatInput.form?.requestSubmit();
+  expect(send).toHaveBeenLastCalledWith({ type: 'chat', text: 'Hello' });
+  listener.onMessage({ type: 'chat', text: 'Good luck' });
+  expect(field.textContent).toContain('Good luck');
 });

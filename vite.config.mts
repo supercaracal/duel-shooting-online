@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
-import { ONLINE_STATUS_PATH } from './src/shared/online-status.ts';
+import { ONLINE_DUEL_PATH, ONLINE_STATUS_PATH } from './src/shared/paths.ts';
 import { parseOrigin } from './src/shared/origin.ts';
 
 const { ONLINE_SERVER_URL } = process.env;
@@ -36,9 +36,9 @@ export default defineConfig({
     fs: { allow: ['../..'] },
     // The online mode needs the game server: npm run dev:server
     proxy: {
-      '/socket.io': { target: 'http://localhost:8080', ws: true },
-      // Only this path, because others may start with it, such as those of source files.
+      // Only these paths, because others may start with them, such as those of source files.
       [`^${ONLINE_STATUS_PATH}$`]: 'http://localhost:8080',
+      [`^${ONLINE_DUEL_PATH}\\?`]: { target: 'http://localhost:8080', ws: true },
     },
   },
   build: {

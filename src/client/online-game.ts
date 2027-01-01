@@ -1,9 +1,7 @@
-import { type Socket, io } from 'socket.io-client';
 import type { Outcome } from '../game/duel.ts';
 import { OnlineDuel } from '../game/online-duel.ts';
 import { type ShipColor, type ShipEventListener, createShip } from '../game/ship.ts';
-import type { Match } from '../game/sync.ts';
-import type { ClientToServerEvents, Entry, ServerToClientEvents } from '../shared/messages.ts';
+import type { Match, ShipAction } from '../game/sync.ts';
 import { openChat } from './chat.ts';
 import { showClock } from './clock.ts';
 import { allowDuelMenu } from './duel-menu.ts';
@@ -14,7 +12,7 @@ import { onEscape } from './keyboard.ts';
 import { TICK_MSEC, runLoop } from './loop.ts';
 import { drawManualShips, showManual } from './manual.ts';
 import { offerPlayAgain } from './play-again.ts';
-import { SERVER_URL } from './server-url.ts';
+import { connectToServer } from './server-connection.ts';
 import { chooseShip } from './ship-choice.ts';
 import { loadSounds } from './sound.ts';
 import { createMessage, createOpening } from './sprites.ts';
@@ -73,17 +71,11 @@ export function startOnlineGame(onExit: () => void): () => void {
       return message;
     }
 
-    const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(SERVER_URL, {
-      // The only one that the server accepts.
-      transports: ['websocket'],
-      auth: { ship: color } satisfies Entry,
-    });
-    // Reports a loss to the server, and keeps the winner from being matched again.
-    signal.addEventListener('abort', () => socket.disconnect(), { once: true });
-    const chat = openChat(field, chatForm, (text) => socket.emit('chat', text), signal);
+    const chat = openChat(field, chatForm, (text) => send({ type: 'chat', text }), signal);
     const waiting = new AbortController();
     onEscape(onExit, AbortSignal.any([signal, waiting.signal]));
-    /** Null while waiting for an opponent. */
+    /** Both are null while waiting for an opponent. */
+    let receive: ((action: ShipAction) => void) | null = null;
     let endDuel: ((outcome: Outcome | 'disconnected') => void) | null = null;
 
     function startDuel(match: Match): void {
@@ -97,7 +89,7 @@ export function startOnlineGame(onExit: () => void): () => void {
       const enemy = createShip(match.enemy, true, onShipEvent);
       const input = new PlayerInput(ship, field, signal);
       const duel = new OnlineDuel({ ship, enemy }, input, (action) =>
-        socket.emit('action', action),
+        send({ type: 'action', action }),
       );
       const view = new FieldView(field, ship, enemy);
 
@@ -133,10 +125,10 @@ export function startOnlineGame(onExit: () => void): () => void {
       // The opponent does not wait, so the duel continues while this tab is hidden.
       const timer = setInterval(() => loop.catchUp(), BACKGROUND_INTERVAL_MSEC);
       signal.addEventListener('abort', () => clearInterval(timer), { once: true });
-      socket.on('action', (action) => {
+      receive = (action) => {
         loop.catchUp();
         if (!duel.isLost) duel.receive(action);
-      });
+      };
 
       endDuel = (outcome) => {
         endDuel = null;
@@ -149,23 +141,40 @@ export function startOnlineGame(onExit: () => void): () => void {
       };
     }
 
-    socket.on('connect', () => showMessage('Waiting for an opponent.', '#99ff99'));
-    // The browser does not tell the reason. The client tries again automatically.
-    socket.on('connect_error', () =>
-      showMessage('The server is full or down. Retrying.', '#ff9999'),
+    // Aborting the signal reports a loss to the server, and keeps the winner from being matched again.
+    const send = connectToServer(
+      color,
+      {
+        onOpen: () => showMessage('Waiting for an opponent.', '#99ff99'),
+        onMessage: (message) => {
+          switch (message.type) {
+            case 'duelists':
+              duelists.textContent = `Duelists: ${message.count}`;
+              break;
+            case 'chat':
+              chat.show(message.text);
+              break;
+            case 'ready':
+              startDuel(message.match);
+              break;
+            case 'action':
+              receive?.(message.action);
+              break;
+            case 'win':
+              endDuel?.('win');
+              break;
+          }
+        },
+        // While waiting, the client reconnects automatically and rejoins the queue.
+        onClose: (wasOpen) => {
+          if (endDuel) endDuel('disconnected');
+          else if (wasOpen) showMessage('Connecting to the server.', '#99ff99');
+          // The browser does not tell the reason.
+          else showMessage('The server is full or down. Retrying.', '#ff9999');
+        },
+      },
+      signal,
     );
-    socket.on('disconnect', () => {
-      if (quitSignal.aborted) return;
-      // While waiting, the client reconnects automatically and rejoins the queue.
-      if (endDuel) endDuel('disconnected');
-      else if (socket.active) showMessage('Connecting to the server.', '#99ff99');
-    });
-    socket.on('duelists', (count) => {
-      duelists.textContent = `Duelists: ${count}`;
-    });
-    socket.on('chat', (text) => chat.show(text));
-    socket.on('ready', startDuel);
-    socket.on('win', () => endDuel?.('win'));
   }
 
   choose();

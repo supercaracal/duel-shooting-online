@@ -1,7 +1,7 @@
 import { type Server, createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { ONLINE_STATUS_PATH } from '../shared/online-status.ts';
+import { ONLINE_STATUS_PATH } from '../shared/paths.ts';
 import { withOnlineStatus } from './online-status.ts';
 
 let server: Server;

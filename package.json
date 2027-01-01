@@ -20,13 +20,13 @@
   "author": "Taishi Kasuga",
   "license": "MIT",
   "dependencies": {
-    "socket.io": "^4.8.4"
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
     "@types/node": "^26.6.12",
+    "@types/ws": "^8.18.2",
     "jsdom": "^31.3.0",
-    "socket.io-client": "^4.8.4",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"

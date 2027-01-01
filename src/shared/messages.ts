@@ -15,24 +15,21 @@ import {
 import type { DroneState, Match, ShipAction, ShipState } from '../game/sync.ts';
 
 /** There is no message for a loss: the loser simply disconnects. */
-export interface ServerToClientEvents {
-  duelists: (count: number) => void;
-  ready: (match: Match) => void;
-  action: (action: ShipAction) => void;
-  win: () => void;
-  chat: (text: string) => void;
-}
+export type ServerMessage =
+  | { type: 'duelists'; count: number }
+  | { type: 'ready'; match: Match }
+  | { type: 'action'; action: ShipAction }
+  | { type: 'win' }
+  | { type: 'chat'; text: string }
+  /** To be answered with a pong, which shows that the player is still there. */
+  | { type: 'ping' };
 
-/** The payloads are unknown because a client can send anything. */
-export interface ClientToServerEvents {
-  action: (action: unknown) => void;
-  chat: (text: unknown) => void;
-}
+export type ClientMessage =
+  { type: 'action'; action: ShipAction } | { type: 'chat'; text: string } | { type: 'pong' };
 
-/** Sent when the client connects, and again whenever it reconnects. */
-export interface Entry {
-  ship: ShipColor;
-}
+/** The contents are unknown because a client can send anything. */
+type UncheckedClientMessage =
+  { type: 'action'; action: unknown } | { type: 'chat'; text: unknown } | { type: 'pong' };
 
 /** Longer than the fire interval of any ship. */
 const MAX_RELOAD = 60;
@@ -61,10 +58,30 @@ const isBetween = (value: unknown, min: number, max: number): value is number =>
 const isCount = (value: unknown, max: number): value is number =>
   isBetween(value, 0, max) && Number.isInteger(value);
 
-/** Returns the ship the player wants, or null if there is no such ship. */
-export function parseEntry(data: unknown): Entry | null {
-  const ship = isObject(data) ? COLORS.find((color) => color === data.ship) : undefined;
-  return ship ? { ship } : null;
+/** Returns null if there is no such ship. */
+export function parseShip(data: unknown): ShipColor | null {
+  return COLORS.find((color) => color === data) ?? null;
+}
+
+/** Returns null for anything but a known type of message. Does not check the contents. */
+export function parseClientMessage(json: string): UncheckedClientMessage | null {
+  let data: unknown;
+  try {
+    data = JSON.parse(json);
+  } catch {
+    return null;
+  }
+  if (!isObject(data)) return null;
+  switch (data.type) {
+    case 'action':
+      return { type: 'action', action: data.action };
+    case 'chat':
+      return { type: 'chat', text: data.text };
+    case 'pong':
+      return { type: 'pong' };
+    default:
+      return null;
+  }
 }
 
 const isCommand = (value: unknown): value is Command =>
