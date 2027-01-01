@@ -23,10 +23,10 @@ const CONTROLS: Readonly<Record<ShipColor, Controls>> = {
     },
   },
   red: {
-    keys: { ...STEP_KEYS, arrowup: 'barrier', arrowdown: 'avoid', a: 'attack', s: 'drone' },
+    keys: { ...STEP_KEYS, arrowup: 'barrier', arrowdown: 'dodge', a: 'attack', s: 'drone' },
     areas: {
       upper: ['attack', 'drone', 'barrier'],
-      lower: ['stepLeft', 'avoid', 'stepRight'],
+      lower: ['stepLeft', 'dodge', 'stepRight'],
     },
   },
   olive: {

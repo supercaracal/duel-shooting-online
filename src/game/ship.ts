@@ -44,7 +44,7 @@ export type ShipEvent =
   | { type: 'machineGun' }
   /** Once for each row. */
   | { type: 'burst' }
-  | { type: 'avoid'; fromLeft: number; toLeft: number };
+  | { type: 'dodge'; fromLeft: number; toLeft: number };
 
 export type ShipEventListener = (ship: Ship, event: ShipEvent) => void;
 
@@ -263,9 +263,9 @@ export class RedShip extends Ship {
     const towardsRight = this.directionOf(true) * SHIP_WIDTH;
     const riskOnLeft = this.#riskAt(this.left - towardsRight, target.bullets);
     const riskOnRight = this.#riskAt(this.left + towardsRight, target.bullets);
-    if (riskOnLeft !== riskOnRight) return riskOnLeft < riskOnRight ? 'avoidLeft' : 'avoidRight';
+    if (riskOnLeft !== riskOnRight) return riskOnLeft < riskOnRight ? 'dodgeLeft' : 'dodgeRight';
     const isOnLeftHalf = this.left + SHIP_WIDTH / 2 < FIELD_WIDTH / 2;
-    return isOnLeftHalf === this.isEnemy ? 'avoidLeft' : 'avoidRight';
+    return isOnLeftHalf === this.isEnemy ? 'dodgeLeft' : 'dodgeRight';
   }
 
   override receive(bullet: Bullet, verticalStep: number): boolean {
@@ -290,12 +290,12 @@ export class RedShip extends Ship {
         if (this.barrier.isActive) this.barrier.lower();
         else if (this.barrier.raise()) this.emit({ type: 'barrier' });
         break;
-      case 'avoid':
-        this.#avoid(this.chooseDodge(target));
+      case 'dodge':
+        this.#dodge(this.chooseDodge(target));
         break;
-      case 'avoidLeft':
-      case 'avoidRight':
-        this.#avoid(command);
+      case 'dodgeLeft':
+      case 'dodgeRight':
+        this.#dodge(command);
         break;
     }
   }
@@ -317,13 +317,13 @@ export class RedShip extends Ship {
   }
 
   /** Jumps by the width of the ship. */
-  #avoid(command: DodgeCommand): void {
+  #dodge(command: DodgeCommand): void {
     const fromLeft = this.left;
-    const toLeft = fromLeft + this.directionOf(command === 'avoidRight') * SHIP_WIDTH;
+    const toLeft = fromLeft + this.directionOf(command === 'dodgeRight') * SHIP_WIDTH;
     if (!isWithinField(toLeft)) return;
     this.left = toLeft;
     this.dodgeCooldown = RedShip.DODGE_INTERVAL;
-    this.emit({ type: 'avoid', fromLeft, toLeft });
+    this.emit({ type: 'dodge', fromLeft, toLeft });
   }
 
   /** The closer a bullet is, the less time there is to get out of its way after the jump. */

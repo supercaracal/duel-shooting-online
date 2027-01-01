@@ -82,7 +82,7 @@ export function startOnlineGame(onExit: () => void): () => void {
       waiting.abort();
       const onShipEvent: ShipEventListener = (source, event) => {
         if (!source.isEnemy) playSound(event.type);
-        if (event.type === 'avoid') view.showAfterimages(source, event.fromLeft, event.toLeft);
+        if (event.type === 'dodge') view.showAfterimages(source, event.fromLeft, event.toLeft);
       };
       showManual(match.ship);
       const ship = createShip(match.ship, false, onShipEvent);

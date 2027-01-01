@@ -136,7 +136,7 @@ abstract class AI<T extends Ship> implements Pilot {
     const action = defence ?? (outlook.canPause ? this.attack(outlook) : null);
     if (!action) return outlook.move;
     // A dodge has already taken it to where it wants to be.
-    this.#followUp = action === 'avoid' ? null : outlook.move;
+    this.#followUp = action === 'dodge' ? null : outlook.move;
     return action;
   }
 
@@ -304,11 +304,11 @@ export class RedAI extends AI<RedShip> {
     if (ship.barrier.isActive) return null;
     if (ship.barrier.isReady) return 'barrier';
     // The barrier is recovering.
-    if (!ship.isReady('avoid')) return null;
-    const isRight = ship.chooseDodge(this.enemy) === 'avoidRight';
+    if (!ship.isReady('dodge')) return null;
+    const isRight = ship.chooseDodge(this.enemy) === 'dodgeRight';
     const left = ship.left + (isRight === ship.isEnemy ? -1 : 1) * SHIP_WIDTH;
     const isSafer = isWithinField(left) && this.riskFrom(left) < Math.max(risk, courseRisk);
-    return isSafer ? 'avoid' : null;
+    return isSafer ? 'dodge' : null;
   }
 
   protected attack({ stayRisk }: Outlook): Command | null {

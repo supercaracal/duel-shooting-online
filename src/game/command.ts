@@ -1,5 +1,5 @@
 export type StepCommand = 'stepLeft' | 'stepRight';
-export type DodgeCommand = 'avoidLeft' | 'avoidRight';
+export type DodgeCommand = 'dodgeLeft' | 'dodgeRight';
 export type AimedAttack = `attack${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8}`;
 
 export const COMMANDS = [
@@ -21,9 +21,9 @@ export const COMMANDS = [
   'barrier',
   'burst',
   // The ship picks the safer side by itself. The other two say which side it picked.
-  'avoid',
-  'avoidLeft',
-  'avoidRight',
+  'dodge',
+  'dodgeLeft',
+  'dodgeRight',
 ] as const;
 export type Command = (typeof COMMANDS)[number];
 
@@ -45,8 +45,8 @@ export function isToggle(command: Command): command is 'barrier' {
 }
 
 /** Commands that share the dodge interval of the red ship. */
-export function isDodge(command: Command): command is 'avoid' | DodgeCommand {
-  return command.startsWith('avoid');
+export function isDodge(command: Command): command is 'dodge' | DodgeCommand {
+  return command.startsWith('dodge');
 }
 
 export function isStep(command: Command): command is StepCommand {

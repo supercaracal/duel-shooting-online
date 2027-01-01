@@ -114,13 +114,13 @@ describe('OnlineDuel', () => {
   });
 
   it('tells the opponent which way the ship dodged', () => {
-    const a = createSide('red', 'white', () => 'avoid');
+    const a = createSide('red', 'white', () => 'dodge');
     const b = createSide('white', 'red', () => null);
     a.ship.left = 300;
     // Only one of the players sees the bullet.
     a.enemy.bullets = [new LinearBullet(300, 420, true)];
     a.duel.tick();
-    expect(a.sent.map(({ command }) => command)).toEqual(['avoidLeft']);
+    expect(a.sent.map(({ command }) => command)).toEqual(['dodgeLeft']);
     for (const action of a.sent) b.duel.receive(action);
     expect(a.ship.left).toBe(210);
     expect(b.enemy.left).toBe(mirror(210));
@@ -141,7 +141,7 @@ describe('OnlineDuel', () => {
     const dodge = (left: number, dodgeCooldown: number) => {
       const barrier = { isActive: false, height: 20, isBroken: false };
       const red = { barrier, drones: [], dodgeCooldown, droneAmmo: 5, droneCooldown: 0 };
-      duel.receive({ command: 'avoidLeft', state: { hitPoint: 100, left, reload: 0, red } });
+      duel.receive({ command: 'dodgeLeft', state: { hitPoint: 100, left, reload: 0, red } });
     };
     dodge(500, 0);
     dodge(410, 0);
