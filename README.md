@@ -10,12 +10,12 @@ This is a shooting game you can play in your browser.
 
 https://supercaracal.github.io/duel-shooting-online/
 
-| Mode     | What you do                                    |
-| -------- | ---------------------------------------------- |
-| Demo     | Watch the computer fight itself                |
-| Training | Practice on an enemy that never attacks        |
-| Offline  | Fight against the computer                     |
-| Online   | Fight against another player, only locally now |
+| Mode     | What you do                             |
+| -------- | --------------------------------------- |
+| Demo     | Watch the computer fight itself         |
+| Training | Practice on an enemy that never attacks |
+| Offline  | Fight against the computer              |
+| Online   | Fight against another player            |
 
 You can play without a mouse.
 
@@ -179,4 +179,15 @@ $ npm run typecheck
 $ npm test
 ```
 
-Every push to `master` deploys the game to GitHub Pages. The online mode is not available there until the repository variable `ONLINE_SERVER_URL` is set.
+## Deployment
+
+Every push to `master` deploys the game server to Cloudflare Workers, and then the page to GitHub Pages. Duels in progress end when the game server is replaced.
+
+| Setting of the repository | Kind     | Value                                                       |
+| ------------------------- | -------- | ----------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`    | Secret   | Token made from the template "Edit Cloudflare Workers"      |
+| `CLOUDFLARE_ACCOUNT_ID`   | Secret   | ID of the Cloudflare account                                |
+| `ONLINE_SERVER_URL`       | Variable | `https://duel-shooting-online.<your subdomain>.workers.dev` |
+
+- `wrangler.jsonc` has the settings of the game server, such as `ALLOWED_ORIGINS`.
+- Only `src/server/cloudflare.ts` depends on Cloudflare. `npm start` runs the same game server on Node.js.

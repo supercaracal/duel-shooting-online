@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { parseAllowedOrigins } from './allowed-origins.ts';
 import { GameServer } from './game-server.ts';
 import { acceptPlayers } from './node-connections.ts';
-import { withOnlineStatus } from './online-status.ts';
+import { withOnlineStatus } from './node-online-status.ts';
 import { serveFiles } from './static-files.ts';
 
 const port = Number(process.env.PORT ?? 8080);

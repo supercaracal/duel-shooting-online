@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "duel-shooting-online",
+  "main": "src/server/cloudflare.ts",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "send_metrics": false,
+  "vars": {
+    "ALLOWED_ORIGINS": "https://supercaracal.github.io"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "GAME_ROOM", "class_name": "GameRoom" }]
+  },
+  // The free plan has only the SQLite storage, which the game does not use.
+  "exports": {
+    "GameRoom": { "type": "durable-object", "storage": "sqlite" }
+  },
+  "observability": { "enabled": true }
+}
