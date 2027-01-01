@@ -13,6 +13,14 @@
 - The upper and the lower ship follow the same rules. Neither side may have an advantage.
 - Players and AIs control a ship through the same commands (`src/game/command.ts`).
 
+## Sound
+
+- Only the actions and the state of the player's own ship make sounds. The enemy is silent.
+- Sounds must not strain the speakers:
+  - A sound never overlaps itself. Playing it again starts it over. Rapid fire and bursts let it play for a moment first.
+  - When several sounds play at once, turn them down so that their sum does not distort.
+- Even out the loudness in the audio files first. Then adjust the volume of each sound in `src/client/sound.ts`.
+
 ## Page
 
 - All modes are on one page with a menu.
