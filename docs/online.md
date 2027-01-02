@@ -19,13 +19,14 @@ The README has the settings, the limits and the steps of the deployment. This pa
 
 ## Left out on purpose
 
-| What                                | Why                                                                                    |
-| ----------------------------------- | -------------------------------------------------------------------------------------- |
-| Simulation on the server            | Too much for a free hobby game, although some ways to cheat cannot be found without it |
-| Hibernation of the Durable Object   | It would forget the players, and one object that runs all day fits the free plan       |
-| Alarms of the Durable Object        | Only useful with hibernation                                                           |
-| Rate limiting binding of Cloudflare | The request already counts towards the free plan by the time it is checked             |
-| Message limit per room              | The limits per player already cap it, and a stricter one would hit innocent players    |
+| What                                | Why                                                                                                                             |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Simulation on the server            | Too much for a free hobby game, although some ways to cheat cannot be found without it                                          |
+| Hibernation of the Durable Object   | It would forget the players, and one object that runs all day fits the free plan                                                |
+| Alarms of the Durable Object        | Only useful with hibernation                                                                                                    |
+| Rate limiting binding of Cloudflare | The request already counts towards the free plan by the time it is checked                                                      |
+| Message limit per room              | The limits per player already cap it, and a stricter one would hit innocent players                                             |
+| Cloudflare Turnstile                | It would only keep out simple bots, and players would depend on one more external service. Think again if bots become a problem |
 
 Some cheating is accepted, because there is nothing to gain from a win. Think again about a simulation on the server before adding something that makes a win valuable, such as a ranking.
 
