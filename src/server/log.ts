@@ -30,7 +30,23 @@ export type LogEvent =
 
 export type Log = (event: LogEvent) => void;
 
+/** What no normal player causes, or keeps players out, is a warning. */
+function toLevel(event: LogEvent): 'info' | 'warn' {
+  if (event.event === 'refuse') return 'warn';
+  if (event.event !== 'expel') return 'info';
+  return event.reason === 'silent' || event.reason === 'idle' ? 'info' : 'warn';
+}
+
 /** One line of JSON per event, which every platform can collect. */
 export const logToConsole: Log = (event) => {
-  console.log(JSON.stringify({ time: new Date().toISOString(), ...event }));
+  console.log(JSON.stringify({ time: new Date().toISOString(), level: toLevel(event), ...event }));
+};
+
+/**
+ * The list of logs in the dashboard of Cloudflare shows only the level and the message, and adds
+ * the time itself. The other fields are for filters.
+ */
+export const logToCloudflare: Log = (event) => {
+  const level = toLevel(event);
+  console[level](JSON.stringify({ level, message: JSON.stringify(event), ...event }));
 };

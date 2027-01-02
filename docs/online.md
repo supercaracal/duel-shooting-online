@@ -22,6 +22,8 @@ The README has the settings, the limits and the steps of the deployment. This pa
 The game server writes one line of JSON to the console per event (`src/server/log.ts`), so that abuse and problems can be traced afterwards: connections, refusals, expulsions, and the start and end of every duel.
 
 - Locally, the lines appear in the terminal of the server. On Cloudflare, they are in the Workers Logs of the dashboard.
+- On Cloudflare, every line also has a `message` with the whole event, because the list in the dashboard shows only `level` and `message`. The other fields stay, so that the logs can be filtered by them.
+- Refusals are warnings, and so are expulsions, except for players who were idle or lost the connection.
 - The lines contain the IP addresses of the players. Cloudflare keeps them for up to 7 days. Do not copy them to a public place, such as an issue.
 - Chat and single actions are not logged.
 - On Cloudflare, requests with a wrong path or origin never reach the game server. They only appear in Cloudflare's own log of requests.
