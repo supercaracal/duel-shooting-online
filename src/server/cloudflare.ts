@@ -1,7 +1,7 @@
 import { ONLINE_DUEL_PATH, ONLINE_STATUS_PATH } from '../shared/paths.ts';
 import { isFromAllowedOrigin, parseAllowedOrigins } from './allowed-origins.ts';
 import { GameServer, MAX_MESSAGE_BYTES } from './game-server.ts';
-import { logToConsole } from './log.ts';
+import { logToCloudflare } from './log.ts';
 import { answerOnlineStatus } from './online-status.ts';
 
 interface Env {
@@ -32,7 +32,7 @@ export class GameRoom implements DurableObject {
   readonly #gameServer: GameServer;
 
   constructor(_state: DurableObjectState, env: Env) {
-    this.#gameServer = new GameServer(parseAllowedOrigins(env.ALLOWED_ORIGINS), logToConsole);
+    this.#gameServer = new GameServer(parseAllowedOrigins(env.ALLOWED_ORIGINS), logToCloudflare);
   }
 
   fetch(request: Request): Response {
