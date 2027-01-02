@@ -8,8 +8,10 @@ export function acceptPlayers(httpServer: Server, gameServer: GameServer): void 
 
   httpServer.on('upgrade', (req, socket, head) => {
     const { origin, host } = req.headers;
-    // Without the address, which would be the same for everyone behind a reverse proxy.
-    const ship = gameServer.admit({ url: req.url, origin, host });
+    // Only for the log, because it would be the same for everyone behind a reverse proxy.
+    // Headers such as X-Forwarded-For are ignored, because players can forge them.
+    const loggedAddress = req.socket.remoteAddress;
+    const ship = gameServer.admit({ url: req.url, origin, host, loggedAddress });
     if (typeof ship === 'number') {
       // Without a listener, a lost connection would stop the whole server.
       socket.on('error', () => socket.destroy());
@@ -20,6 +22,8 @@ export function acceptPlayers(httpServer: Server, gameServer: GameServer): void 
       const session = gameServer.join(
         { send: (data) => webSocket.send(data), close: () => webSocket.terminate() },
         ship,
+        undefined,
+        loggedAddress,
       );
       webSocket.on('message', (data, isBinary) => {
         session.receive(isBinary ? '' : data.toString());

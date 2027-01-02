@@ -8,6 +8,7 @@ import {
 } from '../shared/messages.ts';
 import { ONLINE_DUEL_PATH } from '../shared/paths.ts';
 import { isFromAllowedOrigin } from './allowed-origins.ts';
+import type { ExpelReason, Log, LoggedPlayer } from './log.ts';
 import { Matchmaker } from './matchmaker.ts';
 import { toNetwork } from './network.ts';
 import { RateLimiter } from './rate-limiter.ts';
@@ -20,6 +21,14 @@ export interface Connection {
   close(code?: number): void;
 }
 
+export interface AdmissionRequest {
+  url?: string;
+  origin?: string;
+  host?: string;
+  address?: string;
+  loggedAddress?: string;
+}
+
 /** What the platform reports about a connection. */
 export interface Session {
   /** Has to get every message, even one without text as an empty string, to limit the rate. */
@@ -27,11 +36,23 @@ export interface Session {
   /** The connection is gone. May be called more than once. */
   leave(): void;
   /** Throws the player out. The connection still counts until leave is called. */
-  expel(closeCode?: number): void;
+  expel(reason: ExpelReason, closeCode?: number): void;
+}
+
+interface Duel {
+  readonly id: string;
+  readonly startedAt: number;
 }
 
 interface Player {
   readonly id: string;
+  readonly ship: ShipColor;
+  /** For the log only. */
+  readonly loggedAddress: string | undefined;
+  /** Stays after the duel. */
+  duel: Duel | undefined;
+  /** As of the last action. */
+  hitPoint: number | undefined;
   readonly connection: Connection;
   isSilent: boolean;
   lastChatAt: number;
@@ -59,12 +80,19 @@ const PING_INTERVAL_MSEC = 25_000;
 /** Someone who forgot to close the page must not keep the server running. */
 const MAX_IDLE_MSEC = 10 * 60_000;
 
+const describe = ({ id, loggedAddress, ship }: Player): LoggedPlayer => ({
+  player: id,
+  address: loggedAddress,
+  ship,
+});
+
 /**
  * Pairs players and relays their actions. The game itself runs in the browsers.
  * Uses nothing that only a certain platform has, so that the server can move to another one.
  */
 export class GameServer {
   readonly #allowedOrigins: ReadonlySet<string>;
+  readonly #log: Log;
   readonly #maxConnections: number;
   readonly #matchmaker = new Matchmaker();
   readonly #players = new Map<string, Player>();
@@ -74,22 +102,27 @@ export class GameServer {
   /** Runs only while there are players, so that an idle server can sleep. */
   #pingTimer: ReturnType<typeof setInterval> | undefined;
 
-  constructor(allowedOrigins: ReadonlySet<string>, maxConnections = MAX_CONNECTIONS) {
+  constructor(allowedOrigins: ReadonlySet<string>, log: Log, maxConnections = MAX_CONNECTIONS) {
     this.#allowedOrigins = allowedOrigins;
+    this.#log = log;
     this.#maxConnections = maxConnections;
   }
 
   /**
    * Returns the ship of the player, or the HTTP status to refuse the WebSocket with.
    * The address must come from the platform itself, because players can forge most headers.
-   * Without it, there is no limit per network.
+   * Without it, there is no limit per network. The logged address has no effect on the limit.
    */
-  admit(request: {
-    url?: string;
-    origin?: string;
-    host?: string;
-    address?: string;
-  }): ShipColor | number {
+  admit(request: AdmissionRequest): ShipColor | number {
+    const result = this.#judge(request);
+    if (typeof result === 'number') {
+      const address = request.loggedAddress ?? request.address;
+      this.#log({ event: 'refuse', status: result, address });
+    }
+    return result;
+  }
+
+  #judge(request: AdmissionRequest): ShipColor | number {
     const url = URL.parse(request.url ?? '', 'http://localhost');
     if (url?.pathname !== ONLINE_DUEL_PATH) return 404;
     // CORS does not apply to WebSocket, so the server itself has to turn other websites away.
@@ -99,10 +132,19 @@ export class GameServer {
     return parseShip(url.searchParams.get('ship')) ?? 400;
   }
 
-  join(connection: Connection, ship: ShipColor, address?: string): Session {
+  join(
+    connection: Connection,
+    ship: ShipColor,
+    address?: string,
+    loggedAddress = address,
+  ): Session {
     this.#lastId += 1;
     const player: Player = {
       id: String(this.#lastId),
+      ship,
+      loggedAddress,
+      duel: undefined,
+      hitPoint: undefined,
       connection,
       isSilent: false,
       lastChatAt: -Infinity,
@@ -113,20 +155,28 @@ export class GameServer {
     };
     this.#players.set(player.id, player);
     this.#connections.add(player);
+    this.#log({ event: 'join', ...describe(player) });
     this.#pingTimer ??= setInterval(() => this.#ping(), PING_INTERVAL_MSEC);
     this.#announceDuelists();
     const pair = this.#matchmaker.join(player.id, ship);
     if (pair) {
       const [first, second] = pair;
       const foe = this.#players.get(first.id);
-      if (foe) foe.lastActiveAt = player.lastActiveAt;
+      if (foe) {
+        foe.lastActiveAt = player.lastActiveAt;
+        const duel = { id: crypto.randomUUID(), startedAt: player.lastActiveAt };
+        foe.duel = duel;
+        player.duel = duel;
+        const players: [LoggedPlayer, LoggedPlayer] = [describe(foe), describe(player)];
+        this.#log({ event: 'duel_start', duel: duel.id, players });
+      }
       this.#send(first.id, { type: 'ready', match: { ship: first.color, enemy: second.color } });
       this.#send(second.id, { type: 'ready', match: { ship: second.color, enemy: first.color } });
     }
     return {
       receive: (data) => this.#receive(player, data),
       leave: () => this.#leave(player),
-      expel: (closeCode) => this.#expel(player, closeCode),
+      expel: (reason, closeCode) => this.#expel(player, reason, closeCode),
     };
   }
 
@@ -139,7 +189,7 @@ export class GameServer {
     // Messages can still arrive while the connection is closing.
     if (!this.#players.has(player.id)) return;
     if (!player.messages.use()) {
-      this.#expel(player);
+      this.#expel(player, 'flood');
       return;
     }
     player.isSilent = false;
@@ -154,9 +204,10 @@ export class GameServer {
     const action = parseAction(data, duelist.color);
     if (!action) return;
     if (!player.referee.isFair(action)) {
-      this.#expel(player);
+      this.#expel(player, 'unfair');
       return;
     }
+    player.hitPoint = action.state.hitPoint;
     player.lastActiveAt = performance.now();
     this.#send(duelist.foeId, { type: 'action', action });
   }
@@ -171,28 +222,46 @@ export class GameServer {
   }
 
   #leave(player: Player): void {
-    this.#connections.delete(player);
-    this.#remove(player);
+    if (this.#connections.delete(player)) this.#log({ event: 'leave', ...describe(player) });
+    this.#remove(player, 'left');
   }
 
   /** Takes the player out of the game. */
-  #remove({ id }: Player): void {
-    if (!this.#players.delete(id)) return;
-    const winnerId = this.#matchmaker.leave(id);
-    if (winnerId) this.#send(winnerId, { type: 'win' });
+  #remove(player: Player, reason: 'left' | ExpelReason): void {
+    if (!this.#players.delete(player.id)) return;
+    const winnerId = this.#matchmaker.leave(player.id);
+    if (winnerId) {
+      this.#logDuelEnd(winnerId, player, reason);
+      this.#send(winnerId, { type: 'win' });
+    }
     this.#announceDuelists();
     if (this.#players.size > 0 || this.#pingTimer === undefined) return;
     clearInterval(this.#pingTimer);
     this.#pingTimer = undefined;
   }
 
+  #logDuelEnd(winnerId: string, loser: Player, reason: 'left' | ExpelReason): void {
+    const winner = this.#players.get(winnerId);
+    if (!winner || !loser.duel) return;
+    this.#log({
+      event: 'duel_end',
+      duel: loser.duel.id,
+      winner: describe(winner),
+      loser: describe(loser),
+      reason,
+      loserHitPoint: loser.hitPoint,
+      seconds: Math.round((performance.now() - loser.duel.startedAt) / 1000),
+    });
+  }
+
   /**
    * The opponent wins. The connection keeps its place, because a client that does not answer the
    * closing can stay connected.
    */
-  #expel(player: Player, closeCode?: number): void {
+  #expel(player: Player, reason: ExpelReason, closeCode?: number): void {
     if (!this.#players.has(player.id)) return;
-    this.#remove(player);
+    this.#log({ event: 'expel', reason, ...describe(player) });
+    this.#remove(player, reason);
     player.connection.close(closeCode);
   }
 
@@ -200,10 +269,10 @@ export class GameServer {
   #ping(): void {
     for (const player of [...this.#players.values()]) {
       if (player.isSilent) {
-        this.#expel(player);
+        this.#expel(player, 'silent');
       } else if (performance.now() - player.lastActiveAt >= MAX_IDLE_MSEC) {
         this.#send(player.id, { type: 'idle' });
-        this.#expel(player);
+        this.#expel(player, 'idle');
       } else {
         player.isSilent = true;
         this.#send(player.id, { type: 'ping' });
