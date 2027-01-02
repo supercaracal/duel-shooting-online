@@ -2,12 +2,16 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ShipColor } from '../game/ship.ts';
 import type { ServerMessage } from '../shared/messages.ts';
 import { GameServer } from './game-server.ts';
+import type { LogEvent } from './log.ts';
 
 let server: GameServer;
+let logged: LogEvent[];
+const log = (event: LogEvent) => logged.push(event);
 
 beforeEach(() => {
   vi.useFakeTimers();
-  server = new GameServer(new Set(['https://a.example']), 3);
+  logged = [];
+  server = new GameServer(new Set(['https://a.example']), log, 3);
 });
 
 afterEach(() => {
@@ -164,7 +168,7 @@ it('has no timer without players', () => {
 });
 
 it('limits the connections per network', () => {
-  server = new GameServer(new Set(['https://a.example']));
+  server = new GameServer(new Set(['https://a.example']), log);
   const admit = (address?: string) =>
     server.admit({ url: '/online-duel?ship=red', origin: 'https://a.example', address });
   const players = Array.from({ length: 10 }, (_, i) => join('red', `2001:db8::${i}`));
@@ -224,8 +228,8 @@ it('gives a player who waited long the full time for the duel', () => {
 it('keeps the place of an expelled connection until it is gone', () => {
   const [a, b] = [join(), join()];
   join();
-  a.expel(1009);
-  a.expel(1009);
+  a.expel('too_large', 1009);
+  a.expel('too_large', 1009);
   expect(a.close).toHaveBeenCalledExactlyOnceWith(1009);
   expect(b.all('win')).toHaveLength(1);
   expect(b.all('duelists').at(-1)).toEqual({ type: 'duelists', count: 2 });
@@ -240,16 +244,57 @@ it('keeps the place of an expelled connection until it is gone', () => {
 });
 
 it('counts expelled connections towards the limit per network', () => {
-  server = new GameServer(new Set(['https://a.example']));
+  server = new GameServer(new Set(['https://a.example']), log);
   const request = {
     url: '/online-duel?ship=red',
     origin: 'https://a.example',
     address: '192.0.2.1',
   };
   const players = Array.from({ length: 10 }, () => join('red', request.address));
-  for (const { expel } of players) expel();
+  for (const { expel } of players) expel('flood');
   expect(server.admit(request)).toBe(429);
   expect(vi.getTimerCount()).toBe(0);
   players[0]?.leave();
   expect(server.admit(request)).toBe('red');
+});
+
+it('logs a duel from start to end', () => {
+  const [a, b] = [join('navy', '192.0.2.1'), join('white', '192.0.2.2')];
+  a.send({ type: 'action', action: wait });
+  vi.advanceTimersByTime(20_000);
+  a.leave();
+  a.leave();
+  b.leave();
+  const loser = { player: '1', address: '192.0.2.1', ship: 'navy' };
+  const winner = { player: '2', address: '192.0.2.2', ship: 'white' };
+  const duel = expect.any(String);
+  expect(logged).toEqual([
+    { event: 'join', ...loser },
+    { event: 'join', ...winner },
+    { event: 'duel_start', duel, players: [loser, winner] },
+    { event: 'leave', ...loser },
+    { event: 'duel_end', duel, winner, loser, reason: 'left', loserHitPoint: 50, seconds: 20 },
+    { event: 'leave', ...winner },
+  ]);
+  const ids = logged.flatMap((event) => ('duel' in event ? [event.duel] : []));
+  expect(new Set(ids).size).toBe(1);
+});
+
+it('logs why a player is expelled', () => {
+  const [a] = [join('navy', '192.0.2.1'), join()];
+  for (let i = 0; i < 310; i += 1) a.receive('');
+  expect(logged.slice(3)).toMatchObject([
+    { event: 'expel', player: '1', address: '192.0.2.1', reason: 'flood' },
+    { event: 'duel_end', loser: { player: '1' }, reason: 'flood' },
+  ]);
+});
+
+it('logs refused connections', () => {
+  server.admit({ url: '/online-duel?ship=red', address: '192.0.2.1' });
+  expect(logged).toEqual([{ event: 'refuse', status: 403, address: '192.0.2.1' }]);
+});
+
+it('never logs chat', () => {
+  join().send(chat('secret'));
+  expect(JSON.stringify(logged)).not.toContain('secret');
 });

@@ -17,6 +17,19 @@ The README has the settings, the limits and the steps of the deployment. This pa
 - The alternative is Render, which can run the Node.js layer as it is. Its free plan sleeps after 15 minutes and takes about a minute to wake up, so the menu would need a message for that.
 - CI deploys the server and the page in parallel, so that a problem with the server does not hold back the page. Everything but the online mode works without the server. While their versions differ, online players may be disconnected. If only one of the two jobs fails, run it again.
 
+## Logs
+
+The game server writes one line of JSON to the console per event (`src/server/log.ts`), so that abuse and problems can be traced afterwards: connections, refusals, expulsions, and the start and end of every duel.
+
+- Locally, the lines appear in the terminal of the server. On Cloudflare, they are in the Workers Logs of the dashboard.
+- The lines contain the IP addresses of the players. Cloudflare keeps them for up to 7 days. Do not copy them to a public place, such as an issue.
+- Chat and single actions are not logged.
+- On Cloudflare, requests with a wrong path or origin never reach the game server. They only appear in Cloudflare's own log of requests.
+- On Cloudflare, the address comes from `CF-Connecting-IP`. On Node.js, it is the address of the socket. `X-Forwarded-For` is ignored, because players can forge it. Behind a reverse proxy, such as the one of `npm run dev`, Node.js therefore logs the address of the proxy.
+- All players share one room, so every duel gets its own ID.
+- The server only sees that the loser disconnects. It cannot tell a sunk ship from a player who left or lost the connection. The hit points in the log are those of the loser's last action, and only a hint.
+- The free plan stops collecting logs for the rest of the day above 0.5 GB, without a charge.
+
 ## Left out on purpose
 
 | What                                | Why                                                                                                                             |

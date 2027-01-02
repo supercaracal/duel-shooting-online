@@ -6,10 +6,13 @@ import { WebSocket } from 'ws';
 import type { ServerMessage } from '../shared/messages.ts';
 import { ONLINE_STATUS_PATH } from '../shared/paths.ts';
 import { GameServer, MAX_MESSAGE_BYTES } from './game-server.ts';
+import type { LogEvent } from './log.ts';
 import { acceptPlayers } from './node-connections.ts';
 import { withOnlineStatus } from './node-online-status.ts';
 
 const ALLOWED_ORIGIN = 'https://a.example';
+
+const nodeLog: LogEvent[] = [];
 
 interface RunningServer {
   port: number;
@@ -21,7 +24,7 @@ async function startNode(): Promise<RunningServer> {
   const server = createServer(
     withOnlineStatus((_req, res) => res.writeHead(404).end(), allowedOrigins),
   );
-  acceptPlayers(server, new GameServer(allowedOrigins));
+  acceptPlayers(server, new GameServer(allowedOrigins, (event) => nodeLog.push(event)));
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   return {
     port: (server.address() as AddressInfo).port,
@@ -144,6 +147,23 @@ describe.each([
     const a = connect();
     await expect.poll(() => a.types).toEqual(['duelists']);
   });
+});
+
+it('logs the address of the socket on Node.js, not a forged header', async () => {
+  ({ port, stop } = await startNode());
+  nodeLog.length = 0;
+  const webSocket = new WebSocket(`ws://127.0.0.1:${port}/online-duel?ship=white`, {
+    origin: ALLOWED_ORIGIN,
+    headers: { 'X-Forwarded-For': '192.0.2.1', 'CF-Connecting-IP': '192.0.2.1' },
+  });
+  try {
+    await expect
+      .poll(() => nodeLog)
+      .toEqual([{ event: 'join', player: '1', address: '127.0.0.1', ship: 'white' }]);
+  } finally {
+    webSocket.terminate();
+    await stop();
+  }
 });
 
 /**

@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { parseAllowedOrigins } from './allowed-origins.ts';
 import { GameServer } from './game-server.ts';
+import { logToConsole } from './log.ts';
 import { acceptPlayers } from './node-connections.ts';
 import { withOnlineStatus } from './node-online-status.ts';
 import { serveFiles } from './static-files.ts';
@@ -16,5 +17,5 @@ const httpServer = createServer(
     allowedOrigins,
   ),
 );
-acceptPlayers(httpServer, new GameServer(allowedOrigins));
+acceptPlayers(httpServer, new GameServer(allowedOrigins, logToConsole));
 httpServer.listen(port, () => console.log(`Listening on http://localhost:${port}/`));
